@@ -84,6 +84,8 @@ const MATERIAIS = [
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de apoio 2 — Python", tipo: "ficha", ficheiro: "Fichas-Trabalho/FA2-Python.pdf" },
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de trabalho 1 — Modelos matemáticos", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT1-Modelos.pdf" },
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Resolução da ficha de trabalho 1", tipo: "resolucao", ficheiro: "Fichas-Trabalho/FT1-Modelos-Resolucao.pdf" },
+    { separador: "fichas", grupo: "U2 · Estatística", titulo: "Ficha de trabalho 2 — Estatística", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT2-Estatistica.pdf", data: "2026-11-29" },
+  { separador: "fichas", grupo: "U2 · Estatística", titulo: "Resolução da ficha de trabalho 2", tipo: "resolucao", ficheiro: "Fichas-Trabalho/FT2-Estatistica-Resolucao.pdf", data: "2026-11-29" },
 
   // ---------- Testes ----------
   { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º H (versão A)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10H.pdf" },
