@@ -23,14 +23,28 @@
   .wrap{max-width:960px;margin:0 auto;padding:0 18px}
   button{font:inherit;color:inherit}
 
-  header{background:var(--accent);color:#fff;padding:34px 0 70px;position:relative;overflow:hidden}
+  header{background:var(--accent);color:#fff;padding:34px 0 108px;position:relative;overflow:hidden}
   @media (prefers-color-scheme: dark){ header{background:#173f39} }
   header::after{content:"π  ∑  √  ∫  △  ∞  ≈  ∈";position:absolute;right:-10px;top:8px;
        font:italic 64px/1 Georgia,serif;letter-spacing:22px;opacity:.08;white-space:nowrap;pointer-events:none}
   h1{margin:0;font:600 clamp(26px,5vw,38px)/1.15 Georgia,"Times New Roman",serif}
   .sub{margin:8px 0 0;opacity:.85;font-size:15px}
 
-  .panel{margin-top:-46px;position:relative;z-index:1}
+  .panel{margin-top:-96px;position:relative;z-index:1}
+  .tabs{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+  .tab{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:8px;position:relative;
+       padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;color:#fff;
+       background:rgba(255,255,255,.14);transition:background .15s}
+  .tab:hover{background:rgba(255,255,255,.24)}
+  .tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .tn{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.22)}
+  .tab[aria-selected="true"] .tn{background:var(--accent-soft);color:var(--accent)}
+  @media (max-width:520px){ .tn{display:none} .tab{flex:1 1 auto;justify-content:center;padding:9px 10px;font-size:14px} }
+  .tdot{width:8px;height:8px;border-radius:50%;background:#f2b84b}
+  .sep-cab{margin:22px 0 14px}
+  .sep-cab h2{margin:0;font:600 28px/1.2 Georgia,"Times New Roman",serif}
+  .sep-cab p{margin:2px 0 0;color:var(--muted);font-size:14px}
   .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
          background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
          padding:10px;box-shadow:0 4px 16px rgba(0,0,0,.07)}
@@ -82,6 +96,16 @@
 
   .bloco{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:0 0 14px;overflow:hidden}
   .bloco h3{margin:0;padding:14px 18px 4px;font:600 18px/1.2 Georgia,serif}
+  details.grupo{transition:border-color .15s}
+  details.grupo:hover{border-color:var(--c)}
+  details.grupo summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:16px 18px}
+  details.grupo summary::-webkit-details-marker{display:none}
+  details.grupo summary h3{padding:0;flex:1}
+  details.grupo summary .n{font-size:13px;color:var(--muted);white-space:nowrap}
+  details.grupo .seta{flex:none;transition:transform .2s;opacity:.5}
+  details.grupo[open] .seta{transform:rotate(90deg)}
+  details.grupo[open] summary{border-bottom:1px solid var(--line)}
+  details.grupo summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
   ul.lista{list-style:none;margin:0;padding:6px 8px 8px}
   .item a{display:flex;align-items:center;gap:14px;padding:10px;border-radius:10px;color:inherit;text-decoration:none}
   .item a:hover{background:var(--accent-soft)}
@@ -109,6 +133,7 @@
 </header>
 
 <main class="wrap panel">
+  <nav class="tabs" role="tablist" id="tabs"></nav>
   <div class="tools">
     <label class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -133,6 +158,7 @@ const TIPOS = {
   slides:    {nome:"Slides",    plural:"Slides",     abrev:"SLD", cor:"var(--slides)"},
   ficha:     {nome:"Ficha",     plural:"Fichas",     abrev:"FT",  cor:"var(--ficha)"},
   resolucao: {nome:"Resolução", plural:"Resoluções", abrev:"RES", cor:"var(--resolucao)"},
+  teste:     {nome:"Teste",     plural:"Testes",     abrev:"TST", cor:"#a07d1c"},
   resumo:    {nome:"Resumo",    plural:"Resumos",    abrev:"RSM", cor:"var(--resumo)"},
   app:       {nome:"Aplicação", plural:"Aplicações", abrev:"APP", cor:"var(--app)"},
   outro:     {nome:"Outro",     plural:"Outros",     abrev:"•••", cor:"var(--outro)"},
@@ -148,25 +174,39 @@ const dataObj = d => { const [a,m,dd] = (d||"").split("-").map(Number); return a
 const ehNovo = m => { const d = dataObj(m.data); return !!d && d <= hoje && (hoje - d)/864e5 <= (CONFIG.diasNovo ?? 7); };
 const fmtData = d => { const o = dataObj(d); return o ? o.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}) : ""; };
 const ehLink = f => /^https?:\/\//.test(f);
+const url = f => ehLink(f) ? f : encodeURI(f);
 
 // Temas que aparecem nos materiais mas não estão na lista vão para o fim
 const temas = [...LISTA_TEMAS];
-MATS.forEach(m => { if (!temas.some(t => t.nome === m.tema)) temas.push({nome: m.tema}); });
+MATS.forEach(m => { if (!m.separador && m.tema && !temas.some(t => t.nome === m.tema)) temas.push({nome: m.tema}); });
 temas.forEach((t,i) => { t.cor = t.cor || CORES[i % CORES.length]; t.id = slug(t.nome); t.simbolo = t.simbolo || String(i+1); });
 
 let filtroTipo = null;
+const abertos = {};   // grupos que o aluno abriu
 
 $("#titulo").textContent = CONFIG.titulo;
 $("#subtitulo").textContent = CONFIG.subtitulo;
 document.title = CONFIG.titulo;
 $("#rodape").textContent = CONFIG.subtitulo.split("·")[0].trim();
 
-const temaAtual = () => temas.find(t => "#" + t.id === decodeURIComponent(location.hash)) || null;
+// Separadores: "unidades" (grelha) + os definidos em SEPARADORES no materiais.js
+const SEPS = [{id:"unidades", nome:"Unidades"},
+  ...((typeof SEPARADORES !== "undefined") ? SEPARADORES : [])];
+const doSep = id => MATS.filter(m => (m.separador || "unidades") === id);
+const UNID = doSep("unidades");
+
+function rota(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  const sep = SEPS.find(s => s.id === h && s.id !== "unidades");
+  if (sep) return {sep: sep.id};
+  const T = temas.find(t => t.id === h);
+  return {sep: "unidades", tema: T || null};
+}
 
 function itemHTML(m, mostrarTema){
   const t = TIPOS[m.tipo] || TIPOS.outro;
-  const meta = [mostrarTema ? m.tema : null, t.nome, fmtData(m.data)].filter(Boolean).join(" · ");
-  return `<li class="item"><a href="${esc(m.ficheiro)}" target="_blank" rel="noopener">
+  const meta = [mostrarTema ? (m.grupo && m.separador ? m.grupo : m.tema) : null, t.nome, fmtData(m.data)].filter(Boolean).join(" · ");
+  return `<li class="item"><a href="${esc(url(m.ficheiro))}" target="_blank" rel="noopener">
       <span class="ico" style="background:${t.cor}">${t.abrev}</span>
       <span class="txt">
         <span class="tit">${esc(m.titulo)}</span>${ehNovo(m) ? '<span class="badge">NOVO</span>' : ""}
@@ -178,11 +218,22 @@ function itemHTML(m, mostrarTema){
     </a></li>`;
 }
 
+function desenharTabs(atual){
+  $("#tabs").innerHTML = SEPS.map(s => {
+    const n = s.id === "unidades" ? null : doSep(s.id).length;
+    return `<button class="tab" role="tab" aria-selected="${s.id === atual}" data-id="${s.id}">${esc(s.nome)}${
+      n ? `<span class="tn">${n}</span>` : ""}${doSep(s.id).some(ehNovo) ? '<span class="tdot"></span>' : ""}</button>`;
+  }).join("");
+  $("#tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    location.hash = b.dataset.id === "unidades" ? "" : b.dataset.id;
+  });
+}
+
 function desenharChips(lista){
   const usados = Object.keys(TIPOS).filter(t => lista.some(m => m.tipo === t));
   if (filtroTipo && !usados.includes(filtroTipo)) filtroTipo = null;
-  $("#chips").innerHTML = usados.map(t =>
-    `<button class="chip" aria-pressed="${filtroTipo===t}" data-t="${t}">${TIPOS[t].nome}</button>`).join("");
+  $("#chips").innerHTML = usados.length > 1 ? usados.map(t =>
+    `<button class="chip" aria-pressed="${filtroTipo===t}" data-t="${t}">${TIPOS[t].nome}</button>`).join("") : "";
   $("#chips").querySelectorAll(".chip").forEach(c => c.onclick = () => {
     filtroTipo = filtroTipo === c.dataset.t ? null : c.dataset.t; desenhar();
   });
@@ -190,40 +241,78 @@ function desenharChips(lista){
 
 function filtrar(lista, q){
   return lista.filter(m => (!filtroTipo || m.tipo === filtroTipo) &&
-    (!q || norm(m.titulo + " " + m.tema + " " + (m.nota||"") + " " + (TIPOS[m.tipo]?.nome||"")).includes(q)));
+    (!q || norm(m.titulo + " " + (m.tema||"") + " " + (m.grupo||"") + " " + (m.nota||"") + " " + (TIPOS[m.tipo]?.nome||"")).includes(q)));
+}
+
+// Blocos que abrem e fecham. todos = lista completa (para saber os grupos), itens = filtrados
+function blocosHTML(todos, itens, chave, cor, ordem, porTipo, q){
+  let grupos;
+  if (!porTipo) {
+    const nomes = [...(ordem || [])];
+    todos.forEach(m => { const g = m.grupo || "Outros"; if (!nomes.includes(g)) nomes.push(g); });
+    if (nomes.includes("Outros")) nomes.push(nomes.splice(nomes.indexOf("Outros"),1)[0]);
+    grupos = nomes.map(g => [g, itens.filter(m => (m.grupo || "Outros") === g)]);
+  } else {
+    grupos = Object.keys(TIPOS).map(k => [TIPOS[k].plural, itens.filter(m => (TIPOS[m.tipo] ? m.tipo : "outro") === k)]);
+  }
+  grupos = grupos.filter(([,l]) => l.length);
+  return grupos.map(([k,l]) => `
+    <details class="bloco grupo" style="--c:${cor}" data-k="${esc(chave + "|" + k)}" ${(q || filtroTipo || grupos.length === 1 || abertos[chave + "|" + k]) ? "open" : ""}>
+      <summary>
+        <svg class="seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 6 6 6-6 6"/></svg>
+        <h3>${esc(k)}</h3>
+        <span class="n">${l.length} ${l.length === 1 ? "material" : "materiais"}${l.some(ehNovo) ? '<span class="badge">NOVO</span>' : ""}</span>
+      </summary>
+      <ul class="lista">${l.map(m => itemHTML(m,false)).join("")}</ul>
+    </details>`).join("");
+}
+
+function ligarBlocos(el, q){
+  el.querySelectorAll("details.grupo").forEach(d =>
+    d.addEventListener("toggle", () => { if (!q && !filtroTipo) abertos[d.dataset.k] = d.open; }));
 }
 
 function desenhar(){
   const q = norm($("#q").value.trim());
-  const T = temaAtual();
+  const R = rota();
   const el = $("#conteudo");
+  desenharTabs(R.sep);
 
-  if (T) {                                   // ---- vista de um tema
-    const doTema = MATS.filter(m => m.tema === T.nome);
+  if (R.sep !== "unidades") {               // ---- separador Fichas / Testes / ...
+    const S = SEPS.find(s => s.id === R.sep);
+    const todos = doSep(S.id);
+    desenharChips(todos);
+    const itens = filtrar(todos, q);
+    const html = blocosHTML(todos, itens, S.id, S.cor || "var(--accent)", S.grupos, false, q);
+    el.innerHTML = `<div class="sep-cab"><h2>${esc(S.nome)}</h2>${S.descricao ? `<p>${esc(S.descricao)}</p>` : ""}</div>` +
+      (html || `<p class="vazio">${todos.length ? "Não encontrei materiais com esse filtro." : "Ainda não há materiais aqui."}</p>`);
+    ligarBlocos(el, q);
+    return;
+  }
+
+  const T = R.tema;
+  if (T) {                                   // ---- vista de uma unidade
+    const doTema = UNID.filter(m => m.tema === T.nome);
     desenharChips(doTema);
     const itens = filtrar(doTema, q);
-    // agrupar por tipo, pela ordem de TIPOS
-    const grupos = Object.keys(TIPOS).map(k => [k, itens.filter(m => (TIPOS[m.tipo] ? m.tipo : "outro") === k)])
-                                     .filter(([,l]) => l.length);
+    const html = blocosHTML(doTema, itens, T.id, T.cor, T.grupos, !doTema.some(m => m.grupo), q);
     el.innerHTML = `
       <button class="voltar" id="voltar">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 6-6 6 6 6"/></svg>
-        Todos os temas</button>
+        Todas as unidades</button>
       <div class="cab-tema" style="--c:${T.cor}">
         <div class="simb">${esc(T.simbolo)}</div>
         <div><h2>${T.codigo ? esc(T.codigo) + " · " : ""}${esc(T.nome)}</h2><p>${doTema.length} ${doTema.length === 1 ? "material" : "materiais"}</p></div>
       </div>
-      ${grupos.length ? grupos.map(([k,l]) => `
-        <section class="bloco"><h3>${TIPOS[k].plural}</h3>
-        <ul class="lista">${l.map(m => itemHTML(m,false)).join("")}</ul></section>`).join("")
-      : `<p class="vazio">${doTema.length ? "Não encontrei materiais com esse filtro." : "Ainda não há materiais neste tema."}</p>`}`;
+      ${html || `<p class="vazio">${doTema.length ? "Não encontrei materiais com esse filtro." : "Ainda não há materiais nesta unidade."}</p>`}`;
     $("#voltar").onclick = () => { location.hash = ""; };
+    ligarBlocos(el, q);
     return;
   }
 
   desenharChips(MATS);
 
-  if (q || filtroTipo) {                     // ---- resultados de pesquisa
+  if (q || filtroTipo) {                     // ---- resultados de pesquisa (em tudo)
     const itens = filtrar(MATS, q);
     el.innerHTML = itens.length
       ? `<section class="bloco" style="margin-top:20px"><h3>${itens.length} ${itens.length===1?"resultado":"resultados"}</h3>
@@ -232,14 +321,14 @@ function desenhar(){
     return;
   }
 
-  // ---- página inicial: novidades + grelha
+  // ---- página inicial: novidades + grelha de unidades
   const novos = MATS.filter(ehNovo).sort((a,b) => b.data.localeCompare(a.data));
   el.innerHTML = `
     ${novos.length ? `<section class="novos"><h2>Novo esta semana</h2><ul>${novos.map(m =>
-        `<li><a href="${esc(m.ficheiro)}" target="_blank" rel="noopener">${esc(m.titulo)}</a></li>`).join("")}</ul></section>` : ""}
+        `<li><a href="${esc(url(m.ficheiro))}" target="_blank" rel="noopener">${esc(m.titulo)}</a></li>`).join("")}</ul></section>` : ""}
     <div class="grelha">${temas.map((t,i) => {
-      const n = MATS.filter(m => m.tema === t.nome).length;
-      const temNovo = MATS.some(m => m.tema === t.nome && ehNovo(m));
+      const n = UNID.filter(m => m.tema === t.nome).length;
+      const temNovo = UNID.some(m => m.tema === t.nome && ehNovo(m));
       return `<button class="tema-card ${n ? "" : "sem"}" style="--c:${t.cor}" data-id="${t.id}">
         <span class="num">${esc(t.codigo || "TEMA " + (i+1))}</span>
         <span class="simb">${esc(t.simbolo)}</span>

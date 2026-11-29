@@ -9,10 +9,12 @@
 //  Campos de cada material:
 //    tema     tem de ser igual ao nome de um dos TEMAS
 //    titulo   o que os alunos veem
-//    tipo     "slides", "ficha", "resolucao", "resumo", "app" ou "outro"
+//    tipo     "slides", "ficha", "resolucao", "teste", "resumo", "app" ou "outro"
 //    ficheiro caminho do PDF, com a pasta (ou um link completo, começado por https://)
 //    data     "AAAA-MM-DD" — materiais dos últimos 7 dias aparecem como NOVO
 //    nota     (opcional) texto curto que aparece por baixo do título
+//    separador (opcional) "fichas" ou "testes" — põe o material nesse separador
+//             em vez de na unidade (aí o tema não é preciso)
 //    grupo    (opcional) bloco onde o material aparece dentro da unidade.
 //             Se nenhum material da unidade tiver grupo, aparecem por tipo
 //             (Slides, Fichas, ...). Materiais sem grupo numa unidade com
@@ -34,24 +36,69 @@ const CONFIG = {
 // "grupos" (opcional) fixa a ordem dos grupos dentro da unidade;
 // sem isso, aparecem pela ordem em que surgem na lista de materiais.
 const TEMAS = [
-  { codigo: "Unidade 1", nome: "Modelos Mtemáticos",             simbolo: "≈",
+  { codigo: "U1", nome: "Modelos",             simbolo: "≈",
     grupos: ["Sistemas eleitorais", "Modelos de partilha", "Modelos financeiros", "Python"] },
-  { codigo: "Unidade 2", nome: "Estatística",         simbolo: "x̄" },
-  { codigo: "Unidade 3", nome: "Geometria Sintética", simbolo: "△" },
-  { codigo: "Unidade 4", nome: "Funções",             simbolo: "f(x)" },
-  { codigo: "Unidade 5", nome: "Geometria Analítica", simbolo: "(x,y)" },
-  { codigo: "Unidade 6", nome: "Vetores",             simbolo: "→" },
+  { codigo: "U2", nome: "Estatística",         simbolo: "x̄" },
+  { codigo: "U3", nome: "Geometria Sintética", simbolo: "△" },
+  { codigo: "U4", nome: "Funções",             simbolo: "f(x)" },
+  { codigo: "U5", nome: "Geometria Analítica", simbolo: "(x,y)" },
+  { codigo: "U6", nome: "Vetores",             simbolo: "→" },
+];
+
+// Separadores extra, ao lado de "Unidades".
+// Um material vai para um destes separadores se tiver  separador: "fichas"
+// (ou "testes"); lá dentro aparece organizado pelo seu "grupo".
+const SEPARADORES = [
+  { id: "fichas", nome: "Fichas de trabalho" },
+  { id: "testes", nome: "Testes" },
 ];
 
 // ---------- EXEMPLOS: substitui pelos teus materiais ----------
 const MATERIAIS = [
   // ---------- U1 – Modelos ----------
-  { tema: "Modelos", grupo: "Sistemas eleitorais", titulo: "Sistemas maioritários",  tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/1-SistemasMaioritarios.pdf" },
+  { tema: "Modelos", grupo: "Sistemas eleitorais", titulo: "Sistemas maioritários", tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/1-SistemasMaioritarios.pdf" },
   { tema: "Modelos", grupo: "Sistemas eleitorais", titulo: "Sistemas preferenciais", tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/2-SistemasPreferenciais.pdf" },
-  { tema: "Modelos", grupo: "Modelos de partilha", titulo: "Modelos de partilha",    tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/3-ModelosPartilha.pdf" },
-  { tema: "Modelos", grupo: "Modelos financeiros", titulo: "Modelos de salários",    tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/4-ModelosSalarios.pdf" },
-  { tema: "Modelos", grupo: "Python",              titulo: "Python",                 tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/5-Python.pdf" },
-  // exemplo de ficha (troca pelo nome real do PDF):
-  // { tema: "Modelos", grupo: "Sistemas eleitorais", titulo: "Ficha de apoio 1", tipo: "ficha", ficheiro: "U1-Modelos/FichasdeApoio/NOME.pdf" },
+  { tema: "Modelos", grupo: "Modelos de partilha", titulo: "Modelos de partilha", tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/3-ModelosPartilha.pdf" },
+  { tema: "Modelos", grupo: "Modelos financeiros", titulo: "Modelos de salários", tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/4-ModelosSalarios.pdf" },
+  { tema: "Modelos", grupo: "Python", titulo: "Python", tipo: "slides", ficheiro: "U1-Modelos/Apresentacoes/5-Python.pdf" },
 
+  // ---------- U2 – Estatística ----------
+  { tema: "Estatística", titulo: "Recordar", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/0-Recordar.pdf" },
+  { tema: "Estatística", titulo: "Organização de dados", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/1-OrganizacaoDados.pdf" },
+  { tema: "Estatística", titulo: "Média, moda e mediana", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/2-MediaModaMediana.pdf" },
+  { tema: "Estatística", titulo: "Percentis", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/3-Percentis.pdf" },
+  { tema: "Estatística", titulo: "Medidas de dispersão", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/4-MedidasDispersao.pdf" },
+  { tema: "Estatística", titulo: "Dados bidimensionais", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/5-Bidimensionais.pdf" },
+
+  // ---------- U3 – Geometria Sintética ----------
+  { tema: "Geometria Sintética", titulo: "Pontos notáveis do triângulo", tipo: "slides", ficheiro: "U3-Geometria-Sintetica/Apresentacoes/1-PontosNotaveis.pdf" },
+
+  // ---------- U4 – Funções ----------
+
+  // ---------- U5 – Geometria Analítica ----------
+
+  // ---------- U6 – Vetores ----------
+
+  // ---------- Fichas de trabalho ----------
+  { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de apoio 1 — Partilha", tipo: "ficha", ficheiro: "Fichas-Trabalho/FA1-Partilha.pdf" },
+  { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de apoio 2 — Python", tipo: "ficha", ficheiro: "Fichas-Trabalho/FA2-Python.pdf" },
+  { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de trabalho 1 — Modelos matemáticos", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT1-Modelos.pdf" },
+  { separador: "fichas", grupo: "U1 · Modelos", titulo: "Resolução da ficha de trabalho 1", tipo: "resolucao", ficheiro: "Fichas-Trabalho/FT1-Modelos-Resolucao.pdf" },
+
+  // ---------- Testes ----------
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º H (versão A)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10H.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º H (versão B)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10H-Versao2.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º Q (versão A)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10Q.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º Q (versão B)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10Q-Versao2.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º S (versão A)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10S.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º S (versão B)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10S-versaoB.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º H (versão A)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10H-VersaoA.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º Q (versão A)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10Q-VersaoA.pdf" },
+  { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º Q (versão B)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10Q-VersaoB.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Teste AU2 — 10.º H (versão A)", tipo: "teste", ficheiro: "Testes/AU2/AU2-10H.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Teste AU2 — 10.º H (versão B)", tipo: "teste", ficheiro: "Testes/AU2/AU2-10H-B.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Teste AU2 — 10.º S (versão A)", tipo: "teste", ficheiro: "Testes/AU2/AU2-10S.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Teste AU2 — 10.º S (versão B)", tipo: "teste", ficheiro: "Testes/AU2/AU2-10S-B.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Resolução — 10.º H (versão A)", tipo: "resolucao", ficheiro: "Testes/AU2/Resolucao-AU2-10H-VersaoA.pdf" },
+  { separador: "testes", grupo: "Teste AU2", titulo: "Resolução — 10.º H (versão B)", tipo: "resolucao", ficheiro: "Testes/AU2/Resolucao-AU2-10H-VersaoB.pdf" },
 ];
