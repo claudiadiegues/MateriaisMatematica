@@ -2,6 +2,8 @@
 ./Fichas-Trabalho/FA2-Python.pdf
 ./Fichas-Trabalho/FT1-Modelos.pdf
 ./Fichas-Trabalho/FT1-Modelos-Resolucao.pdf
+./Fichas-Trabalho/FT2-Estatistica.pdf
+./Fichas-Trabalho/FT2-Estatistica-Resolucao.pdf
 ./Testes/AU1/AU1-10H.pdf
 ./Testes/AU1/AU1-10H-Versao2.pdf
 ./Testes/AU1/AU1-10Q.pdf
@@ -22,6 +24,10 @@
 ./U1-Modelos/Apresentacoes/3-ModelosPartilha.pdf
 ./U1-Modelos/Apresentacoes/4-ModelosSalarios.pdf
 ./U1-Modelos/Apresentacoes/5-Python.pdf
+./U1-Modelos/Fichas-Trabalho/FA1-Partilha.pdf
+./U1-Modelos/Fichas-Trabalho/FA2-Python.pdf
+./U1-Modelos/Fichas-Trabalho/FT1 - Modelos Matemáticos - Resolução .pdf
+./U1-Modelos/Fichas-Trabalho/FT1-Modelos.pdf
 ./U2-Estatistica/Apresentacoes/0-Recordar.pdf
 ./U2-Estatistica/Apresentacoes/1-OrganizacaoDados.pdf
 ./U2-Estatistica/Apresentacoes/2-MediaModaMediana.pdf
@@ -29,3 +35,17 @@
 ./U2-Estatistica/Apresentacoes/4-MedidasDispersao.pdf
 ./U2-Estatistica/Apresentacoes/5-Bidimensionais.pdf
 ./U3-Geometria-Sintetica/Apresentacoes/1-PontosNotaveis.pdf
+./U3-Geometria-Sintetica/Vídeos/Aulas/1_mediatriz.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/2_bissetriz.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/3_incentro.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/4_circuncentro.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/5b_ortocentro_aristo.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/5_ortocentro.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/6_baricentro.mp4
+./U3-Geometria-Sintetica/Vídeos/Aulas/8_ortocentro_obtusangulo.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagin46-Exercicio11_ortocentro.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagina13-Exercicio6.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagina23-Exercicio08.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagina23-Exercicio10.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagina23-Exercicio9.mp4
+./U3-Geometria-Sintetica/Vídeos/Exercícios/Pagina46-Exercicio12_baricentro.mp4

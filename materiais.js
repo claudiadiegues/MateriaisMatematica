@@ -9,7 +9,7 @@
 //  Campos de cada material:
 //    tema     tem de ser igual ao nome de um dos TEMAS
 //    titulo   o que os alunos veem
-//    tipo     "slides", "ficha", "resolucao", "teste", "resumo", "app" ou "outro"
+//    tipo     "slides", "ficha", "resolucao", "video", "teste", "resumo", "app" ou "outro"
 //    ficheiro caminho do PDF, com a pasta (ou um link completo, começado por https://)
 //    data     "AAAA-MM-DD" — materiais dos últimos 7 dias aparecem como NOVO
 //    nota     (opcional) texto curto que aparece por baixo do título
@@ -39,7 +39,8 @@ const TEMAS = [
   { codigo: "U1", nome: "Modelos",             simbolo: "≈",
     grupos: ["Sistemas eleitorais", "Modelos de partilha", "Modelos financeiros", "Python"] },
   { codigo: "U2", nome: "Estatística",         simbolo: "x̄" },
-  { codigo: "U3", nome: "Geometria Sintética", simbolo: "△" },
+  { codigo: "U3", nome: "Geometria Sintética", simbolo: "△",
+    grupos: ["Apresentações", "Vídeos das aulas", "Vídeos de exercícios"] },
   { codigo: "U4", nome: "Funções",             simbolo: "f(x)" },
   { codigo: "U5", nome: "Geometria Analítica", simbolo: "(x,y)" },
   { codigo: "U6", nome: "Vetores",             simbolo: "→" },
@@ -71,7 +72,21 @@ const MATERIAIS = [
   { tema: "Estatística", titulo: "Dados bidimensionais", tipo: "slides", ficheiro: "U2-Estatistica/Apresentacoes/5-Bidimensionais.pdf" },
 
   // ---------- U3 – Geometria Sintética ----------
-  { tema: "Geometria Sintética", titulo: "Pontos notáveis do triângulo", tipo: "slides", ficheiro: "U3-Geometria-Sintetica/Apresentacoes/1-PontosNotaveis.pdf" },
+  { tema: "Geometria Sintética", grupo: "Apresentações", titulo: "Pontos notáveis do triângulo", tipo: "slides", ficheiro: "U3-Geometria-Sintetica/Apresentacoes/1-PontosNotaveis.pdf" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Mediatriz", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/1_mediatriz.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Bissetriz", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/2_bissetriz.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Incentro", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/3_incentro.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Circuncentro", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/4_circuncentro.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Ortocentro", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/5_ortocentro.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Ortocentro com o aristo", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/5b_ortocentro_aristo.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Baricentro", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/6_baricentro.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos das aulas", titulo: "Ortocentro de um triângulo obtusângulo", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Aulas/8_ortocentro_obtusangulo.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 13 — exercício 6", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagina13-Exercicio6.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 23 — exercício 8", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagina23-Exercicio08.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 23 — exercício 9", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagina23-Exercicio9.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 23 — exercício 10", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagina23-Exercicio10.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 46 — exercício 11 (ortocentro)", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagin46-Exercicio11_ortocentro.mp4" },
+  { tema: "Geometria Sintética", grupo: "Vídeos de exercícios", titulo: "Página 46 — exercício 12 (baricentro)", tipo: "video", ficheiro: "U3-Geometria-Sintetica/Videos/Exercicios/Pagina46-Exercicio12_baricentro.mp4" },
 
   // ---------- U4 – Funções ----------
 
@@ -84,7 +99,7 @@ const MATERIAIS = [
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de apoio 2 — Python", tipo: "ficha", ficheiro: "Fichas-Trabalho/FA2-Python.pdf" },
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Ficha de trabalho 1 — Modelos matemáticos", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT1-Modelos.pdf" },
   { separador: "fichas", grupo: "U1 · Modelos", titulo: "Resolução da ficha de trabalho 1", tipo: "resolucao", ficheiro: "Fichas-Trabalho/FT1-Modelos-Resolucao.pdf" },
-    { separador: "fichas", grupo: "U2 · Estatística", titulo: "Ficha de trabalho 2 — Estatística", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT2-Estatistica.pdf", data: "2026-11-29" },
+  { separador: "fichas", grupo: "U2 · Estatística", titulo: "Ficha de trabalho 2 — Estatística", tipo: "ficha", ficheiro: "Fichas-Trabalho/FT2-Estatistica.pdf", data: "2026-11-29" },
   { separador: "fichas", grupo: "U2 · Estatística", titulo: "Resolução da ficha de trabalho 2", tipo: "resolucao", ficheiro: "Fichas-Trabalho/FT2-Estatistica-Resolucao.pdf", data: "2026-11-29" },
 
   // ---------- Testes ----------

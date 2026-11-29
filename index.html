@@ -162,6 +162,7 @@ const TIPOS = {
   slides:    {nome:"Slides",    plural:"Slides",     abrev:"SLD", cor:"var(--slides)"},
   ficha:     {nome:"Ficha",     plural:"Fichas",     abrev:"FT",  cor:"var(--ficha)"},
   resolucao: {nome:"Resolução", plural:"Resoluções", abrev:"RES", cor:"var(--resolucao)"},
+  video:     {nome:"Vídeo",     plural:"Vídeos",     abrev:"▶",   cor:"#c2410c"},
   teste:     {nome:"Teste",     plural:"Testes",     abrev:"TST", cor:"#a07d1c"},
   resumo:    {nome:"Resumo",    plural:"Resumos",    abrev:"RSM", cor:"var(--resumo)"},
   app:       {nome:"Aplicação", plural:"Aplicações", abrev:"APP", cor:"var(--app)"},
@@ -177,8 +178,8 @@ const hoje = new Date(); hoje.setHours(0,0,0,0);
 const dataObj = d => { const [a,m,dd] = (d||"").split("-").map(Number); return a ? new Date(a,m-1,dd) : null; };
 const ehNovo = m => { const d = dataObj(m.data); return !!d && d <= hoje && (hoje - d)/864e5 <= (CONFIG.diasNovo ?? 7); };
 const fmtData = d => { const o = dataObj(d); return o ? o.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}) : ""; };
-const ehLink = f => /^https?:\/\//.test(f);
-const url = f => ehLink(f) ? f : encodeURI(f);
+const ehLink = f => /^https?:\/\//.test(f) || /\.(mp4|webm|mov)$/i.test(f);
+const url = f => /^https?:\/\//.test(f) ? f : encodeURI(f);
 
 // Temas que aparecem nos materiais mas não estão na lista vão para o fim
 const temas = [...LISTA_TEMAS];
