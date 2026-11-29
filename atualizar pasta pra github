@@ -1,0 +1,4 @@
+cd ~/ESCA/ESCA-26-27/MateriaisMatematica
+git add -A
+git commit -m "Novo material"
+git push

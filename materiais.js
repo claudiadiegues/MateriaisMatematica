@@ -110,6 +110,7 @@ const MATERIAIS = [
   { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º S (versão A)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10S.pdf" },
   { separador: "testes", grupo: "Teste AU1", titulo: "Teste AU1 — 10.º S (versão B)", tipo: "teste", ficheiro: "Testes/AU1/AU1-10S-versaoB.pdf" },
   { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º H (versão A)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10H-VersaoA.pdf" },
+   { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º H (versão B)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10H-VersaoB.pdf" },
   { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º Q (versão A)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10Q-VersaoA.pdf" },
   { separador: "testes", grupo: "Teste AU1", titulo: "Resolução — 10.º Q (versão B)", tipo: "resolucao", ficheiro: "Testes/AU1/Resolucao-AU1-10Q-VersaoB.pdf" },
   { separador: "testes", grupo: "Teste AU2", titulo: "Teste AU2 — 10.º H (versão A)", tipo: "teste", ficheiro: "Testes/AU2/AU2-10H.pdf" },
