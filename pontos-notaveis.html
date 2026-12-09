@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pontos notáveis do triângulo</title>
+<meta name="claude:search" content="Página interativa de geometria para o 10.º ano: um triângulo com vértices que se arrastam e os quatro pontos notáveis assinalados (circuncentro, incentro, baricentro e ortocentro). Podem mostrar-se as mediatrizes, bissetrizes, medianas, alturas e as circunferências circunscrita e inscrita. Escolhem-se três pontos para ver se estão alinhados e descobrir a reta de Euler. Parece uma folha quadriculada de caderno.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de aula, claro e calmo, pensado para projetar
+   IDEA: folha quadriculada do caderno de geometria
+   PICTURE: o próprio triângulo, grande, com os pontos a mexer
+   COLOUR and TYPE: papel branco, tinta escura, uma cor por ponto notável; Atkinson Hyperlegible
+   LAYOUT: figura grande à esquerda, painel de controlo à direita; empilha no telemóvel */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#101318);--paper:light-dark(#fffefb,#161b22);--grid:light-dark(#dde5ee,#232c38);--ink:light-dark(#1b2230,#e6e9ef);--mute:light-dark(#5b6474,#9aa3b2);--line:light-dark(#d8d4cc,#2c3440);
+--o:light-dark(#1f5fbf,#6ea6ff);--i:light-dark(#178a4a,#4fd18a);--g:light-dark(#d06a00,#ffaa4d);--h:light-dark(#c62839,#ff6b7a);--e:light-dark(#6b3fb5,#b48cff);--tri:light-dark(#1b2230,#e6e9ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(16px,2.5vw,32px) max(3vw,12px)}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 24px;margin-bottom:14px}
+header p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--paper);border-radius:999px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip:focus-visible,.pick:focus-visible,input:focus-visible{outline:3px solid var(--e);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 14px 30px -22px #0005}
+#svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.vtx{cursor:grab}.vtx:active{cursor:grabbing}
+.vl{font-size:14px}
+.lbl{cursor:move}
+.lbl{font:700 22px "Atkinson Hyperlegible",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+.status b{color:var(--ink)}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Os quatro pontos notáveis do triângulo</h1>
+    <p>Arrasta os vértices P, Q e R e observa o que acontece aos pontos (as letras também se arrastam). Depois escolhe três pontos e verifica se estão alinhados.</p>
+  </div>
+  <div class="presets" id="presets"></div>
+</header>
+
+<div class="main">
+<section class="board">
+  <svg id="svg" viewBox="0 0 1000 720" aria-label="Triângulo com os pontos notáveis">
+    <defs>
+      <pattern id="sq" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M40 0H0V40" fill="none" stroke="var(--grid)" stroke-width="1.2"/>
+      </pattern>
+    </defs>
+    <rect width="1000" height="720" fill="url(#sq)"/>
+    <g id="gAux"></g><g id="gCirc"></g><g id="gTri"></g><g id="gEuler"></g><g id="gPts"></g><g id="gVtx"></g>
+  </svg>
+  <div class="status" id="status"></div>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font-size:18px;margin:0 0 10px}
+.pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.pt:first-of-type{border-top:0;padding-top:0}
+.dot{width:16px;height:16px;border-radius:50%;margin-top:4px}
+.pt strong{font-size:16px}.pt small{display:block;color:var(--mute);font-size:14px}
+.tg{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:14px}
+.tg label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--e)}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.pick{min-height:48px;border:2px solid var(--c);border-radius:10px;background:transparent;color:var(--c);font-weight:700;font-size:20px;cursor:pointer}
+.pick[aria-pressed=true]{background:var(--c);color:var(--paper)}
+.msg{font-size:15px;min-height:3em}
+.msg p{margin:0 0 6px}
+.ok{color:var(--e);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+.row label{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}
+</style>
+<aside>
+  <div class="card" id="ptsCard"><h2>Pontos notáveis</h2></div>
+  <div class="card">
+    <h2>Escolhe três pontos</h2>
+    <div class="picks" id="picks"></div>
+    <div class="msg" id="msg"></div>
+    <div class="row">
+      <button class="chip" id="clear">Limpar escolha</button>
+      <button class="chip" id="resetL">Repor letras</button>
+      <label><input type="checkbox" id="snap"> Ajustar à quadrícula</label>
+    </div>
+  </div>
+</aside>
+</div>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', Q=40, W=1000, H=720;
+const svg=document.getElementById('svg'), $=id=>document.getElementById(id);
+let V={A:{x:220,y:560},B:{x:760,y:560},C:{x:420,y:170}};
+const PTS=[
+  {k:'O',n:'Circuncentro',d:'interseção das mediatrizes',aux:'mediatrizes',circ:'circunferência circunscrita',c:'--o'},
+  {k:'I',n:'Incentro',d:'interseção das bissetrizes',aux:'bissetrizes',circ:'circunferência inscrita',c:'--i'},
+  {k:'B',n:'Baricentro',d:'interseção das medianas',aux:'medianas',c:'--g'},
+  {k:'H',n:'Ortocentro',d:'interseção das alturas',aux:'alturas',c:'--h'}];
+const S={O:{p:1,a:0,c:0},I:{p:1,a:0,c:0},B:{p:1,a:0},H:{p:1,a:0}};
+const VL={A:'P',B:'Q',C:'R'}, DL={O:'C',I:'I',B:'B',H:'O'};
+let sel=[], drag=null, LO={}, CUR={}, ld=null;
+const PRE={
+  'Escaleno':{A:{x:220,y:560},B:{x:760,y:560},C:{x:420,y:170}},
+  'Isósceles':{A:{x:320,y:560},B:{x:680,y:560},C:{x:500,y:160}},
+  'Equilátero':{A:{x:300,y:560},B:{x:700,y:560},C:{x:500,y:213.6}},
+  'Retângulo':{A:{x:280,y:560},B:{x:720,y:560},C:{x:280,y:240}},
+  'Obtusângulo':{A:{x:200,y:370},B:{x:560,y:370},C:{x:700,y:120}}};
+
+// ---- geometria
+const sub=(p,q)=>({x:p.x-q.x,y:p.y-q.y}), add=(p,q)=>({x:p.x+q.x,y:p.y+q.y}), mul=(p,k)=>({x:p.x*k,y:p.y*k});
+const len=p=>Math.hypot(p.x,p.y), dist=(p,q)=>len(sub(p,q)), unit=p=>{const l=len(p)||1;return mul(p,1/l)};
+const mid=(p,q)=>mul(add(p,q),.5), perp=p=>({x:-p.y,y:p.x});
+function foot(P,A,B){const d=sub(B,A),t=((P.x-A.x)*d.x+(P.y-A.y)*d.y)/(d.x*d.x+d.y*d.y);return add(A,mul(d,t))}
+function points(){
+  const {A,B,C}=V;
+  const d=2*(A.x*(B.y-C.y)+B.x*(C.y-A.y)+C.x*(A.y-B.y));
+  if(Math.abs(d)<400) return null;
+  const a2=A.x*A.x+A.y*A.y,b2=B.x*B.x+B.y*B.y,c2=C.x*C.x+C.y*C.y;
+  const O={x:(a2*(B.y-C.y)+b2*(C.y-A.y)+c2*(A.y-B.y))/d,y:(a2*(C.x-B.x)+b2*(A.x-C.x)+c2*(B.x-A.x))/d};
+  const G={x:(A.x+B.x+C.x)/3,y:(A.y+B.y+C.y)/3};
+  const Hp=sub(add(add(A,B),C),mul(O,2));
+  const a=dist(B,C),b=dist(C,A),c=dist(A,B),p=a+b+c;
+  const I={x:(a*A.x+b*B.x+c*C.x)/p,y:(a*A.y+b*B.y+c*C.y)/p};
+  const area=Math.abs(d)/4;
+  return {O,I,G,B:G,H:Hp,R:dist(O,A),r:2*area/p,a,b,c};
+}
+// ---- desenho
+const f=n=>n.toFixed(1);
+const ln=(P,Q,col,w=1.6,dash='')=>`<line x1="${f(P.x)}" y1="${f(P.y)}" x2="${f(Q.x)}" y2="${f(Q.y)}" stroke="var(${col})" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} stroke-linecap="round"/>`;
+const full=(P,dir,col,w,dash)=>{const u=unit(dir);return ln(add(P,mul(u,-3000)),add(P,mul(u,3000)),col,w,dash)};
+const tick=(P,dir,col)=>{const u=mul(unit(perp(dir)),8);return ln(add(P,u),sub(P,u),col,2.4)};
+function rightMark(F,toV,along,col){const s=13,u=mul(unit(toV),s),v=mul(unit(along),s);
+  const p1=add(F,u),p2=add(add(F,u),v),p3=add(F,v);
+  return `<path d="M${f(p1.x)} ${f(p1.y)}L${f(p2.x)} ${f(p2.y)}L${f(p3.x)} ${f(p3.y)}" fill="none" stroke="var(${col})" stroke-width="1.6"/>`}
+const inView=P=>P.x>=0&&P.x<=W&&P.y>=0&&P.y<=H;
+const qd=n=>(n/Q).toLocaleString('pt-PT',{maximumFractionDigits:2});
+
+function render(){
+  const {A,B,C}=V, P=points(), sides=[[A,B,C],[B,C,A],[C,A,B]];
+  $('gTri').innerHTML=`<polygon points="${[A,B,C].map(p=>f(p.x)+','+f(p.y)).join(' ')}" fill="var(--e)" fill-opacity=".05" stroke="var(--tri)" stroke-width="3" stroke-linejoin="round"/>`;
+  $('gVtx').innerHTML=Object.entries(V).map(([k,p])=>{
+    const G0=P?P.G:mid(A,B), off=LO['v'+k]||mul(unit(sub(p,G0)),18);CUR['v'+k]=off;
+    return `<g class="vtx" data-v="${k}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="28" fill="transparent"/>
+    <circle cx="${f(p.x)}" cy="${f(p.y)}" r="4.5" fill="var(--paper)" stroke="var(--tri)" stroke-width="2.2"/>
+    </g><text class="lbl vl" data-l="v${k}" x="${f(p.x+off.x)}" y="${f(p.y+off.y)}" text-anchor="middle" dominant-baseline="central" fill="var(--tri)">${VL[k]}</text>`}).join('');
+  if(!P){['gAux','gCirc','gEuler','gPts'].forEach(g=>$(g).innerHTML='');
+    $('status').innerHTML='<b>Os três vértices estão (quase) alinhados — não há triângulo.</b>';$('msg').innerHTML='';return}
+  let aux='',circ='';
+  if(S.O.a) sides.forEach(([X,Y])=>{const M=mid(X,Y),d=sub(Y,X);aux+=full(M,perp(d),'--o',1.6,'7 6')+rightMark(M,perp(d),d,'--o')+tick(mid(X,M),d,'--o')+tick(mid(M,Y),d,'--o')});
+  if(S.I.a) sides.forEach(([X,Y,Z])=>{const L=add(Y,mul(sub(Z,Y),dist(X,Y)/(dist(X,Y)+dist(X,Z))));aux+=ln(X,L,'--i',1.8,'7 6')});
+  if(S.B.a) sides.forEach(([X,Y,Z])=>{const M=mid(Y,Z);aux+=ln(X,M,'--g',1.8)+`<circle cx="${f(M.x)}" cy="${f(M.y)}" r="3" fill="var(--g)"/>`});
+  if(S.H.a) sides.forEach(([X,Y,Z])=>{const F=foot(X,Y,Z),d=sub(Z,Y);aux+=full(X,perp(d),'--h',1.6,'2 6');
+    const t=((F.x-Y.x)*d.x+(F.y-Y.y)*d.y)/(d.x*d.x+d.y*d.y);
+    if(t<0||t>1){const E=t<0?Y:Z;aux+=ln(E,F,'--tri',1.2,'4 5')}
+    if(dist(F,X)>2) aux+=rightMark(F,sub(X,F),t>.5?mul(d,-1):d,'--h')});
+  if(S.O.c) circ+=`<circle cx="${f(P.O.x)}" cy="${f(P.O.y)}" r="${f(P.R)}" fill="none" stroke="var(--o)" stroke-width="2"/>`;
+  if(S.I.c) circ+=`<circle cx="${f(P.I.x)}" cy="${f(P.I.y)}" r="${f(P.r)}" fill="none" stroke="var(--i)" stroke-width="2"/>`;
+  $('gAux').innerHTML=aux;$('gCirc').innerHTML=circ;
+  // pontos
+  const offs={O:[22,-20],I:[22,18],B:[-22,-20],H:[-22,18]};
+  $('gPts').innerHTML=PTS.filter(p=>S[p.k].p||sel.includes(p.k)).map(p=>{const q=P[p.k],o=LO['p'+p.k]||{x:offs[p.k][0],y:offs[p.k][1]};CUR['p'+p.k]=o;
+    return `<circle cx="${f(q.x)}" cy="${f(q.y)}" r="4" fill="var(${p.c})" stroke="var(--paper)" stroke-width="1.5"/>
+    <text class="lbl" data-l="p${p.k}" x="${f(q.x+o.x)}" y="${f(q.y+o.y)}" text-anchor="middle" dominant-baseline="central" fill="var(${p.c})">${DL[p.k]}</text>`}).join('');
+  // tipo de triângulo
+  const s=[P.a,P.b,P.c].map(x=>x*x).sort((x,y)=>x-y), dif=s[2]-s[0]-s[1];
+  const tipo=Math.abs(dif)<.015*s[2]?'retângulo':dif>0?'obtusângulo':'acutângulo';
+  const out=PTS.filter(p=>!inView(P[p.k])).map(p=>DL[p.k]);
+  $('status').innerHTML=`<span>Triângulo <b>${tipo}</b></span><span>Lados: ${qd(P.a)} · ${qd(P.b)} · ${qd(P.c)} quadrículas</span>`+
+    (out.length?`<span>Fora da folha: <b>${out.join(', ')}</b></span>`:'');
+  euler(P);
+}
+
+// ---- escolha de três pontos
+function euler(P){
+  const g=$('gEuler'),m=$('msg');
+  if(sel.length<3){g.innerHTML='';m.innerHTML=`<p>Escolhe ${3-sel.length} ${sel.length===2?'ponto':'pontos'}${sel.length?' mais':''}.</p>`;return}
+  const pr=[[0,1,2],[0,2,1],[1,2,0]].map(([i,j,k])=>({i,j,k,d:dist(P[sel[i]],P[sel[j]])})).sort((a,b)=>b.d-a.d)[0];
+  const X=P[sel[pr.i]],Y=P[sel[pr.j]],Z=P[sel[pr.k]],nm=sel.map(k=>DL[k]).join(', ').replace(/, (?=[^,]*$)/,' e ');
+  if(pr.d<3){g.innerHTML='';m.innerHTML=`<p>Os pontos ${nm} coincidem! Acontece no triângulo equilátero — mexe num vértice.</p>`;return}
+  const F=foot(Z,X,Y),gap=dist(Z,F),ok=gap<1.5;
+  g.innerHTML=full(X,sub(Y,X),'--e',ok?4:2.5,ok?'':'12 8')+(ok?'':ln(Z,F,'--e',2,'3 5'));
+  const ogh=['O','B','H'].every(k=>sel.includes(k));
+  if(ok&&ogh){const og=dist(P.O,P.G),gh=dist(P.G,P.H);
+    m.innerHTML=`<p class="ok">C, B e O estão alinhados.</p><p>Mexe nos vértices: continuam sempre alinhados! Esta reta chama-se <b>reta de Euler</b>.</p><p>CB ≈ ${qd(og)} e BO ≈ ${qd(gh)} quadrículas: B fica entre C e O, com BO = 2 × CB.</p>`}
+  else if(ok) m.innerHTML=`<p class="ok">Neste triângulo, ${nm} estão alinhados.</p><p>Mas será sempre assim? Mexe num vértice e vê.</p>`;
+  else m.innerHTML=`<p>${nm} <b>não</b> estão alinhados: o ponto ${DL[sel[pr.k]]} fica a ${qd(gap)} quadrículas da reta ${DL[sel[pr.i]]}${DL[sel[pr.j]]}.</p>`;
+}
+
+// ---- interface
+$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="chip" data-p="${k}">${k}</button>`).join('')+'<button class="chip" data-p="rnd">Aleatório</button>';
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;
+  if(b.dataset.p==='rnd'){let T,a;do{T={};for(const k of 'ABC')T[k]={x:Math.round(4+Math.random()*17)*Q,y:Math.round(3+Math.random()*12)*Q};
+    a=Math.abs((T.B.x-T.A.x)*(T.C.y-T.A.y)-(T.C.x-T.A.x)*(T.B.y-T.A.y))}while(a<60000);V=T}
+  else V=JSON.parse(JSON.stringify(PRE[b.dataset.p]));render()});
+$('ptsCard').insertAdjacentHTML('beforeend',PTS.map(p=>`<div class="pt"><span class="dot" style="background:var(${p.c})"></span>
+  <div><strong style="color:var(${p.c})">${DL[p.k]} · ${p.n}</strong><small>${p.d}</small></div>
+  <div class="tg"><label><input type="checkbox" data-k="${p.k}" data-f="p" checked> ponto</label>
+  <label><input type="checkbox" data-k="${p.k}" data-f="a"> ${p.aux}</label>
+  ${p.circ?`<label><input type="checkbox" data-k="${p.k}" data-f="c"> ${p.circ}</label>`:''}</div></div>`).join(''));
+$('ptsCard').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;S[t.dataset.k][t.dataset.f]=t.checked?1:0;render()});
+$('picks').innerHTML=PTS.map(p=>`<button class="pick" data-k="${p.k}" aria-pressed="false" style="--c:var(${p.c})" title="${p.n}">${DL[p.k]}</button>`).join('');
+const syncPicks=()=>document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',sel.includes(b.dataset.k)));
+$('picks').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;const k=b.dataset.k;
+  if(sel.includes(k))sel=sel.filter(x=>x!==k);else{sel.push(k);if(sel.length>3)sel.shift()}syncPicks();render()});
+$('clear').addEventListener('click',()=>{sel=[];syncPicks();render()});
+
+const toSvg=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('pointerdown',e=>{const l=e.target.closest('[data-l]');if(l){const k=l.dataset.l;ld={k,p0:toSvg(e),o:{...CUR[k]}};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  const t=e.target.closest('[data-v]');if(!t)return;drag=t.dataset.v;svg.setPointerCapture(e.pointerId);e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(ld){const p=toSvg(e);let x=ld.o.x+p.x-ld.p0.x,y=ld.o.y+p.y-ld.p0.y;const r=Math.hypot(x,y);if(r>70){x*=70/r;y*=70/r}LO[ld.k]={x,y};render();return}
+  if(!drag)return;const p=toSvg(e);let x=Math.min(W-20,Math.max(20,p.x)),y=Math.min(H-20,Math.max(20,p.y));
+  if($('snap').checked){x=Math.round(x/Q)*Q;y=Math.round(y/Q)*Q}V[drag]={x,y};render()});
+const end=()=>{drag=null;ld=null};
+$('resetL').addEventListener('click',()=>{LO={};render()});svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+render();
+}
+</script>
+</body>
+</html>
