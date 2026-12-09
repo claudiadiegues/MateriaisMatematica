@@ -14,7 +14,7 @@
    COLOUR and TYPE: papel branco, tinta escura, uma cor por ponto notável; Atkinson Hyperlegible
    LAYOUT: figura grande à esquerda, painel de controlo à direita; empilha no telemóvel */
 :root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#101318);--paper:light-dark(#fffefb,#161b22);--grid:light-dark(#dde5ee,#232c38);--ink:light-dark(#1b2230,#e6e9ef);--mute:light-dark(#5b6474,#9aa3b2);--line:light-dark(#d8d4cc,#2c3440);
---o:light-dark(#1f5fbf,#6ea6ff);--i:light-dark(#178a4a,#4fd18a);--g:light-dark(#d06a00,#ffaa4d);--h:light-dark(#c62839,#ff6b7a);--e:light-dark(#6b3fb5,#b48cff);--tri:light-dark(#1b2230,#e6e9ef)}
+--o:light-dark(#1f5fbf,#6ea6ff);--i:light-dark(#178a4a,#4fd18a);--g:light-dark(#d06a00,#ffaa4d);--h:light-dark(#c62839,#ff6b7a);--e:light-dark(#6b3fb5,#b48cff);--mc:light-dark(#0a7f86,#4fd6dc);--tri:light-dark(#1b2230,#e6e9ef)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
@@ -61,7 +61,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:62ch}
       </pattern>
     </defs>
     <rect width="1000" height="720" fill="url(#sq)"/>
-    <g id="gAux"></g><g id="gCirc"></g><g id="gTri"></g><g id="gEuler"></g><g id="gPts"></g><g id="gVtx"></g>
+    <g id="gAux"></g><g id="gCirc"></g><g id="gTri"></g><g id="gEuler"></g><g id="gMeas"></g><g id="gPts"></g><g id="gVtx"></g>
   </svg>
   <div class="status" id="status"></div>
 </section>
@@ -84,6 +84,14 @@ aside{display:grid;gap:14px}
 .msg p{margin:0 0 6px}
 .ok{color:var(--e);font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+.mp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mp button{min-height:42px;border:2px solid var(--c);border-radius:8px;background:transparent;color:var(--c);font-weight:700;font-size:17px;cursor:pointer}
+.mp button[aria-pressed=true]{background:var(--c);color:var(--paper)}
+.ml{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:15px}
+.ml li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ml button{border:0;background:none;color:var(--mute);font-size:20px;min-width:36px;min-height:32px;cursor:pointer}
+.sg{text-decoration:overline;text-decoration-thickness:1.5px;text-underline-offset:2px}
+.mlab{font:700 14px "Atkinson Hyperlegible",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:5px;fill:var(--mc)}
 .row label{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}
 </style>
 <aside>
@@ -97,6 +105,12 @@ aside{display:grid;gap:14px}
       <button class="chip" id="resetL">Repor letras</button>
       <label><input type="checkbox" id="snap"> Ajustar à quadrícula</label>
     </div>
+  </div>
+  <div class="card">
+    <h2>Medir distâncias</h2>
+    <div class="mp" id="mp"></div>
+    <ul class="ml" id="ml"></ul>
+    <p class="msg" id="mmsg" style="margin:8px 0 0;color:var(--mute)">Carrega em dois pontos para medir a distância entre eles.</p>
   </div>
 </aside>
 </div>
@@ -159,7 +173,7 @@ function render(){
     return `<g class="vtx" data-v="${k}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="28" fill="transparent"/>
     <circle cx="${f(p.x)}" cy="${f(p.y)}" r="4.5" fill="var(--paper)" stroke="var(--tri)" stroke-width="2.2"/>
     </g><text class="lbl vl" data-l="v${k}" x="${f(p.x+off.x)}" y="${f(p.y+off.y)}" text-anchor="middle" dominant-baseline="central" fill="var(--tri)">${VL[k]}</text>`}).join('');
-  if(!P){['gAux','gCirc','gEuler','gPts'].forEach(g=>$(g).innerHTML='');
+  if(!P){['gAux','gCirc','gEuler','gPts','gMeas'].forEach(g=>$(g).innerHTML='');
     $('status').innerHTML='<b>Os três vértices estão (quase) alinhados — não há triângulo.</b>';$('msg').innerHTML='';return}
   let aux='',circ='';
   if(S.O.a) sides.forEach(([X,Y])=>{const M=mid(X,Y),d=sub(Y,X);aux+=full(M,perp(d),'--o',1.6,'7 6')+rightMark(M,perp(d),d,'--o')+tick(mid(X,M),d,'--o')+tick(mid(M,Y),d,'--o')});
@@ -184,6 +198,7 @@ function render(){
   $('status').innerHTML=`<span>Triângulo <b>${tipo}</b></span><span>Lados: ${qd(P.a)} · ${qd(P.b)} · ${qd(P.c)} quadrículas</span>`+
     (out.length?`<span>Fora da folha: <b>${out.join(', ')}</b></span>`:'');
   euler(P);
+  measure(P);
 }
 
 // ---- escolha de três pontos
@@ -197,10 +212,25 @@ function euler(P){
   g.innerHTML=full(X,sub(Y,X),'--e',ok?4:2.5,ok?'':'12 8')+(ok?'':ln(Z,F,'--e',2,'3 5'));
   const ogh=['O','B','H'].every(k=>sel.includes(k));
   if(ok&&ogh){const og=dist(P.O,P.G),gh=dist(P.G,P.H);
-    m.innerHTML=`<p class="ok">C, B e O estão alinhados.</p><p>Mexe nos vértices: continuam sempre alinhados! Esta reta chama-se <b>reta de Euler</b>.</p><p>CB ≈ ${qd(og)} e BO ≈ ${qd(gh)} quadrículas: B fica entre C e O, com BO = 2 × CB.</p>`}
+    m.innerHTML=`<p class="ok">C, B e O estão alinhados.</p><p>Mexe nos vértices: continuam sempre alinhados! Esta reta chama-se <b>reta de Euler</b>.</p><p><span class="sg">CB</span> ≈ ${qd(og)} e <span class="sg">BO</span> ≈ ${qd(gh)} quadrículas: B fica entre C e O, com <span class="sg">BO</span> = 2 × <span class="sg">CB</span>.</p>`}
   else if(ok) m.innerHTML=`<p class="ok">Neste triângulo, ${nm} estão alinhados.</p><p>Mas será sempre assim? Mexe num vértice e vê.</p>`;
   else m.innerHTML=`<p>${nm} <b>não</b> estão alinhados: o ponto ${DL[sel[pr.k]]} fica a ${qd(gap)} quadrículas da reta ${DL[sel[pr.i]]}${DL[sel[pr.j]]}.</p>`;
 }
+
+// ---- medir distâncias
+const MK=[['vA','P','--tri'],['vB','Q','--tri'],['vC','R','--tri'],['pO','C','--o'],['pI','I','--i'],['pB','B','--g'],['pH','O','--h']];
+const ML=Object.fromEntries(MK.map(([k,l])=>[k,l]));
+let MEAS=[], mSel=[];
+const pos=(k,P)=>k[0]==='v'?V[k[1]]:P[k[1]];
+function measure(P){
+  $('mp').innerHTML=MK.map(([k,l,c])=>`<button data-m="${k}" aria-pressed="${mSel.includes(k)}" style="--c:var(${c})">${l}</button>`).join('');
+  $('ml').innerHTML=MEAS.map(([a,b],i)=>`<li><span><b class="sg">${ML[a]}${ML[b]}</b> ≈ ${qd(dist(pos(a,P),pos(b,P)))} quadrículas</span><button data-x="${i}" aria-label="Apagar">×</button></li>`).join('');
+  $('gMeas').innerHTML=MEAS.map(([a,b])=>{const X=pos(a,P),Y=pos(b,P),M=mid(X,Y),n=mul(unit(perp(sub(Y,X))),14);
+    return ln(X,Y,'--mc',2,'5 4')+`<text class="mlab" x="${f(M.x+n.x)}" y="${f(M.y+n.y)}" text-anchor="middle" dominant-baseline="central">${qd(dist(X,Y))}</text>`}).join('');
+}
+$('mp').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;
+  if(mSel.includes(k))mSel=[];else{mSel.push(k);if(mSel.length===2){if(!MEAS.some(([a,c])=>(a===mSel[0]&&c===mSel[1])||(a===mSel[1]&&c===mSel[0])))MEAS.push(mSel);mSel=[]}}render()});
+$('ml').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;MEAS.splice(+b.dataset.x,1);render()});
 
 // ---- interface
 $('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="chip" data-p="${k}">${k}</button>`).join('')+'<button class="chip" data-p="rnd">Aleatório</button>';
