@@ -1,1 +1,1 @@
-{"name":"Caderno digital","short_name":"Caderno","lang":"pt","start_url":"./","scope":"./","display":"standalone","background_color":"#d8d8d4","theme_color":"#ffffff","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"Caderno digital","short_name":"Caderno","lang":"pt","start_url":"./","scope":"./","display":"standalone","background_color":"#d8d8d4","theme_color":"#ffffff","icons":[{"src":"icon.png?v=2","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
