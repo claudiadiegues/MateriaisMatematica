@@ -864,7 +864,7 @@ function plPrims(o,P){
     // etiqueta no canto de cima à direita: por dentro em x=, por cima em y=, ao lado nos outros
     put(t,p.a===0?q[0]-w-6:p.a===1?q[0]+4:q[0]+w+7,p.a===0?q[1]+fs+3:p.a===1?q[1]-7:q[1]+4,w)}
   P.unshift(...B); // os planos ficam por trás dos eixos
-  if(o.k==='ref3')o.pl.forEach((p,i)=>o.pl.slice(i+1).forEach(r=>{const e=plMeet(R,p,r);if(e)P.push({q:e.map(c=>ptPos(o,c)),lw:lw*.95})}))}
+  if(o.k==='ref3')o.pl.forEach((p,i)=>o.pl.slice(i+1).forEach(r=>{const e=plMeet(R,p,r);if(e)P.push({q:e.map(c=>ptPos(o,c)),lw:lw*.7,c:'#7d7d7d',dash:1})}))}
 function ptPrims(o,P){
   const D=o.k==='ref3';if(o.pl?.length)plPrims(o,P);if(!o.ps?.length&&!o.pl?.length)return;const lw=o.lw||1.8,q=c=>ptPos(o,c),ln=(a,b)=>{const p=q(a),r=q(b);if(H2(p,r)>.5)P.push({q:[p,r],lw:lw*.55,dash:1})};
   if(D)for(let k=0;k<3;k++){const m=ptLo(o,k);if(m<0){const e=[0,0,0];e[k]=m-.4;P.push({q:[q([0,0,0]),q(e)],lw:lw*.8})}} // semieixo negativo, quando faz falta
