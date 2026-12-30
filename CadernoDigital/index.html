@@ -421,7 +421,8 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 <dialog id="dRef">
   <form method="dialog">
     <h2 id="refT">Referencial</h2>
-    <div class="row" id="rMin"><div><label for="rx0">x desde</label><input type="number" id="rx0" min="-20" max="0"></div><div id="ry0w"><label for="ry0">y desde</label><input type="number" id="ry0" min="-20" max="0"></div></div>
+    <div class="row" id="rMin"><div><label for="rx0">x desde</label><input type="number" id="rx0" min="-20" max="0"></div><div id="ry0w"><label for="ry0">y desde</label><input type="number" id="ry0" min="-20" max="0"></div><div id="rz0w"><label for="rz0">z desde</label><input type="number" id="rz0" min="-20" max="0"></div></div>
+    <p class="note" id="rNeg" style="margin:4px 0 0">Para ver os eixos negativos, ponha por exemplo –3. Com 0 não aparecem.</p>
     <div class="row"><div><label for="rx1">x até</label><input type="number" id="rx1" min="1" max="20"></div><div id="ry1w"><label for="ry1">y até</label><input type="number" id="ry1" min="1" max="20"></div><div id="rz1w"><label for="rz1">z até</label><input type="number" id="rz1" min="1" max="20"></div></div>
     <label class="chk"><input type="checkbox" id="rNum"> Números nos eixos</label>
     <div class="row" id="rStep"><div id="rsxw"><label for="rsx">Eixo x: de … em …</label><input type="number" id="rsx" min="1" max="20" step="1" placeholder="automático"></div><div id="rsyw"><label for="rsy">Eixo y: de … em …</label><input type="number" id="rsy" min="1" max="20" step="1" placeholder="automático"></div><div id="rszw"><label for="rsz">Eixo z: de … em …</label><input type="number" id="rsz" min="1" max="20" step="1" placeholder="automático"></div></div>
@@ -759,11 +760,19 @@ const regV=n=>poly(n,Math.PI/2+Math.PI/n),VOf=o=>FIGS[o.k].reg?regV(o.sd||6):o.k
 const REGN={3:'triângulo equilátero',4:'quadrado',5:'pentágono',6:'hexágono',7:'heptágono',8:'octógono',9:'eneágono',10:'decágono',11:'hendecágono',12:'dodecágono',15:'pentadecágono',20:'icoságono'};
 const isRef=o=>o.type==='fig'&&!!FIGS[o.k].ref;
 const M=16;
+// projeção do referencial no espaço, rodado o.az graus em torno de Oz: a 0° é a perspetiva cavaleira de sempre;
+// a rodar, passa aos poucos para uma vista de cima sem deformação (a cavaleira ficava torcida)
+function proj3(o,[x,y,z]){
+  const az=o.az||0;if(!az)return [y-x/2,x/2-z];
+  const t=az*RADG,c=Math.cos(t),s=Math.sin(t),a=x*c-y*s,b=x*s+y*c,k=Math.min(1,Math.min(az,360-az)/25),w=k*k*(3-2*k),m=(p,q)=>p+(q-p)*w;
+  return [a*m(-.5,-.5)+b*m(1,.866),a*m(.5,.366)+b*m(0,.211)-z*m(1,.906)]}
 function refGeo(o){ // origem e tamanho em função da unidade u
   const u=o.u;
   if(o.k==='ref2')return {ox:M+(.5-o.x0)*u,oy:M+(o.y1+.6)*u,w:2*M+(o.x1-o.x0+1.1)*u,h:2*M+(o.y1-o.y0+1.1)*u};
   if(o.k==='reta')return {ox:M+(.5-o.x0)*u,oy:M,w:2*M+(o.x1-o.x0+1.1)*u,h:M*2+18};
-  const ox=M+(o.x1+.7)*u/2,oy=M+(o.z1+.7)*u;return {ox,oy,w:ox+(o.y1+.7)*u+M,h:oy+(o.x1+.7)*u/2+M};
+  // caixa que contém as pontas dos eixos; x0, y0, z0 são os semieixos negativos (0 = não se veem)
+  const T=[[o.x1+.7,0,0],[0,o.y1+.7,0],[0,0,o.z1+.7]];['x0','y0','z0'].forEach((k,i)=>{if(o[k]<0){const c=[0,0,0];c[i]=o[k]-.5;T.push(c)}});const Q=T.map(c=>proj3(o,c)),X=Q.map(q=>q[0]),Y=Q.map(q=>q[1]);
+  const ox=M-Math.min(0,...X)*u,oy=M-Math.min(0,...Y)*u;return {ox,oy,w:ox+Math.max(0,...X)*u+M,h:oy+Math.max(0,...Y)*u+M};
 }
 function sizeRef(o){const g=refGeo(o);o.w=g.w;o.h=g.h}
 function arrowHead(a,b,L=10){const d=Math.atan2(b[1]-a[1],b[0]-a[0]),p=s=>[b[0]-L*Math.cos(d+s*.38),b[1]-L*Math.sin(d+s*.38)];return {q:[p(1),b,p(-1)],close:1,solid:1}}
@@ -794,7 +803,7 @@ function solid(o){
   const K=Object.keys(ed);
   return {a,b,sx,sy,V:q.map(p=>[(p[0]-x0)/sx,(y1-p[1])/sy]),O:[-x0/sx,y1/sy],E:K.filter(e=>ed[e]).join(' '),D:K.filter(e=>!ed[e]).join(' ')};
 }
-const hasPersp=o=>o.k==='par'||(!!(ROUND[o.k]||FIGS[o.k]?.S));
+const hasPersp=o=>o.k==='par'||o.k==='ref3'||(!!(ROUND[o.k]||FIGS[o.k]?.S));
 function turn(o,x,y){const r=(o.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),u=x-o.w/2,v=y-o.h/2;return [o.w/2+u*c-v*s,o.h/2+u*s+v*c]}
 // pontos onde a curva encaixa: os notáveis, a quadrícula e as coordenadas inteiras dos referenciais
 function curveTargets(pi,me){
@@ -815,6 +824,8 @@ function dragPoint(d,dx,dy){
   o.w=x1-x0;o.h=y1-y0;o.pt=d.P0.map((q,j)=>j===d.j?[x-x0,y-y0]:[q[0]-x0,q[1]-y0]);if(A.ex!=null||o.eq){o.ex=(A.ex??A.w*.58)-x0;o.ey=(A.ey??A.h*.9)-y0}const n=turn(o,-x0,-y0);o.x=A.x+z[0]-n[0];o.y=A.y+z[1]-n[1];
 }
 function dragPersp(d,dx,dy,grid){
+  if(d.o.k==='ref3'){ // arrastar para os lados roda em torno de Oz; a origem não sai do sítio
+    const o=d.o;if(d.O==null){d.az0=o.az||0;const g=refGeo(o);d.O=[o.x+g.ox,o.y+g.oy]}let a=Math.round(d.az0+dx*.6),r=((a%90)+90)%90;if(r<4)a-=r;else if(r>86)a+=90-r;azSet(o,a,d.O);const b=d.el.querySelector('[data-a=az]');if(b)b.textContent='Rodar '+(o.az||0)+'°';return}
   if(d.o.k==='par'){ // o lado de baixo fica quieto e o de cima desliza
     const o=d.o,k0=d.sk??=o.sk??.25,r=(o.rot||0)*RADG,b=d.ow*(1-Math.abs(k0)),z=turn({w:d.ow,h:d.oh,rot:o.rot},k0<0?-k0*d.ow:0,d.oh);let t=k0*d.ow+dx*Math.cos(r)+dy*Math.sin(r);t=grid?Math.round(t/(SQ/2))*(SQ/2):Math.abs(t)<5?0:t;t=Math.max(-49*b,Math.min(49*b,Math.max(-W,Math.min(W,t))));
     o.w=b+Math.abs(t);o.sk=t/o.w;const n=turn(o,t<0?-t:0,o.h);o.x=d.ox+z[0]-n[0];o.y=d.oy+z[1]-n[1];return}
@@ -826,8 +837,12 @@ function dragPersp(d,dx,dy,grid){
   const s=solid(o);o.w=FW*s.sx;o.h=FH*s.sy;
   const n=turn(o,s.O[0]*o.w,s.O[1]*o.h);o.x=d.p0[0]-n[0];o.y=d.p0[1]-n[1];
 }
+function azSet(o,a,O){a=((a%360)+360)%360;if(a)o.az=a;else delete o.az;sizeRef(o);const g=refGeo(o);o.x=O[0]-g.ox;o.y=O[1]-g.oy}
+async function azAsk(o){
+  const v=await ask('Rodar em torno de Oz','Ângulo em graus (0 volta à posição inicial):',String(o.az||0)),n=parseFloat(String(v).replace(',','.').replace('−','-').replace('–','-'));if(!isFinite(n))return;
+  const f=findObj(o.id);if(!f)return;snap(f.pi);const g=refGeo(f.o);azSet(f.o,Math.round(n),[f.o.x+g.ox,f.o.y+g.oy]);renderPage(f.pi);save()}
 function perspPt(o){
-  if(o.k==='par')return turn(o,VOf(o)[3][0]*o.w,0);
+  if(o.k==='par')return turn(o,VOf(o)[3][0]*o.w,0);if(o.k==='ref3')return ptPos(o,[o.x1+.6,0,0]);
   if(FIGS[o.k].S){const s=solid(o),v=s.V[SOf(o).H];return turn(o,v[0]*o.w,v[1]*o.h)}
  // ponto onde fica o círculo laranja, já rodado
   const e=semi(o),y=(o.k==='cil'?2*e:o.k==='con'?o.h-2*e:o.h/2+e)-o.h/2,a=(o.rot||0)*Math.PI/180;return [o.w/2-y*Math.sin(a),o.h/2+y*Math.cos(a)]}
@@ -836,13 +851,13 @@ function angInfo(o){
   const [V,A,B]=o.pt,a=Math.atan2(A[1]-V[1],A[0]-V[0]),b=Math.atan2(B[1]-V[1],B[0]-V[0]);let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(o.rf)d-=(d<0?-1:1)*2*Math.PI;
   const v=Math.abs(d)/RADG,n=Math.round(v);return {a,d,v,t:Math.abs(v-n)<.05?String(n):v.toFixed(1).replace('.',','),la:H2(V,A),lb:H2(V,B)}}
 /* pontos marcados num referencial: o.ps=[{n:nome,c:[x,y] ou [x,y,z]}], o.pg linhas (0 nenhuma, 1 até à base ou aos eixos, 2 caixa), o.pc escrever coordenadas */
-function ptPos(o,c){const {ox,oy}=refGeo(o),u=o.u;return o.k==='ref3'?[ox+c[1]*u-c[0]*u/2,oy-c[2]*u+c[0]*u/2]:[ox+c[0]*u,oy-c[1]*u]}
+function ptPos(o,c){const {ox,oy}=refGeo(o),u=o.u;if(o.k!=='ref3')return [ox+c[0]*u,oy-c[1]*u];const q=proj3(o,c);return [ox+q[0]*u,oy+q[1]*u]}
 const ptNum=v=>String(Math.round(v*1000)/1000).replace('.',',').replace('-','–');
 /* o.pl: planos (retas, no Oxy). {a:eixo,v:valor} para x=v, y=v, z=v; {n:[a,b,c],d,t} para ax+by+cz=d, com o texto t */
 const PLC=['#1a56db','#d97706','#2a9d4b'],PLG=['#8e44ad','#c2185b','#00838f'];
 const plN=p=>p.n?p:{n:[0,1,2].map(k=>k===p.a?1:0),d:p.v},plT=p=>p.n?p.t:'xyz'[p.a]+' = '+ptNum(p.v);
 const plCol=(o,p)=>p.n?PLG[o.pl.filter(q=>q.n).indexOf(p)%3]:PLC[p.a];
-const ptLo=(o,k)=>Math.min(0,...(o.ps||[]).map(p=>p.c[k]),...(o.pl||[]).map(p=>p.n?p.lo?.[k]||0:p.a===k?p.v:0));
+const ptLo=(o,k)=>Math.min(o.k==='ref3'&&o[['x0','y0','z0'][k]]||0,...(o.ps||[]).map(p=>p.c[k]),...(o.pl||[]).map(p=>p.n?p.lo?.[k]||0:p.a===k?p.v:0));
 const plBox=o=>o.k==='ref3'?[0,1,2].map(k=>[Math.floor(ptLo(o,k)),[o.x1,o.y1,o.z1][k]]):[[o.x0-.3,o.x1+.4],[o.y0-.3,o.y1+.4]];
 function plCut(B,p){ // vértices da parte do plano que fica dentro da caixa, por ordem
   const {n,d}=plN(p),V=[],D=B.length,E=1e-9;
@@ -860,18 +875,19 @@ function plPrims(o,P){
   for(const p of o.pl){const Q=plCut(R,p).map(c=>ptPos(o,c)),C=plCol(o,p),t=plT(p),w=fmCx.measureText(t).width/2;if(Q.length<2)continue;
     if(o.k==='ref2'){const q=Q.slice().sort((a,b)=>(b[0]-b[1])-(a[0]-a[1]))[0],h=p.a===1;P.push({q:Q,lw,c:C});put(t,h?q[0]-w:q[0]+w+7,h?q[1]-6:q[1]+fs*.7,w);continue}
     if(Q.length<3)continue;B.push({q:Q,close:1,lw:0,fc:C,fo:.15},{q:Q,close:1,lw:lw*.6,c:C});
-    const top=L=>L.sort((a,b)=>(b[0]-b[1])-(a[0]-a[1]))[0];let q=top(Q.slice());if(p.n&&Math.abs(q[1]-ptPos(o,[0,0,0])[1])<fs)q=top(Q.map((a,i)=>{const b=Q[(i+1)%Q.length];return [(a[0]+b[0])/2,(a[1]+b[1])/2]})); // não escrever por cima do eixo: vai para o meio do lado
+    const top=L=>L.sort((a,b)=>(b[0]-b[1])-(a[0]-a[1]))[0];let q=top(Q.slice());if((p.n||o.az)&&Math.abs(q[1]-ptPos(o,[0,0,0])[1])<fs)q=top(Q.map((a,i)=>{const b=Q[(i+1)%Q.length];return [(a[0]+b[0])/2,(a[1]+b[1])/2]})); // não escrever por cima do eixo: vai para o meio do lado
     // etiqueta no canto de cima à direita: por dentro em x=, por cima em y=, ao lado nos outros
-    put(t,p.a===0?q[0]-w-6:p.a===1?q[0]+4:q[0]+w+7,p.a===0?q[1]+fs+3:p.a===1?q[1]-7:q[1]+4,w)}
+    const a=o.az?2:p.a;put(t,a===0?q[0]-w-6:a===1?q[0]+4:q[0]+w+7,a===0?q[1]+fs+3:a===1?q[1]-7:q[1]+4,w)}
   P.unshift(...B); // os planos ficam por trás dos eixos
   if(o.k==='ref3')o.pl.forEach((p,i)=>o.pl.slice(i+1).forEach(r=>{const e=plMeet(R,p,r);if(e)P.push({q:e.map(c=>ptPos(o,c)),lw:lw*.7,c:'#7d7d7d',dash:1})}))}
 function ptPrims(o,P){
   const D=o.k==='ref3';if(o.pl?.length)plPrims(o,P);if(!o.ps?.length&&!o.pl?.length)return;const lw=o.lw||1.8,q=c=>ptPos(o,c),ln=(a,b)=>{const p=q(a),r=q(b);if(H2(p,r)>.5)P.push({q:[p,r],lw:lw*.55,dash:1})};
-  if(D)for(let k=0;k<3;k++){const m=ptLo(o,k);if(m<0){const e=[0,0,0];e[k]=m-.4;P.push({q:[q([0,0,0]),q(e)],lw:lw*.8})}} // semieixo negativo, quando faz falta
+  if(D)for(let k=0;k<3;k++){const m=ptLo(o,k);if(m<(o[['x0','y0','z0'][k]]||0)){const e=[0,0,0];e[k]=m-.4;P.push({q:[q([0,0,0]),q(e)],lw:lw*.8})}} // semieixo negativo, quando faz falta
   for(const {c} of o.ps||[]){const [x,y,z]=c;if(!o.pg)continue;
     if(!D){ln(c,[x,0]);ln(c,[0,y]);continue}
     ln(c,[x,y,0]);ln([x,y,0],[x,0,0]);ln([x,y,0],[0,y,0]);
     if(o.pg===2){ln(c,[x,0,z]);ln(c,[0,y,z]);ln([x,0,z],[x,0,0]);ln([0,y,z],[0,y,0]);ln([x,0,z],[0,0,z]);ln([0,y,z],[0,0,z])}else ln([0,0,0],[x,y,0])}
+  for(const g of o.sg||[]){const V=g.map(n=>o.ps?.find(p=>p.n===n)).filter(Boolean).map(p=>q(p.c));if(V.length>1)P.push({q:V,close:V.length>2?1:0,lw})}
   const fs=Math.max(12,Math.min(18,o.u*.46));fmCx??=document.createElement('canvas').getContext('2d');
   for(const {n,c} of o.ps||[]){const p=q(c),t=n+(o.pc?(n?' ':'')+'('+c.map(ptNum).join(c.some(v=>v%1)?'; ':', ')+')':'');P.push({q:Array.from({length:17},(_,i)=>[p[0]+3.6*Math.cos(i*Math.PI/8),p[1]+3.6*Math.sin(i*Math.PI/8)]),close:1,solid:1});
     if(t){fmCx.font=fs+'px Helvetica,Arial,sans-serif';P.push({t,x:p[0]+7+fmCx.measureText(t).width/2,y:p[1]-6,fs})}}}
@@ -884,11 +900,17 @@ function figPrims(o){
     const {ox,oy}=refGeo(o),u=o.u,fs=Math.max(9,Math.min(14,u*.34)),auto=[1,2,5,10].find(s=>s*u>=22)||20,sx=o.sx||auto,sy=o.sy||auto,sz=o.sz||auto,ls=Math.max(14,Math.min(20,u*.5));
     const ax=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=(L-5)/L;line([a,[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]);P.push(arrowHead(a,b))};
     if(o.k==='ref3'){
-      const X=v=>[ox-v*u/2,oy+v*u/2],Y=v=>[ox+v*u,oy],Z=v=>[ox,oy-v*u];
-      ax([ox,oy],X(o.x1+.6));ax([ox,oy],Y(o.y1+.6));ax([ox,oy],Z(o.z1+.6));
-      const e=(f,n,dx,dy,tx,ty,st)=>{for(let i=1;i<=n;i++){const p=f(i);line([[p[0]-dx,p[1]-dy],[p[0]+dx,p[1]+dy]],{lw:lw*.8});if(o.num&&i%st===0)txt(i,p[0]+tx,p[1]+ty,fs)}};
-      e(X,o.x1,3,3,-fs*.8-2,-fs*.05,sx);e(Y,o.y1,0,4,0,fs+6,sy);e(Z,o.z1,4,0,-fs*.5-7,fs*.36,sz);
-      const a=X(o.x1+.6),b=Y(o.y1+.6),c=Z(o.z1+.6);txt('x',a[0]+ls*.8,a[1]+3,ls,1);txt('y',b[0]-2,b[1]-9,ls,1);txt('z',c[0]+ls*.7,c[1]+8,ls,1);txt('O',ox+ls*.45,oy+ls*.95,ls*.9,1);ptPrims(o,P);
+      const X=v=>ptPos(o,[v,0,0]),Y=v=>ptPos(o,[0,v,0]),Z=v=>ptPos(o,[0,0,v]);
+      const ng=k=>o[k]<0?o[k]-.4:0;ax(X(ng('x0')),X(o.x1+.6));ax(Y(ng('y0')),Y(o.y1+.6));ax(Z(ng('z0')),Z(o.z1+.6));
+      const e=(f,n0,n,dx,dy,tx,ty,st)=>{for(let i=n0||0;i<=n;i++){if(!i)continue;const p=f(i);line([[p[0]-dx,p[1]-dy],[p[0]+dx,p[1]+dy]],{lw:lw*.8});if(o.num&&i%st===0)i<0?dx&&dy?txt(num(i),p[0]+fs*.95+2,p[1]+fs*.6,fs):txt(num(i),p[0]+(tx?tx-fs*.25:-2),p[1]+(tx?ty:-8),fs):txt(i,p[0]+tx,p[1]+ty,fs)}}; // os negativos vão para o lado livre: x à direita, y por cima, z à esquerda
+      if(o.az){ // rodado: riscos na perpendicular e números do lado contrário ao outro eixo
+        const un=f=>{const a=f(0),b=f(1),l=H2(a,b);return [(b[0]-a[0])/l,(b[1]-a[1])/l]},ux=un(X),uy=un(Y);
+        for(const [f,d,q,n0,n1,st,nm] of [[X,ux,uy,o.x0||0,o.x1,sx,'x'],[Y,uy,ux,o.y0||0,o.y1,sy,'y']]){const sg=-d[1]*q[0]+d[0]*q[1]>0?-1:1,p=[-d[1]*sg,d[0]*sg];
+          for(let i=n0;i<=n1;i++){if(!i)continue;const c=f(i);line([[c[0]-p[0]*4,c[1]-p[1]*4],[c[0]+p[0]*4,c[1]+p[1]*4]],{lw:lw*.8});const k=(i<0?-1:1)*(fs*.62+6);if(o.num&&i%st===0)txt(num(i),c[0]+p[0]*k,c[1]+p[1]*k+fs*.36,fs)}
+          const t=f(n1+.6);txt(nm,t[0]+d[0]*11-p[0]*4,t[1]+d[1]*11-p[1]*4+5,ls,1)}}
+      else{e(X,o.x0,o.x1,3,3,-fs*.8-2,-fs*.05,sx);e(Y,o.y0,o.y1,0,4,0,fs+6,sy)}
+      e(Z,o.z0,o.z1,4,0,-fs*.5-7,fs*.36,sz);
+      const a=X(o.x1+.6),b=Y(o.y1+.6),c=Z(o.z1+.6);if(!o.az){txt('x',a[0]+ls*.8,a[1]+3,ls,1);txt('y',b[0]-2,b[1]-9,ls,1)}txt('z',c[0]+ls*.7,c[1]+8,ls,1);txt('O',ox+ls*.45,oy+ls*.95,ls*.9,1);ptPrims(o,P);
       return P;
     }
     const xa=ox+(o.x0-.4)*u,xb=ox+(o.x1+.6)*u;
@@ -1134,10 +1156,10 @@ function objEl(o,pi){
   }else if(o.type==='fig'){
     const ref=isRef(o),F=FIGS[o.k],B=(a,l,t,c)=>'<button data-a="'+a+'" title="'+t+'" class="'+(c?'on':'')+'">'+l+'</button>';
     el.classList.add('fig');if(o.pt)el.classList.add('crv');
-    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-(ref?545:790)))+'px">'+mv+(ref?B('edit','Editar','Limites e números'):'')+(o.k==='ref2'||o.k==='ref3'?B('pts',o.k==='ref3'?'Pontos e planos':'Pontos','Marcar pontos pelas coordenadas e '+(o.k==='ref3'?'planos como x = 2':'retas como x = 2'),o.ps?.length||o.pl?.length):'')+(o.k==='ref2'?B('fnew','f(x)','Escrever uma expressão e desenhar o gráfico'):'')
+    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-(ref?o.k==='ref3'?765:545:790)))+'px">'+mv+(ref?B('edit','Editar','Limites e números'):'')+(o.k==='ref2'||o.k==='ref3'?B('pts',o.k==='ref3'?'Pontos e planos':'Pontos','Marcar pontos pelas coordenadas e '+(o.k==='ref3'?'planos como x = 2':'retas como x = 2'),o.ps?.length||o.pl?.length):'')+(o.k==='ref3'?B('az','Rodar '+(o.az||0)+'°','Rodar em torno de Oz',o.az):'')+(o.k==='ref2'?B('fnew','f(x)','Escrever uma expressão e desenhar o gráfico'):'')
       +(o.k==='img'?'':B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor'))+(F.body?'':B('lw','Traço','Mudar a grossura'))+(F.cv?B('eq','y =','Mostrar a expressão da função (precisa de um referencial)',o.eq):'')+(F.cv?B('pv','Pontos','Mostrar os pontos na folha e no PDF',o.pv):'')+(o.k==='trig'?B('angs','Ângulos','Escolher os ângulos que aparecem')+B('tm',['Graus','Radianos','Sem nada'][o.tm||0],'Graus, radianos ou sem ângulos'):'')
       +(ref?'':(F.arrow||F.cv||F.g===3||F.g<0||o.k==='seg'?'':B('fill',(o.fill?'<span class="sw" style="width:16px;height:16px;border-radius:4px;background:'+(o.fc||o.c)+'"></span>':'')+'Fundo','Cor do fundo'))+(F.sd?B('sides',o.sd+' lados','Mudar o número de lados'):'')+(F.fm?B('fme','Editar','Mudar a fórmula'):'')+(F.an?B('amp',angInfo(o).t+'°','Escrever a amplitude do ângulo')+B('am',['Graus','α','β','θ','Sem nada'][o.am||0],'O que se escreve no ângulo: graus, letra grega ou nada'):'')+(F.V||F.S||F.reg||F.an?B('lab','Letras','Letras nos vértices',o.lab):'')+(F.an?'':B('rot-','−1°','Rodar 1 grau no sentido dos ponteiros do relógio')+B('ang',figDeg(o)+'°','Escrever o ângulo')+B('rot','+1°','Rodar 1 grau no sentido contrário ao dos ponteiros do relógio')))
-      +B('front','<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="11" rx="1" fill="currentColor"/><path d="M18 9h2v11H9v-2"/></svg>','Trazer para a frente')+B('back','<svg class="i" viewBox="0 0 24 24"><path d="M15 6V4H4v11h2"/><rect x="9" y="9" width="11" height="11" rx="1" stroke-dasharray="2.5 2.5"/></svg>','Enviar para trás')+B('dup','Duplicar','Duplicar')+del+'</div>'+figSvg(o)+(freeWH(o)?['w','h'].map(d=>'<div class="sz z'+d+'" data-a="resize" data-d="'+d+'" title="Arrastar para mudar só a '+(d==='w'?'largura':'altura')+'" style="'+szPos(o,d)+'"></div>').join(''):'')+'<div class="rz" data-a="resize" title="Arrastar para mudar o tamanho"></div>'+(ref?'':'<div class="tz" data-a="turn" title="Arrastar para rodar">↻</div>')+(F.cv?'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>':'')+(o.pt?o.pt.map((q,j)=>{const z=turn(o,q[0],q[1]);return '<div class="cz" data-a="pt" data-j="'+j+'" title="Arrastar este ponto" style="left:'+z[0]+'px;top:'+z[1]+'px"></div>'}).join(''):'')+(hasPersp(o)?'<div class="pz" data-a="persp" title="Arrastar para mudar a '+(o.k==='par'?'inclinação':'perspetiva')+'" style="left:'+perspPt(o)[0]+'px;top:'+perspPt(o)[1]+'px"></div>':'');
+      +B('front','<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="11" rx="1" fill="currentColor"/><path d="M18 9h2v11H9v-2"/></svg>','Trazer para a frente')+B('back','<svg class="i" viewBox="0 0 24 24"><path d="M15 6V4H4v11h2"/><rect x="9" y="9" width="11" height="11" rx="1" stroke-dasharray="2.5 2.5"/></svg>','Enviar para trás')+B('dup','Duplicar','Duplicar')+del+'</div>'+figSvg(o)+(freeWH(o)?['w','h'].map(d=>'<div class="sz z'+d+'" data-a="resize" data-d="'+d+'" title="Arrastar para mudar só a '+(d==='w'?'largura':'altura')+'" style="'+szPos(o,d)+'"></div>').join(''):'')+'<div class="rz" data-a="resize" title="Arrastar para mudar o tamanho"></div>'+(ref?'':'<div class="tz" data-a="turn" title="Arrastar para rodar">↻</div>')+(F.cv?'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>':'')+(o.pt?o.pt.map((q,j)=>{const z=turn(o,q[0],q[1]);return '<div class="cz" data-a="pt" data-j="'+j+'" title="Arrastar este ponto" style="left:'+z[0]+'px;top:'+z[1]+'px"></div>'}).join(''):'')+(hasPersp(o)?'<div class="pz" data-a="persp" title="Arrastar para mudar a '+(o.k==='par'?'inclinação':o.k==='ref3'?'posição, a rodar em torno de Oz':'perspetiva')+'" style="left:'+perspPt(o)[0]+'px;top:'+perspPt(o)[1]+'px"></div>':'');
   }else{
     const open='<button data-a="edit">Editar</button><a href="'+esc(o.url)+'" target="_blank" rel="noopener">Abrir ↗</a>';
     if(o.area)el.innerHTML='<div class="hd">'+mv+open+del+'</div><div class="lz" style="width:'+o.w+'px;height:'+o.h+'px" title="'+esc(o.url)+'">'+esc(o.text||'')+'</div><div class="rz" data-a="resize" title="Arrastar para mudar o tamanho"></div>';
@@ -1750,7 +1772,7 @@ function moveDrag(e){
       o.w=Math.max(SQ,q(d.ow+dx));o.h=FIGS[o.k].lock?o.w*d.oh/d.ow:Math.max(min,q(d.oh+dy));if(o.pt){o.pt=d.P0.map(p=>[p[0]*o.w/d.ow,p[1]*o.h/d.oh]);if(d.o0.ex!=null){o.ex=d.o0.ex*o.w/d.ow;o.ey=d.o0.ey*o.h/d.oh}}
     }
     d.el.querySelectorAll('.sz').forEach(e=>e.style.cssText=szPos(o,e.dataset.d));
-    d.el.style.left=o.x+'px';d.el.style.top=o.y+'px';d.el.querySelector('.hd').style.left=Math.max(-o.x,Math.min(-3,PW(d.pi)-o.x-(isRef(o)?545:790)))+'px';d.el.querySelector(':scope>svg').outerHTML=figSvg(o);if(FIGS[o.k].an){const t=angInfo(o).t+'°';d.el.querySelector('[data-a=amp]').textContent=t;if(d.mode==='pt'&&d.j)tip(e,t)}else if(isCrv(o)&&!FIGS[o.k].ln)d.el.querySelector('.ez').style.cssText=ezStyle(o);if(o.pt)d.el.querySelectorAll('.cz').forEach((e,j)=>{const p=turn(o,...o.pt[j]);e.style.left=p[0]+'px';e.style.top=p[1]+'px'});if(o.k==='ref2'){syncFns(d.pi);for(const q of nb.pages[d.pi].objs)if(q.rid===o.id){const e=d.el.parentNode.querySelector('.obj[data-id="'+q.id+'"]');if(e){e.style.left=q.x+'px';e.style.top=q.y+'px';if(d.mode==='resize')e.querySelector(':scope>svg').outerHTML=figSvg(q)}}}const z=d.el.querySelector('.pz');if(z){const p=perspPt(o);z.style.left=p[0]+'px';z.style.top=p[1]+'px'}return;
+    d.el.style.left=o.x+'px';d.el.style.top=o.y+'px';d.el.querySelector('.hd').style.left=Math.max(-o.x,Math.min(-3,PW(d.pi)-o.x-(isRef(o)?o.k==='ref3'?765:545:790)))+'px';d.el.querySelector(':scope>svg').outerHTML=figSvg(o);if(FIGS[o.k].an){const t=angInfo(o).t+'°';d.el.querySelector('[data-a=amp]').textContent=t;if(d.mode==='pt'&&d.j)tip(e,t)}else if(isCrv(o)&&!FIGS[o.k].ln)d.el.querySelector('.ez').style.cssText=ezStyle(o);if(o.pt)d.el.querySelectorAll('.cz').forEach((e,j)=>{const p=turn(o,...o.pt[j]);e.style.left=p[0]+'px';e.style.top=p[1]+'px'});if(o.k==='ref2'){syncFns(d.pi);for(const q of nb.pages[d.pi].objs)if(q.rid===o.id){const e=d.el.parentNode.querySelector('.obj[data-id="'+q.id+'"]');if(e){e.style.left=q.x+'px';e.style.top=q.y+'px';if(d.mode==='resize')e.querySelector(':scope>svg').outerHTML=figSvg(q)}}}const z=d.el.querySelector('.pz');if(z){const p=perspPt(o);z.style.left=p[0]+'px';z.style.top=p[1]+'px'}return;
   }
   if(d.mode==='move'){d.o.x=Math.round(Math.max(0,Math.min(PW(d.pi)-40,d.ox+dx)));d.o.y=Math.round(Math.max(0,Math.min(PH(d.pi)-30,d.oy+dy)));d.el.style.left=d.o.x+'px';d.el.style.top=d.o.y+'px';d.el.classList.toggle('hb',d.o.y<70)}
   else if(d.o.area){d.o.w=Math.round(Math.max(24,Math.min(PW(d.pi)-d.o.x,d.ow+dx)));d.o.h=Math.round(Math.max(18,Math.min(PH(d.pi)-d.o.y,d.oh+dy)));const z=d.el.querySelector('.lz');z.style.width=d.o.w+'px';z.style.height=d.o.h+'px'}
@@ -1763,6 +1785,7 @@ pagesEl.addEventListener('click',e=>{
   const el=b.closest('.obj'),f=findObj(el.dataset.id);if(!f)return;const {o,pi}=f,a=b.dataset.a;
   if(a==='move')return;
   if(a==='pts'){ptOpen(o);return}
+  if(a==='az'){azAsk(o);return}
   if(a==='fnew'){fnDialog(null,o);return}
   if(a==='edit'){o.k==='fn'?fnDialog(o):o.type==='fig'?refDialog(o):linkDialog(o);return}
   if(a==='lab'){labels(o,pi);return}
@@ -1932,7 +1955,7 @@ $('figList').addEventListener('click',e=>{if(e.target.closest('[data-go]')){figV
 function lnPt(o){if(!FIGS[o.k]?.ln||o.pt)return o;const m=12;o.pt=[[m,o.h+m],[o.w+m,m]];o.x-=m;o.y-=m;o.w+=2*m;o.h+=2*m;return o}
 function makeFig(k){
   const F=FIGS[k],o={type:'fig',id:uid(),k,x:0,y:0,c:F.pal?POST[0]:F.word?(k==='cim'?'#d62828':'#1a56db'):color,lw:1.8};
-  if(F.ref){Object.assign(o,k==='ref3'?{x1:4,y1:5,z1:5}:k==='reta'?{x0:-5,x1:5}:{x0:-5,x1:5,y0:-5,y1:5},{u:SQ*2,num:1,grid:0});sizeRef(o)}
+  if(F.ref){Object.assign(o,k==='ref3'?{x0:0,y0:0,z0:0,x1:4,y1:5,z1:5}:k==='reta'?{x0:-5,x1:5}:{x0:-5,x1:5,y0:-5,y1:5},{u:SQ*2,num:1,grid:0});sizeRef(o)}
   else{o.w=F.s[0]*SQ;o.h=F.s[1]*SQ;if(F.sd)o.sd=F.sd;if(F.fn)Object.assign(o,{fx:'2sen(x)',gx:o.w/2,gy:o.h/2,u:SQ});if(F.cv)o.pt=F.cv.map(p=>[p[0]*SQ,p[1]*SQ]);if(F.fm)o.f='[]';lnPt(o);if(F.an){const y=5.4*SQ,x=.8*SQ,l=6*SQ;o.pt=[[x,y],[x+7.5*SQ,y],[x+l*Math.cos(50*RADG),y-l*Math.sin(50*RADG)]]}}
   return o;
 }
@@ -1944,14 +1967,14 @@ function placeFig(o){
   // os post-its entram por trás do que já lá está
   FIGS[o.k].pal?nb.pages[pi].objs.unshift(tag(o,pi)):nb.pages[pi].objs.push(tag(o,pi));selId=o.id;renderPage(pi);save();
   toSel();
-  toast('Arraste para mover; o círculo azul muda o tamanho.'+(isRef(o)?'':' O verde roda.')+(backTool?' Toque fora para voltar a escrever.':'')+(hasPersp(o)&&o.k!=='par'?' O laranja muda a perspetiva.':o.k==='par'?' Os traços azuis mudam só a largura ou só a altura e o ponto laranja, a inclinação.':freeWH(o)&&!hasPersp(o)?' Os traços azuis mudam só a largura ou só a altura.':FIGS[o.k].ln?' Os pontos laranja mudam as extremidades.':FIGS[o.k].an?' Os pontos laranja abrem e fecham o ângulo.':o.pt?' Os pontos laranja mudam a curva.':''),3500);
+  toast('Arraste para mover; o círculo azul muda o tamanho.'+(isRef(o)?'':' O verde roda.')+(backTool?' Toque fora para voltar a escrever.':'')+(o.k==='ref3'?' O laranja roda em torno de Oz.':hasPersp(o)&&o.k!=='par'?' O laranja muda a perspetiva.':o.k==='par'?' Os traços azuis mudam só a largura ou só a altura e o ponto laranja, a inclinação.':freeWH(o)&&!hasPersp(o)?' Os traços azuis mudam só a largura ou só a altura.':FIGS[o.k].ln?' Os pontos laranja mudam as extremidades.':FIGS[o.k].an?' Os pontos laranja abrem e fecham o ângulo.':o.pt?' Os pontos laranja mudam a curva.':''),3500);
 }
 let editingRef=null;
 function refDialog(o,isNew){
   editingRef={o,isNew};const three=o.k==='ref3',one=o.k==='reta';
-  $('refT').textContent=FIGS[o.k].n;$('rMin').hidden=three;$('rMin').style.display=three?'none':'';
-  for(const [id,h] of [['ry0w',one],['ry1w',one],['rz1w',!three],['rsyw',one],['rszw',!three],['rGridW',o.k!=='ref2']])$(id).style.display=h?'none':'';
-  for(const k of ['x0','y0','x1','y1','z1'])$('r'+k).value=o[k]??(k[1]==='0'?-5:5);
+  $('refT').textContent=FIGS[o.k].n;$('rNeg').hidden=!three;
+  for(const [id,h] of [['rz0w',!three],['ry0w',one],['ry1w',one],['rz1w',!three],['rsyw',one],['rszw',!three],['rGridW',o.k!=='ref2']])$(id).style.display=h?'none':'';
+  for(const k of ['x0','y0','z0','x1','y1','z1'])$('r'+k).value=o[k]??(k[1]==='0'?three?0:-5:5);
   for(const k of ['sx','sy','sz'])$('r'+k).value=o[k]||'';
   $('rNum').checked=!!o.num;$('rStep').style.display=o.num?'':'none';$('rGrid').checked=isNew?o.k==='ref2'&&nb.pages[cur].bg!=='grid':!!o.grid;$('dRef').returnValue='';$('dRef').showModal();
 }
@@ -1960,7 +1983,7 @@ $('dRef').addEventListener('close',()=>{
   const E=editingRef;editingRef=null;if(!E||$('dRef').returnValue!=='ok')return;
   const o=E.o,f=E.isNew?null:findObj(o.id);if(!E.isNew&&!f)return;if(f)snap(f.pi);
   const g=refGeo(o),X=o.x+g.ox,Y=o.y+g.oy,v=(id,a,b)=>Math.max(a,Math.min(b,Math.round(+$('r'+id).value)||0));
-  for(const k of ['x0','y0'])if(k in o)o[k]=v(k,-20,0);
+  for(const k of ['x0','y0','z0'])if(k in o||o.k==='ref3')o[k]=v(k,-20,0);
   for(const k of ['x1','y1','z1'])if(k in o)o[k]=v(k,1,20);
   for(const k of ['sx','sy','sz']){const s=Math.round(+$('r'+k).value);if(s>=1)o[k]=Math.min(20,s);else delete o[k]}
   o.num=$('rNum').checked?1:0;o.grid=o.k==='ref2'&&$('rGrid').checked?1:0;sizeRef(o);
@@ -2302,8 +2325,8 @@ $('nbFile').addEventListener('change',async e=>{
 });
 function cleanFig(o){
   const r=makeFig(o.k),n=(k,a,b)=>{if(k in o&&isFinite(o[k]))r[k]=Math.max(a,Math.min(b,+o[k]))};
-  n('x',-50,H);n('y',-50,H);n('w',1,H*2);n('h',0,H*2);n('lw',.5,8);n('rot',0,360);if(ROUND[o.k])n('e',0,.5);if(o.k==='par')n('sk',-.98,.98);if(FIGS[o.k].S){n('a',-1.2,1.2);n('b',-1.2,1.2)}n('u',5,200);['x0','y0'].forEach(k=>k in r&&n(k,-20,0));['x1','y1','z1'].forEach(k=>k in r&&n(k,1,20));
-  r.c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#111111';r.fill=o.fill?1:0;if(/^#[0-9a-f]{6}$/i.test(o.fc))r.fc=o.fc;if(o.fo>=.05&&o.fo<=1)r.fo=+o.fo;if(o.k==='fn'){r.fx=String(o.fx||'x').slice(0,200);r.fa=String(o.fa??'').slice(0,40);r.fb=String(o.fb??'').slice(0,40);r.nm=/^[a-z]$/.test(o.nm)?o.nm:'f';n('gx',-9e3,9e3);n('gy',-9e3,9e3);r._r=o.rid}r._o=o.id;if(isRef(r)){for(const k of ['sx','sy','sz'])if(o[k]>=1&&o[k]<=20)r[k]=Math.round(o[k]);r.num=o.num?1:0;r.grid=o.grid?1:0;if((Array.isArray(o.ps)||Array.isArray(o.pl))&&r.k!=='reta'){const d=r.k==='ref3'?3:2,L=(Array.isArray(o.ps)?o.ps:[]).slice(0,60).filter(p=>p&&Array.isArray(p.c)&&p.c.length===d&&p.c.every(v=>isFinite(v)&&Math.abs(v)<=40)).map(p=>({n:String(p.n||'').replace(/[^A-Za-z0-9']/g,'').slice(0,6),c:p.c.map(Number)}));if(Array.isArray(o.pl)){const Q=o.pl.slice(0,20).filter(p=>p&&Number.isInteger(p.a)&&p.a>=0&&p.a<d&&isFinite(p.v)&&Math.abs(p.v)<=40).map(p=>({a:p.a,v:+p.v}));for(const p of o.pl.slice(0,20))if(p&&Array.isArray(p.n)&&p.n.length===3&&p.n.every(v=>isFinite(v))&&isFinite(p.d)&&p.n.some(v=>+v)){const z={n:p.n.map(Number),d:+p.d,t:String(p.t||'').replace(/[^0-9xyz+=,.\/ –-]/g,'').slice(0,60)};if(Array.isArray(p.lo))z.lo=[0,1,2].map(k=>Math.max(-20,Math.min(0,+p.lo[k]||0)));Q.push(z)}if(Q.length)r.pl=Q}if(L.length||r.pl){r.ps=L;r.pg=[0,1,2].includes(o.pg)?o.pg:1;if(o.pc)r.pc=1}}sizeRef(r)}if(r.sd)r.sd=Math.max(3,Math.min(FIGS[o.k].max,Math.round(+o.sd)||6));r.tm=[0,1,2].includes(o.tm)?o.tm:0;if(Array.isArray(o.ah))r.ah=o.ah.map(Number).filter(d=>TRIG.includes(d));if(FIGS[r.k].ln&&!Array.isArray(o.pt)){delete r.pt;lnPt(r)}if(r.pt&&Array.isArray(o.pt)&&o.pt.length===r.pt.length&&o.pt.every(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])))r.pt=o.pt.map(p=>[+p[0],+p[1]]);if(o.pv)r.pv=1;if([1,2,3,4].includes(o.am))r.am=o.am;if(o.k==='form'){r.f=fmClean(o.f);const z=fmLay(r.f);r.h=r.w*z.h/z.w}if(o.rf)r.rf=1;if(o.eq)r.eq=1;if(isFinite(o.ex)&&isFinite(o.ey)&&o.ex!=null){r.ex=+o.ex;r.ey=+o.ey}if(o.im)r.im=String(o.im).replace(/\W/g,'');if(o.lab)r.lab=String(o.lab).replace(/[^A-Za-z0-9' ]/g,'');return r}
+  n('x',-50,H);n('y',-50,H);n('w',1,H*2);n('h',0,H*2);n('lw',.5,8);n('rot',0,360);if(ROUND[o.k])n('e',0,.5);if(o.k==='par')n('sk',-.98,.98);if(FIGS[o.k].S){n('a',-1.2,1.2);n('b',-1.2,1.2)}n('u',5,200);['x0','y0','z0'].forEach(k=>k in r&&n(k,-20,0));['x1','y1','z1'].forEach(k=>k in r&&n(k,1,20));
+  r.c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#111111';r.fill=o.fill?1:0;if(/^#[0-9a-f]{6}$/i.test(o.fc))r.fc=o.fc;if(o.fo>=.05&&o.fo<=1)r.fo=+o.fo;if(o.k==='fn'){r.fx=String(o.fx||'x').slice(0,200);r.fa=String(o.fa??'').slice(0,40);r.fb=String(o.fb??'').slice(0,40);r.nm=/^[a-z]$/.test(o.nm)?o.nm:'f';n('gx',-9e3,9e3);n('gy',-9e3,9e3);r._r=o.rid}r._o=o.id;if(isRef(r)){for(const k of ['sx','sy','sz'])if(o[k]>=1&&o[k]<=20)r[k]=Math.round(o[k]);r.num=o.num?1:0;r.grid=o.grid?1:0;if(r.k==='ref3'&&isFinite(o.az)&&+o.az%360)r.az=((+o.az%360)+360)%360;if(Array.isArray(o.sg))r.sg=o.sg.slice(0,60).filter(Array.isArray).map(g=>g.slice(0,20).map(n=>String(n).replace(/[^A-Za-z0-9']/g,'').slice(0,6)));if((Array.isArray(o.ps)||Array.isArray(o.pl))&&r.k!=='reta'){const d=r.k==='ref3'?3:2,L=(Array.isArray(o.ps)?o.ps:[]).slice(0,60).filter(p=>p&&Array.isArray(p.c)&&p.c.length===d&&p.c.every(v=>isFinite(v)&&Math.abs(v)<=40)).map(p=>({n:String(p.n||'').replace(/[^A-Za-z0-9']/g,'').slice(0,6),c:p.c.map(Number)}));if(Array.isArray(o.pl)){const Q=o.pl.slice(0,20).filter(p=>p&&Number.isInteger(p.a)&&p.a>=0&&p.a<d&&isFinite(p.v)&&Math.abs(p.v)<=40).map(p=>({a:p.a,v:+p.v}));for(const p of o.pl.slice(0,20))if(p&&Array.isArray(p.n)&&p.n.length===3&&p.n.every(v=>isFinite(v))&&isFinite(p.d)&&p.n.some(v=>+v)){const z={n:p.n.map(Number),d:+p.d,t:String(p.t||'').replace(/[^0-9xyz+=,.\/ –-]/g,'').slice(0,60)};if(Array.isArray(p.lo))z.lo=[0,1,2].map(k=>Math.max(-20,Math.min(0,+p.lo[k]||0)));Q.push(z)}if(Q.length)r.pl=Q}if(L.length||r.pl){r.ps=L;r.pg=[0,1,2].includes(o.pg)?o.pg:1;if(o.pc)r.pc=1}}sizeRef(r)}if(r.sd)r.sd=Math.max(3,Math.min(FIGS[o.k].max,Math.round(+o.sd)||6));r.tm=[0,1,2].includes(o.tm)?o.tm:0;if(Array.isArray(o.ah))r.ah=o.ah.map(Number).filter(d=>TRIG.includes(d));if(FIGS[r.k].ln&&!Array.isArray(o.pt)){delete r.pt;lnPt(r)}if(r.pt&&Array.isArray(o.pt)&&o.pt.length===r.pt.length&&o.pt.every(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])))r.pt=o.pt.map(p=>[+p[0],+p[1]]);if(o.pv)r.pv=1;if([1,2,3,4].includes(o.am))r.am=o.am;if(o.k==='form'){r.f=fmClean(o.f);const z=fmLay(r.f);r.h=r.w*z.h/z.w}if(o.rf)r.rf=1;if(o.eq)r.eq=1;if(isFinite(o.ex)&&isFinite(o.ey)&&o.ex!=null){r.ex=+o.ex;r.ey=+o.ey}if(o.im)r.im=String(o.im).replace(/\W/g,'');if(o.lab)r.lab=String(o.lab).replace(/[^A-Za-z0-9' ]/g,'');return r}
 function loadNb(n){flushInk();flushSave();nb=n;
   if(n.fonts){const u=new Set(n.pages.flatMap(p=>p.objs.map(o=>o.ff)));for(const k in n.fonts)if(u.has(k))regFont(k,n.fonts[k].n,n.fonts[k].d).then(()=>{if(nb===n)nb.pages.forEach((p,i)=>p.objs.some(o=>o.ff===k)&&renderPage(i))}).catch(()=>{});else delete n.fonts[k]}
   if(n.imgs){const u=new Set(n.pages.flatMap(p=>p.objs.map(o=>o.im)));for(const k in n.imgs)if(!u.has(k))delete n.imgs[k]} // imagens que já não se usam
@@ -2656,16 +2679,17 @@ function ptRead(t,D){ // A(2,3,4) B(1;0,5;2): com ; entre as coordenadas, a vír
     else Q.push({n:z.n,d:z.d||0,t:(l+'='+r).toLowerCase().replace(/\s+/g,'').replace(/[*·×]/g,'').replace(/[-−–]/g,'-').replace(/([^=])([-+])/g,'$1 $2 ').replace('=',' = ').replace(/-/g,'–')});return b+' '});
   // os pontos ficam de fora enquanto se procuram as equações
   t=t.split(/((?:[A-Za-z][0-9']*)?\s*[=:]?\s*\([^()]*\))/).map((u,i)=>i%2?u:eq(u)).join('');if(bad)return {e:bad};
-  const rest=t.replace(/([A-Za-z][0-9']*)?\s*[=:]?\s*\(([^()]*)\)/g,(m,n,c)=>{const v=c.split(c.includes(';')?';':',').map(x=>{x=x.trim().replace(',','.').replace(/[−–]/g,'-');const f=/^(-?[\d.]+)\s*\/\s*([\d.]+)$/.exec(x);return f?f[1]/f[2]:/^-?(\d+\.?\d*|\.\d+)$/.test(x)?+x:NaN});L.push({n:n||'',c:v,m:m.trim()});return ' '});
+  let rest=t.replace(/([A-Za-z][0-9']*)?\s*[=:]?\s*\(([^()]*)\)/g,(m,n,c)=>{const v=c.split(c.includes(';')?';':',').map(x=>{x=x.trim().replace(',','.').replace(/[−–]/g,'-');const f=/^(-?[\d.]+)\s*\/\s*([\d.]+)$/.exec(x);return f?f[1]/f[2]:/^-?(\d+\.?\d*|\.\d+)$/.test(x)?+x:NaN});L.push({n:n||'',c:v,m:m.trim()});return ' '});
+  const G=[];let miss='';rest=rest.replace(/\[((?:[A-Za-z][0-9']*){2,})\]/g,(m,g)=>{const N=g.match(/[A-Za-z][0-9']*/g);for(const n of N)if(!L.some(p=>p.n===n))miss=n;G.push(N);return ' '});if(miss)return {e:'Falta marcar o ponto '+miss+'.'};
   if(/[^\s,;.∧e]/.test(rest))return {e:'Não percebi «'+rest.trim().slice(0,30)+'». Escreva, por exemplo, '+(D?'A(2,3,4) ou x+y=2.':'A(2,3) ou x+y=2.')};
   for(const p of L){if(p.c.length!==(D?3:2))return {e:'O ponto '+p.m+' deve ter '+(D?'três':'duas')+' coordenadas. Se usar vírgulas decimais, separe-as com ;'};if(p.c.some(v=>!isFinite(v)))return {e:'Há uma coordenada que não percebi em '+p.m+'.'};if(p.c.some(v=>Math.abs(v)>20))return {e:'As coordenadas de '+p.m+' têm de estar entre –20 e 20.'}}
-  return {L:L.map(({n,c})=>({n,c})),Q}}
-function ptApply(o,{L,Q}){ // os eixos crescem, se for preciso, para o ponto caber
-  o.pl=Q;o.ps=L;o.pg=+$('ptG').value;o.pc=$('ptC').checked?1:0;const mx=k=>Math.max(0,...L.map(p=>Math.ceil(p.c[k])),...Q.filter(p=>p.a===k).map(p=>Math.ceil(p.v))),mn=k=>Math.min(0,...L.map(p=>Math.floor(p.c[k])),...Q.filter(p=>p.a===k).map(p=>Math.floor(p.v))),g=refGeo(o);
-  if(o.k==='ref3'){o.x1=Math.max(o.x1,mx(0));o.y1=Math.max(o.y1,mx(1));o.z1=Math.max(o.z1,mx(2))}else{o.x1=Math.max(o.x1,mx(0));o.x0=Math.min(o.x0,mn(0));o.y1=Math.max(o.y1,mx(1));o.y0=Math.min(o.y0,mn(1))}
+  return {L:L.map(({n,c})=>({n,c})),Q,G}}
+function ptApply(o,{L,Q,G}){ // os eixos crescem, se for preciso, para o ponto caber
+  o.pl=Q;o.ps=L;if(G.length)o.sg=G;else delete o.sg;o.pg=+$('ptG').value;o.pc=$('ptC').checked?1:0;const mx=k=>Math.max(0,...L.map(p=>Math.ceil(p.c[k])),...Q.filter(p=>p.a===k).map(p=>Math.ceil(p.v))),mn=k=>Math.min(0,...L.map(p=>Math.floor(p.c[k])),...Q.filter(p=>p.a===k).map(p=>Math.floor(p.v))),g=refGeo(o);
+  if(o.k==='ref3'){o.x1=Math.max(o.x1,mx(0));o.y1=Math.max(o.y1,mx(1));o.z1=Math.max(o.z1,mx(2));['x0','y0','z0'].forEach((a,k)=>o[a]=Math.min(o[a]||0,mn(k)))}else{o.x1=Math.max(o.x1,mx(0));o.x0=Math.min(o.x0,mn(0));o.y1=Math.max(o.y1,mx(1));o.y0=Math.min(o.y0,mn(1))}
   for(const p of Q)if(p.n){const D=o.k==='ref3',I=p.n.map(c=>Math.abs(c)>1e-9?p.d/c:0),hi=['x1','y1','z1'],lo=['x0','y0'];delete p.lo;
     for(let k=0;k<(D?3:2);k++)if(I[k]>0&&I[k]<=20)o[hi[k]]=Math.max(o[hi[k]],Math.ceil(I[k]));
-    if(D){if(plCut([0,1,2].map(k=>[0,o[hi[k]]]),p).length<3)p.lo=I.map(v=>v<0&&v>=-20?Math.floor(v):0);if(!p.lo?.some(v=>v)&&plCut([0,1,2].map(k=>[0,o[hi[k]]]),p).length<3)p.lo=p.n.map(c=>c?-4:0)}
+    if(D){const A=['x0','y0','z0'],see=()=>plCut(plBox(o),p).length>2,go=L=>A.forEach((a,k)=>o[a]=Math.min(o[a]||0,L[k]));if(!see())go(I.map(v=>v<0&&v>=-20?Math.floor(v):0));if(!see()){const B=A.map(a=>o[a]);go(p.n.map(c=>c?-4:0));if(!see())A.forEach((a,k)=>o[a]=B[k])}}
     else for(let k=0;k<2;k++)if(I[k]<0&&I[k]>=-20)o[lo[k]]=Math.min(o[lo[k]],Math.floor(I[k]))}
   sizeRef(o);const n=refGeo(o);o.x+=g.ox-n.ox;o.y+=g.oy-n.oy;return o} // a origem não sai do sítio
 function ptShow(){
@@ -2673,7 +2697,7 @@ function ptShow(){
   const o=ptApply({...ptO},R),miss=o.pl.find(p=>plCut(plBox(o),p).length<(o.k==='ref3'?3:2)),k=Math.min(1.3,235/o.h,($('ptPic').clientWidth-20)/o.w);if(miss){$('ptMsg').textContent='«'+plT(miss)+'» fica fora da zona que o referencial mostra.';$('ptOk').disabled=true}$('ptPic').innerHTML=figSvg(o,o.w*k,o.h*k);$('ptPic').firstChild.style.overflow='visible'}
 function ptOpen(o){
   ptO=o;const D=o.k==='ref3',c=p=>p.n+'('+p.c.map(v=>String(Math.round(v*1000)/1000).replace('.',',')).join(p.c.some(v=>v%1)?'; ':', ')+')';
-  $('ptT').textContent=D?'Pontos e planos':'Pontos e retas';$('ptL').textContent='Por exemplo '+(D?'A(2,3,4) x=2 x+y=2':'A(2,3) x=2 x+y=2');$('ptIn').value=[...(o.ps||[]).map(c),...(o.pl||[]).map(p=>p.n?p.t.replace(/ /g,''):'xyz'[p.a]+'='+String(Math.round(p.v*1000)/1000).replace('.',','))].join('  ');
+  $('ptT').textContent=D?'Pontos e planos':'Pontos e retas';$('ptL').textContent='Por exemplo '+(D?'A(2,3,4) B(0,5,1) [AB] x=2 x+y=2':'A(2,3) B(0,1) [AB] x=2 x+y=2');$('ptIn').value=[...(o.ps||[]).map(c),...(o.pl||[]).map(p=>p.n?p.t.replace(/ /g,''):'xyz'[p.a]+'='+String(Math.round(p.v*1000)/1000).replace('.',',')),...(o.sg||[]).map(g=>'['+g.join('')+']')].join('  ');
   $('ptG').innerHTML=(D?[[1,'Até à base'],[2,'Caixa completa'],[0,'Nenhuma']]:[[1,'Até aos eixos'],[0,'Nenhuma']]).map(v=>'<option value="'+v[0]+'">'+v[1]+'</option>').join('');$('ptG').value=o.pg??1;$('ptC').checked=!!o.pc;
   $('dPts').showModal();ptShow();$('ptIn').focus()}
 for(const id of ['ptIn','ptG','ptC'])$(id).addEventListener('input',ptShow);
