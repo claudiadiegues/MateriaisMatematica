@@ -61,6 +61,7 @@ body.side header input[type=range]{width:100%;height:30px}
     <button class="more" data-tool="pen" aria-haspopup="true" title="Caneta (tecla C). Outro toque: traço, estabilizador e espessura" aria-label="Caneta"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button>
     <button class="more" data-tool="hl" aria-haspopup="true" title="Marcador (tecla M). Outro toque: opções" aria-label="Marcador"><svg class="i" viewBox="0 0 24 24"><path d="M9.2 11.2L16 2.8l4.6 3.7-6.8 8.4z"/><path d="M9.2 11.2l-1.6 4.6 1.5 1.2 4.7-2.1z" fill="currentColor"/><path d="M3 21h18" stroke-width="5" stroke-linecap="butt"/><path id="hlTip" d="M3.8 21h16.4" stroke="#ffe600" stroke-width="3.2" stroke-linecap="butt"/></svg></button>
     <button class="more" data-tool="er" aria-haspopup="true" title="Borracha (tecla B). Outro toque: opções" aria-label="Borracha"><svg class="i" viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9zM10 20h10M8.5 10.5l7 7"/></svg></button>
+    <button data-tool="las" title="Ponteiro laser: o que riscar desaparece sozinho (tecla L)" aria-label="Ponteiro laser"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="16" r="3.2" fill="#e5141e" stroke="#e5141e"/><path d="M13 11l7-7M8 8.5V6M15.5 16H18M3.2 11.2L2 10M13 21l-1-1"/></svg></button>
     <button id="colBtn" title="Cor" aria-label="Escolher a cor" aria-haspopup="true" aria-expanded="false"><span class="sw" id="colSw"></span></button>
     <button class="w" data-tool="txt" title="Texto: toque na folha e escreva com o teclado (tecla T)"><svg class="i" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>Texto</button>
     <button class="w" data-tool="sel" title="Selecionar, mover e apagar escrita, figuras, tabelas e links (tecla S)"><svg class="i" viewBox="0 0 24 24"><path d="M6 3l12 8-5.5 1.5L10 18z"/></svg>Selecionar</button>
@@ -85,6 +86,7 @@ body.side header input[type=range]{width:100%;height:30px}
       <option value="grid">Quadriculado</option><option value="lines">Pautado</option><option value="plain">Liso</option><option value="img" hidden>PDF importado</option>
     </select>
     <button class="w" id="addPage" title="Nova página a seguir à atual"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 11v6M9 14h6"/></svg>Página</button>
+    <button id="pgsBtn" title="Organizar páginas: ver, duplicar e mudar a ordem" aria-label="Organizar páginas"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z"/></svg></button>
     <button id="delPage" title="Apagar página atual" aria-label="Apagar página atual"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
     <button id="landBtn" title="Deitar esta folha" aria-label="Deitar esta folha" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="10" width="19" height="11" rx="1.5"/><path d="M5 7a8 5 0 0 1 11-3M16 1v3.5h-3.5"/></svg></button>
     <button id="numBtn" title="Numerar as páginas (no ecrã e no PDF)" aria-label="Numerar as páginas" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M11 15.5l1.5-1v4" stroke-width="1.6"/></svg></button>
@@ -92,6 +94,7 @@ body.side header input[type=range]{width:100%;height:30px}
   </div>
   <div class="grp">
     <button id="sideBtn" title="Pôr a barra à esquerda" aria-label="Mudar a posição da barra"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path id="sideIc" d="M9 4v16"/></svg></button>
+    <button id="fsBtn" title="Ecrã inteiro, para projetar (tecla F)" aria-label="Ecrã inteiro"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button id="zOut" title="Reduzir" aria-label="Reduzir"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
     <button id="zIn" title="Ampliar" aria-label="Ampliar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
   </div>
@@ -159,6 +162,42 @@ table.t.head tr:first-child td:focus{background:#fff3a8}
 #toast.show{opacity:1}
 </style>
 <div id="erRing" hidden></div>
+<style>
+#lz{position:fixed;pointer-events:none;z-index:4}
+#fsBar{display:none}
+body.full header{display:none}
+body.full #fsBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;background:var(--bar);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none}
+#fsBar button{min-width:44px;height:44px;padding:0 8px;border:0;border-radius:10px;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#fsBar button:hover{background:var(--hov)}#fsBar button[aria-pressed=true]{background:var(--acc);color:#111}
+#fsPg{font-size:14px;color:var(--mut);min-width:3.4em;text-align:center;white-space:nowrap}
+body.full #toast{bottom:76px}
+#dPg{width:min(820px,95vw);max-height:94vh}
+#pgList{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;max-height:56vh;overflow:auto;padding:4px;margin:0;list-style:none}
+#pgList li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:8px 4px 4px;border-radius:10px;font-size:14px}
+#pgList li.on{background:var(--acc);color:#111;font-weight:700}
+#pgList .go{position:absolute;inset:0;width:100%;border:0;border-radius:10px;background:none;cursor:pointer}
+#pgList .th{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line);pointer-events:none}
+#pgList .th>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+#pgList .th .page{box-shadow:none}
+#pgAct{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#pgAct button{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}#pgAct button:disabled{opacity:.4}
+</style>
+<div id="fsBar" role="toolbar" aria-label="Ecrã inteiro">
+  <button data-tool="pen" title="Caneta (tecla C)" aria-label="Caneta"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button>
+  <button data-tool="las" title="Ponteiro laser (tecla L)" aria-label="Ponteiro laser"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="16" r="3.2" fill="#e5141e" stroke="#e5141e"/><path d="M13 11l7-7M8 8.5V6M15.5 16H18M3.2 11.2L2 10M13 21l-1-1"/></svg></button>
+  <button data-tool="er" title="Borracha (tecla B)" aria-label="Borracha"><svg class="i" viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9zM10 20h10M8.5 10.5l7 7"/></svg></button>
+  <button id="fsCol" title="Cor" aria-label="Escolher a cor"><span class="sw" id="fsSw"></span></button>
+  <button id="fsUndo" title="Desfazer" aria-label="Desfazer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="fsPrev" title="Página anterior" aria-label="Página anterior"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <span id="fsPg">1/1</span>
+  <button id="fsNext" title="Página seguinte" aria-label="Página seguinte"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button id="fsOff" title="Sair do ecrã inteiro" aria-label="Sair do ecrã inteiro"><svg class="i" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+</div>
+<dialog id="dPg" aria-labelledby="pgT">
+  <h2 id="pgT">Páginas</h2>
+  <ul id="pgList"></ul>
+  <div id="pgAct" role="group" aria-label="Página escolhida"><button data-p="up">◀ Para trás</button><button data-p="down">Para a frente ▶</button><button data-p="to">Mover para…</button><button data-p="dup">Duplicar</button><button data-p="del">Apagar</button></div>
+  <div class="acts"><button id="pgNo">Fechar</button><button class="pri" id="pgGo">Abrir página</button></div>
+</dialog>
 <main id="sc"><div id="pages"></div></main>
 <div id="toast" role="status"></div>
 
@@ -404,13 +443,14 @@ const unpack=e=>{const p=JSON.parse(e.d);if(e.img)p.img=e.img;return p};
 function pushU(e){U.push(e);if(U.length>200)U.shift();RD=[];updUndo()}
 function snap(pi){pushU(pi==null?{all:nb.pages.map(pack)}:{pi,pg:pack(nb.pages[pi])})}
 function swap(from,to){
-  if(stroke||act||IA)return;clearG();flushInk();const e=from.pop();if(!e)return;
+  if(stroke||las||act||IA)return;clearG();flushInk();const e=from.pop();if(!e)return;
   if(e.all){to.push({all:nb.pages.map(pack)});nb.pages=e.all.map(unpack);selId=null;renderAll()}
+  else if(e.mv){const [a,b]=e.mv;to.push({mv:[b,a]});movePg(a,b)}
   else if(e.add){to.push({pi:e.pi,rem:nb.pages[e.pi].strokes.pop()});drawInk(e.pi)}
   else if(e.rem){to.push({pi:e.pi,add:1});nb.pages[e.pi].strokes.push(e.rem);drawInk(e.pi)}
   else{to.push({pi:e.pi,pg:pack(nb.pages[e.pi])});nb.pages[e.pi]=unpack(e.pg);renderPage(e.pi)}
   save();updUndo()}
-function updUndo(){$('undo').disabled=!U.length;$('redo').disabled=!RD.length}
+function updUndo(){$('undo').disabled=$('fsUndo').disabled=!U.length;$('redo').disabled=!RD.length}
 
 /* ---------- desenho ---------- */
 /* Cada traço: pontos da caneta -> curva suave (Catmull-Rom) -> amostras de ~1 px -> alisamento
@@ -962,6 +1002,7 @@ function objEl(o,pi){
   return el;
 }
 function applyZoom(){
+  lzClear();
   [...pagesEl.children].forEach((pw,i)=>{pw.style.width=PW(i)*zoom+'px';pw.style.height=PH(i)*zoom+'px';pw.firstChild.style.transform='scale('+zoom+')'});
   syncSoon(140);dotCursor();
 }
@@ -976,7 +1017,7 @@ function updCur(){
   const mid=sc.scrollTop+sc.clientHeight*0.35;let c=0;
   [...pagesEl.children].forEach((pw,i)=>{if(pw.offsetTop<=mid)c=i});
   cur=Math.min(c,nb.pages.length-1);
-  $('pgInfo').textContent=(cur+1)+'/'+nb.pages.length;
+  $('pgInfo').textContent=$('fsPg').textContent=(cur+1)+'/'+nb.pages.length;
   {const l=!!nb.pages[cur].land,b=$('landBtn');b.setAttribute('aria-pressed',l);b.title=l?'Pôr esta folha ao alto':'Deitar esta folha'}
   $('bg').value=nb.pages[cur].bg;$('bg').disabled=nb.pages[cur].bg==='img';
 }
@@ -987,7 +1028,7 @@ let scrRaf=0;function syncInkScroll(){if(!scrRaf)scrRaf=requestAnimationFrame(()
 const TONES={pen:['#9aa0a6','#f28b82','#f7b267','#f2d14b','#8fce8a','#6cc5c0','#8ab4f8','#b49bee','#f49ac1','#b08968','#5f6368','#e53935','#f57c00','#fbc02d','#43a047','#00897b','#1e88e5','#7e57c2','#d81b60','#795548','#3c4043','#8e1b1b','#b34700','#a67c00','#1b5e20','#004d40','#0d3b8c','#4527a0','#880e4f','#4e342e'],
   hl:['#fff59d','#fff176','#ffd54f','#ffcc80','#ffab91','#f8bbd0','#e1bee7','#b3e5fc','#b2dfdb','#dcedc8'],post:['#fff9c4','#ffe082','#ffccbc','#f8bbd0','#e1bee7','#d1c4e9','#bbdefb','#b2ebf2','#dcedc8','#eeeeee']};
 let recent=[],colCb=null;try{recent=(JSON.parse(localStorage.getItem('cd.cols'))||[]).filter(c=>/^#[0-9a-f]{6}$/.test(c)).slice(0,5)}catch(_){}
-function buildColors(){const act=tool==='hl'?hlColor:color;$('hlTip').setAttribute('stroke',hlColor);$('colSw').style.background=act;popSync()}
+function buildColors(){const act=tool==='hl'?hlColor:color;$('hlTip').setAttribute('stroke',hlColor);$('colSw').style.background=$('fsSw').style.background=act;popSync()}
 // cor e força do fundo de uma figura
 let fillId=null;
 const fillSync=o=>{for(const b of $('fillRow').querySelectorAll('button'))b.setAttribute('aria-pressed',o.fill?+b.dataset.fo===(o.fo||.2):b.dataset.fo==='0')};
@@ -1013,6 +1054,7 @@ function popOpen(p,b){popClose();const s=document.body.classList.contains('side'
 function popClose(){$('penPop').hidden=$('colPop').hidden=$('fontPop').hidden=$('parPop').hidden=true;if(popAt)popAt.setAttribute('aria-expanded','false');popAt=null}
 // o cursor é uma bolinha com a cor e a espessura do traço
 function dotCursor(){
+  if(tool==='las'){sc.style.setProperty('--dot','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#ff1e28" fill-opacity=".28"/><circle cx="13" cy="13" r="5.5" fill="#e5141e"/></svg>')+'") 13 13, crosshair');return}
   const hl=tool==='hl',d=Math.max(5,Math.min(96,(hl?size*6+6:size)*zoom)),s=Math.ceil(d)+6,c=s/2;
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'"><circle cx="'+c+'" cy="'+c+'" r="'+(d/2+1)+'" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="'+c+'" cy="'+c+'" r="'+d/2+'" fill="'+(hl?hlColor:color)+'"'+(hl?' fill-opacity=".6" stroke="#666" stroke-width=".8"':'')+'/></svg>';
   sc.style.setProperty('--dot','url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+Math.round(c)+' '+Math.round(c)+', crosshair')}
@@ -1058,13 +1100,14 @@ $('kind').value=kind;$('kind').addEventListener('change',e=>{kind=e.target.value
 let fd=null;
 const newPinch=()=>{const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom,on:false,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,raf:0}};
 function dropFinger(){
+  if(las){LZ.pop();las=null;lzDraw()}
   if(stroke){flushInk();stroke=null;liveClear();if(pinch)pinch=null}
   if(erasing){const s=erasing.snapped;erasing=null;$('erRing').hidden=true;if(s){swap(U,RD);RD.pop();updUndo()}}
 }
 function twoFingers(e){ // devolve true se este toque faz parte de um gesto de dois dedos (ou deve ser ignorado)
   if(!touches.size){
-    if(!stroke&&!erasing)return false;
-    if(!fd||(stroke||erasing).id!==fd.id)return true;
+    if(!stroke&&!erasing&&!las)return false;
+    if(!fd||(stroke||erasing||las).id!==fd.id)return true;
     if(e.timeStamp-fd.t>350&&fd.far>30)return true; // já a escrever a sério: é a mão a pousar
     dropFinger();touches.set(fd.id,{x:fd.x,y:fd.y,sx:fd.x,sy:fd.y,moved:true})}
   if(touches.size<2){touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:true});if(touches.size===2)newPinch()}
@@ -1079,7 +1122,7 @@ function pinchStep(){ // o ponto da folha entre os dois dedos acompanha-os
   const q=el.getBoundingClientRect();sc.scrollLeft+=q.left+fx*q.width-mx;sc.scrollTop+=q.top+fy*q.height-my;p.mx=mx;p.my=my}
 const touches=new Map();let pinch=null,penDown=false,stroke=null,strokePi=-1,erasing=null,drag=null,lastPen=-1e9;
 function pagePt(page,e,r=page.getBoundingClientRect()){return [ (e.clientX-r.left)/zoom, (e.clientY-r.top)/zoom ]}
-function isDrawTool(){return tool==='pen'||tool==='hl'||tool==='er'}
+function isDrawTool(){return tool==='las'||tool==='pen'||tool==='hl'||tool==='er'}
 function wantsDraw(e){if(!isDrawTool())return false;if(e.pointerType==='pen')return true;if(e.pointerType==='mouse')return e.button===0;return fingerDraw}
 function pressure(e){return (e.pointerType==='pen'&&e.pressure>0)?e.pressure:0.5}
 
@@ -1097,12 +1140,13 @@ sc.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&(penDown||e.timeStamp-lastPen<500))return;
   if(page&&wantsDraw(e)){
     if(e.pointerType==='touch'){if(twoFingers(e))return;if(e.width*e.height>2000)return;fd={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp,far:0}}
-    if(stroke||erasing||IA)return;
+    if(stroke||erasing||las||IA)return;
     e.preventDefault();
     if(document.activeElement&&document.activeElement.isContentEditable)document.activeElement.blur();
     const pi=+page.dataset.pi;sc.setPointerCapture(e.pointerId);
     if(e.pointerType==='pen')penDown=true;
     select(null);
+    if(tool==='las'){lzDown(e);return}
     const [x,y]=pagePt(page,e);
     // botão lateral ou ponta de trás da caneta = borracha
     if(tool==='er'||(e.pointerType==='pen'&&(e.buttons&34))){erasing={pi,page,id:e.pointerId,snapped:false,x,y};ring(e);eraseAt(x,y);return}
@@ -1128,6 +1172,7 @@ sc.addEventListener('pointermove',e=>{
   if(IA&&e.pointerId===IA.id){insMove(e);return}
   if(act&&e.pointerId===act.id){selMove(e);return}
   if(drag&&e.pointerId===drag.id){moveDrag(e);return}
+  if(las&&e.pointerId===las.id){lzMove(e);return}
   if(stroke&&e.pointerId===stroke.id){
     if(!stroke.raw)addPoints(e);
     return;
@@ -1170,6 +1215,7 @@ function endPtr(e){
   if(IA&&e.pointerId===IA.id){insUp(e);if(e.pointerType==='pen')penDown=false;return}
   if(act&&e.pointerId===act.id){selUp(e);return}
   if(drag&&e.pointerId===drag.id){endDrag();return}
+  if(las&&e.pointerId===las.id)lzUp();
   if(stroke&&e.pointerId===stroke.id){
     if(stroke.sb&&stroke.h){steadyEnd(stroke);liveSeg()}
     const s={t:stroke.t,c:stroke.c,w:stroke.w,k:stroke.k,p:stroke.p};if(stroke.sim)s.sim=1;if(stroke.ds)s.ds=stroke.ds;const pi=strokePi;stroke=null;
@@ -1499,13 +1545,14 @@ function doG(a,v){
 }
 pagesEl.addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b&&b.dataset.g==='more')openColors(b,'','pen',v=>doG('col',v));else if(b&&b.dataset.g!=='move')doG(b.dataset.g,b.dataset.v)});
 document.addEventListener('keydown',e=>{
-  if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]')||act||stroke)return;
+  if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]')||act||stroke||las)return;
   const k=e.key.toLowerCase(),m=e.ctrlKey||e.metaKey;if(!m)popClose();
   if(e.key==='Delete'||e.key==='Backspace'){if(G){e.preventDefault();doG('del')}else if(selId){e.preventDefault();document.querySelector('.obj.sel [data-a=del]')?.click()}}
-  else if(e.key==='Escape'){clearG();select(null)}
+  else if(e.key==='Escape'){if(!G&&!selId&&!document.fullscreenElement)setFull(false);clearG();select(null)}
   else if(m&&k==='d'&&(G||selId)){e.preventDefault();G?doG('dup'):document.querySelector('.obj.sel [data-a=dup]')?.click()}
   else if(m&&k==='a'){e.preventDefault();setTool('sel');flushInk();const p=nb.pages[cur];setG(cur,p.strokes.slice(),p.objs.map(o=>o.id))}
-  else if(!m&&!e.altKey&&'scmbt'.includes(k)&&k.length===1){if(k==='t')e.preventDefault();setTool({t:'txt',s:'sel',c:'pen',m:'hl',b:'er'}[k])}
+  else if(!m&&!e.altKey&&'scmbtl'.includes(k)&&k.length===1){if(k==='t')e.preventDefault();setTool({t:'txt',s:'sel',c:'pen',m:'hl',b:'er',l:'las'}[k])}
+  else if(!m&&!e.altKey&&k==='f'){e.preventDefault();setFull(!document.body.classList.contains('full'))}
 });
 
 /* ---------- objetos ---------- */
@@ -1783,11 +1830,7 @@ $('dLink').addEventListener('close',()=>{
 /* ---------- páginas ---------- */
 $('bg').addEventListener('change',e=>{snap(cur);nb.pages[cur].bg=e.target.value;renderPage(cur);save()});
 $('addPage').addEventListener('click',()=>{snap(null);const at=cur+1;nb.pages.splice(at,0,newPage(nb.pages[cur].bg==='img'?'grid':nb.pages[cur].bg,nb.pages[cur].land));renderAll();sc.scrollTop=pagesEl.children[at].offsetTop-10;updCur();save()});
-$('delPage').addEventListener('click',async()=>{
-  if(nb.pages.length===1){toast('O caderno tem de ter pelo menos uma página.');return}
-  if(!await ask('Apagar página','Apagar a página '+(cur+1)+'? Pode recuperá-la com Desfazer.'))return;
-  snap(null);nb.pages.splice(cur,1);selId=null;renderAll();save();
-});
+$('delPage').addEventListener('click',()=>delPg(cur));
 // deitar ou levantar a folha atual; o que não couber é reduzido, se a pessoa quiser
 $('landBtn').addEventListener('click',async()=>{
   flushInk();const pi=cur,pg=nb.pages[pi],w=PH(pi),h=PW(pi);let x=0,y=0;
@@ -1802,7 +1845,7 @@ $('landBtn').addEventListener('click',async()=>{
   renderPage(pi);fitZoom();goPage(pi);save();
 });
 $('numBtn').addEventListener('click',()=>{nb.num=nb.num?0:1;pagesEl.classList.toggle('num',!!nb.num);$('numBtn').setAttribute('aria-pressed',!!nb.num);save()});
-function goPage(i){i=Math.max(0,Math.min(nb.pages.length-1,i));sc.scrollTop=pagesEl.children[i].offsetTop-10;updCur()}
+function goPage(i){i=Math.max(0,Math.min(nb.pages.length-1,i));if(document.body.classList.contains('full')&&PW(i)!==PW(cur)){cur=i;fitZoom()}sc.scrollTop=pagesEl.children[i].offsetTop-10;updCur()}
 $('pgInfo').addEventListener('click',async()=>{const v=parseInt(await ask('Ir para a página','Número da página, de 1 a '+nb.pages.length+':',String(cur+1)));if(v)goPage(v-1)});
 document.addEventListener('keydown',e=>{if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;if(e.key==='PageDown'){e.preventDefault();goPage(cur+1)}else if(e.key==='PageUp'){e.preventDefault();goPage(cur-1)}});
 $('zIn').addEventListener('click',()=>setZoom(zoom*1.15));
@@ -2262,6 +2305,84 @@ if(/\.github\.io$/.test(location.hostname)||location.hostname==='localhost'){
   navigator.serviceWorker?.register('sw.js').catch(()=>{});
   navigator.storage?.persist?.().catch(()=>{});
 }
+
+/* ---------- ponteiro laser ----------
+   Desenha numa tela à parte, por cima de tudo: nunca entra no caderno nem no PDF.
+   Enquanto se continua a riscar, os traços ficam; depois de uma pausa desaparecem todos juntos. */
+const LZ=[];let las=null,lzT=0,lzRaf=0;
+const lzC=document.createElement('canvas');lzC.id='lz';lzC.setAttribute('aria-hidden','true');document.body.appendChild(lzC);
+const lzX=lzC.getContext('2d');
+function lzFit(){const r=sc.getBoundingClientRect(),d=DPR0(),w=Math.round(r.width*d),h=Math.round(r.height*d);lzC._r=r;lzC.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;opacity:1';if(lzC.width!==w||lzC.height!==h){lzC.width=w;lzC.height=h}}
+const lzPt=e=>[e.clientX-lzC._r.left+sc.scrollLeft,e.clientY-lzC._r.top+sc.scrollTop];
+function lzDown(e){cancelAnimationFrame(lzRaf);clearTimeout(lzT);lzRaf=0;lzFit();las={id:e.pointerId,p:[lzPt(e)]};LZ.push(las);lzDraw()}
+function lzMove(e){const v=e.getCoalescedEvents?.()||[];for(const q of (v.length?v:[e])){const a=lzPt(q),b=las.p[las.p.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])>=1)las.p.push(a)}if(!lzRaf)lzRaf=requestAnimationFrame(()=>{lzRaf=0;lzDraw()})}
+function lzUp(){las=null;cancelAnimationFrame(lzRaf);lzRaf=0;lzDraw();clearTimeout(lzT);lzT=setTimeout(lzFade,1400)}
+function lzFade(){const t0=performance.now(),f=t=>{const u=(t-t0)/600;if(u>=1){lzClear();return}lzC.style.opacity=1-Math.max(0,u);lzRaf=requestAnimationFrame(f)};lzRaf=requestAnimationFrame(f)}
+function lzClear(){if(!LZ.length)return;cancelAnimationFrame(lzRaf);clearTimeout(lzT);lzRaf=0;LZ.length=0;las=null;lzX.setTransform(1,0,0,1,0,0);lzX.clearRect(0,0,lzC.width,lzC.height)}
+function lzDraw(){
+  const d=DPR0(),c=lzX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,lzC.width,lzC.height);c.setTransform(d,0,0,d,-sc.scrollLeft*d,-sc.scrollTop*d);c.lineCap=c.lineJoin='round';
+  for(const {p} of LZ){c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);const z=p[p.length-1];c.lineTo(z[0]+.01,z[1]);
+    c.strokeStyle='rgba(255,30,40,.28)';c.lineWidth=13;c.stroke();c.strokeStyle='#e5141e';c.lineWidth=4.5;c.stroke()}}
+sc.addEventListener('scroll',()=>{if(LZ.length)lzDraw()},{passive:true});
+new ResizeObserver(lzClear).observe(sc);
+
+/* ---------- organizar páginas ---------- */
+function movePg(a,b){
+  nb.pages.splice(b,0,nb.pages.splice(a,1)[0]);
+  for(const k in INS){const i=INS[k].pi;INS[k].pi=i===a?b:a<i&&i<=b?i-1:b<=i&&i<a?i+1:i} // os instrumentos acompanham a sua página
+  selId=null;renderAll();goPage(b)}
+function dupPg(i){
+  const p=unpack(pack(nb.pages[i])),M={};for(const o of p.objs)M[o.id]=uid();
+  for(const o of p.objs){o.id=M[o.id];if(o.rid)o.rid=M[o.rid]||o.rid}
+  snap(null);nb.pages.splice(i+1,0,p);for(const k in INS)if(INS[k].pi>i)INS[k].pi++;selId=null;renderAll();goPage(i+1);save()}
+async function delPg(i){
+  if(nb.pages.length===1){toast('O caderno tem de ter pelo menos uma página.');return false}
+  if(!await ask('Apagar página','Apagar a página '+(i+1)+'? Pode recuperá-la com Desfazer.'))return false;
+  snap(null);nb.pages.splice(i,1);for(const k in INS)if(INS[k].pi>i)INS[k].pi--;selId=null;renderAll();goPage(Math.min(i,nb.pages.length-1));save();return true}
+let pgSel=0,pgIO=null;
+function pgThumb(li){ // miniatura: cópia da página (fundo e objetos) com a tinta redesenhada em pequeno
+  const i=+li.dataset.i,th=li.querySelector('.th'),k=th.clientWidth/PW(i),src=pagesEl.children[i].querySelector('.page').cloneNode(true);
+  src.querySelectorAll('.ink,.ins,.gb,.mq,.hd,.rz,.tz,.cz,.ez,.pz').forEach(n=>n.remove());src.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));src.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable'));
+  src.style.transform='scale('+k+')';const c=document.createElement('canvas'),d=DPR0();c.width=Math.round(th.clientWidth*d);c.height=Math.round(th.clientHeight*d);
+  const x=c.getContext('2d');x.setTransform(k*d,0,0,k*d,0,0);for(const s of nb.pages[i].strokes)drawStroke(x,s);th.replaceChildren(src,c)}
+function pgMark(){
+  [...$('pgList').children].forEach((li,i)=>{li.classList.toggle('on',i===pgSel);li.querySelector('.go').setAttribute('aria-pressed',i===pgSel)});
+  const n=nb.pages.length,b=k=>$('pgAct').querySelector('[data-p='+k+']');b('up').disabled=pgSel===0;b('down').disabled=pgSel===n-1;b('to').disabled=b('del').disabled=n===1}
+function pgShow(){
+  flushInk();const L=$('pgList'),top=L.scrollTop;pgIO?.disconnect();
+  L.innerHTML=nb.pages.map((p,i)=>'<li data-i="'+i+'"><div class="th" inert style="width:'+(p.land?120:92)+'px;height:'+(p.land?85:130)+'px"></div><span>'+(i+1)+'</span><button class="go" aria-label="Página '+(i+1)+'"></button></li>').join('');
+  pgIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){pgIO.unobserve(e.target);pgThumb(e.target)}},{root:L,rootMargin:'200px'});
+  for(const li of L.children)pgIO.observe(li);L.scrollTop=top;pgMark();L.children[pgSel].scrollIntoView({block:'nearest'})}
+function pgOpen(){popClose();clearG();select(null);pgSel=cur;$('dPg').showModal();$('pgList').scrollTop=0;pgShow()}
+$('pgsBtn').addEventListener('click',pgOpen);
+$('dPg').addEventListener('close',()=>{pgIO?.disconnect();$('pgList').innerHTML=''});
+$('pgNo').addEventListener('click',()=>$('dPg').close());
+const pgGo=()=>{$('dPg').close();goPage(pgSel)};$('pgGo').addEventListener('click',pgGo);
+$('pgList').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;if(i===pgSel)pgGo();else{pgSel=i;pgMark()}});
+$('pgAct').addEventListener('click',async e=>{
+  const a=e.target.closest('[data-p]')?.dataset.p,n=nb.pages.length;if(!a)return;let to=pgSel;
+  if(a==='dup'){dupPg(pgSel);pgSel++}
+  else if(a==='del'){if(!await delPg(pgSel))return;pgSel=Math.min(pgSel,nb.pages.length-1)}
+  else{
+    if(a==='up')to--;else if(a==='down')to++;
+    else{const v=parseInt(await ask('Mover a página '+(pgSel+1),'Nova posição, de 1 a '+n+':',String(pgSel+1)));if(!v)return;to=v-1}
+    to=Math.max(0,Math.min(n-1,to));if(to===pgSel)return;
+    pushU({mv:[to,pgSel]});movePg(pgSel,to);pgSel=to;save()}
+  pgShow()});
+
+/* ---------- ecrã inteiro, para projetar ---------- */
+let fsZ=0;
+function keepPos(f){const i=cur,e=pagesEl.children[i],u=(sc.scrollTop-e.offsetTop)/e.offsetHeight;f();const g=pagesEl.children[i];sc.scrollTop=g.offsetTop+u*g.offsetHeight;updCur()}
+function setFull(on){
+  const B=document.body.classList;if(!nb||B.contains('full')===on)return;popClose();insMenuClose();
+  if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);on?fitZoom():setZoom(z,false)});
+  if(on)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); // sem esta função no browser, ficam só as barras escondidas
+  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false);else setTimeout(()=>{if(document.body.classList.contains('full'))keepPos(fitZoom)},150)});
+$('fsBtn').addEventListener('click',()=>setFull(true));$('fsOff').addEventListener('click',()=>setFull(false));
+$('fsPrev').addEventListener('click',()=>goPage(cur-1));$('fsNext').addEventListener('click',()=>goPage(cur+1));
+$('fsUndo').addEventListener('click',()=>swap(U,RD));
+$('fsCol').addEventListener('click',()=>{const b=$('fsCol'),o=popAt!==b;popClose();if(o)openColors(b,tool==='hl'?hlColor:color,tool==='hl'?'hl':'pen',setColor)});
 
 /* ---------- arranque ---------- */
 window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(nb)updCur()},150)});
