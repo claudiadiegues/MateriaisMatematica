@@ -71,7 +71,7 @@ body.side header input[type=range]{width:100%;height:30px}
     <button class="w" id="addFm" title="Fórmula matemática: frações, raízes, potências…"><svg class="i" viewBox="0 0 24 24"><path d="M3 13l2.500-1.500L9 19l4-15h8"/><path d="M14 10l6 7M20 10l-6 7"/></svg>Fórmula</button>
     <button class="w" id="addLink" title="Link"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>Link</button>
     <button class="w" id="addFig" title="Figura: referenciais, figuras, sólidos, post-its e carimbos"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h11v12H3zM3 9l6-6h12M14 9l7-6M14 21l7-6V3"/></svg>Figura</button>
-    <button class="w" id="addImg" title="Imagem do aparelho (também pode colar ou arrastar)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 18l5.5-5 3.5 3 3-2.5 5 4.5"/></svg>Imagem</button>
+    <button class="w" id="addImg" title="As minhas imagens e imagens do aparelho (também pode colar ou arrastar)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 18l5.5-5 3.5 3 3-2.5 5 4.5"/></svg>Imagem</button>
     <input type="file" id="imgFile" accept="image/*" multiple hidden>
     <button class="w" id="insBtn" title="Régua, aristo, transferidor e compasso" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 18L18 3l3 3L6 21zM7 14l2 2M10 11l1.5 1.5M13 8l2 2"/></svg>Instrumentos</button>
     <button class="w" id="insOff" title="Tirar todos os instrumentos da folha" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Tirar</button>
@@ -224,6 +224,26 @@ body.full #toast{bottom:76px}
 #fmTabs{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}#fmTabs button{padding:0 12px;font-size:15px}#fmTabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
 #dFm .acts{margin-top:12px}
 </style>
+<style>
+#dImg{width:min(720px,95vw);max-height:94vh}
+#imT2{margin-bottom:10px;max-width:300px}#imT2 button{flex:1;height:40px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}#imT2 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+#imL .mt{position:relative;width:96px;height:78px;overflow:hidden;pointer-events:none;text-align:left}#imL .mt>div{position:absolute;transform-origin:0 0}#imL .mt canvas{position:absolute;left:0;top:0}
+#imL{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:52vh;overflow:auto;margin:0;padding:2px;list-style:none}
+#imL li{position:relative}
+#imL .im{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#111;cursor:pointer;font-size:13px}
+#imL .im:hover{background:#fffbd1}#imL img{width:100%;height:78px;object-fit:contain;display:block}
+#imL .im span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imL .rmi{display:none;position:absolute;right:-1px;top:-1px;width:40px;height:40px;border:0;border-radius:0 10px 0 10px;background:#c62828;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+#imL.org .rmi{display:block}#imL.org .im{border-style:dashed}
+</style>
+<dialog id="dImg" aria-labelledby="imT">
+  <h2 id="imT">A minha coleção</h2>
+  <div class="seg" id="imT2" role="group" aria-label="O que mostrar"><button data-k="i">Imagens</button><button data-k="m">Modelos</button></div>
+  <ul id="imL"></ul>
+  <p class="note" id="imN"></p>
+  <div class="acts"><button id="imOrg" aria-pressed="false" style="margin-right:auto">Organizar</button><button id="imAdd">Juntar à coleção…</button><button id="imNo">Fechar</button><button class="pri" id="imDev">Do aparelho…</button></div>
+  <input type="file" id="imFile" accept="image/*" multiple hidden>
+</dialog>
 <dialog id="dPts" aria-labelledby="ptT">
   <h2 id="ptT">Pontos no referencial</h2>
   <div id="ptPic" style="display:grid;place-items:center;height:250px;background:#fff;border-radius:8px;border:1px solid var(--line);overflow:hidden"></div>
@@ -1156,7 +1176,7 @@ function objEl(o,pi){
   const el=document.createElement('div');el.className='obj'+(o.id===selId?' sel':'')+(o.rs?' res':'');el.dataset.id=o.id;
   el.style.left=o.x+'px';el.style.top=o.y+'px';if(o.y<70)el.classList.add('hb');
   const mv='<button class="mv" data-a="move" title="Arrastar para mover"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>';
-  const del='<button data-a="lay" title="'+(o.rs?'Está na resolução: passar para o enunciado':'Passar para a resolução')+'" aria-label="Mudar de camada" class="'+(o.rs?'on':'')+'"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/></svg></button><button data-a="del" title="Apagar" aria-label="Apagar"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
+  const del=(o.k==='img'?'':'<button data-a="mod" title="Guardar nos meus modelos, para usar noutras folhas e cadernos" aria-label="Guardar nos meus modelos"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>')+'<button data-a="lay" title="'+(o.rs?'Está na resolução: passar para o enunciado':'Passar para a resolução')+'" aria-label="Mudar de camada" class="'+(o.rs?'on':'')+'"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/></svg></button><button data-a="del" title="Apagar" aria-label="Apagar"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
   if(o.type==='table'){
     el.style.width=o.w+'px';
     el.innerHTML='<div class="hd">'+mv+'<button data-a="r+">+ Linha</button><button data-a="r-">− Linha</button><button data-a="c+">+ Col.</button><button data-a="c-">− Col.</button><button data-a="head" class="'+(o.head?'on':'')+'" title="Cabeçalho">Cab.</button><button data-a="f-" title="Letra menor">A−</button><button data-a="f+" title="Letra maior">A+</button>'+del+'</div>'
@@ -1165,18 +1185,18 @@ function objEl(o,pi){
   }else if(o.type==='text'){
     const B=(a,l,ti,c)=>'<button data-a="'+a+'" title="'+ti+'" class="'+(c?'on':'')+'">'+l+'</button>';
     el.style.width=o.w+'px';
-    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-645))+'px">'+mv+B('col','<span class="sw" style="width:20px;height:20px;background:'+esc(o.c)+'"></span>','Mudar a cor')+B('font','Letra','Tipo de letra')+B('par','<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>','Alinhamento e listas')+B('bold','<b>N</b>','Negrito',o.b)+B('ital','<i>I</i>','Itálico',o.i)+B('f-','A−','Letra menor')+B('f+','A+','Letra maior')+B('dup','Duplicar','Duplicar')+del+'</div>'
+    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-690))+'px">'+mv+B('col','<span class="sw" style="width:20px;height:20px;background:'+esc(o.c)+'"></span>','Mudar a cor')+B('font','Letra','Tipo de letra')+B('par','<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>','Alinhamento e listas')+B('bold','<b>N</b>','Negrito',o.b)+B('ital','<i>I</i>','Itálico',o.i)+B('f-','A−','Letra menor')+B('f+','A+','Letra maior')+B('dup','Duplicar','Duplicar')+del+'</div>'
       +'<div class="tx" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Texto" style="font-size:'+o.fs+'px;color:'+esc(o.c)+(o.b?';font-weight:700':'')+(o.i?';font-style:italic':'')+'"></div><div class="rz" data-a="resize" title="Arrastar para mudar a largura"></div>';
     const x=el.querySelector('.tx');x.style.fontFamily=famOf(o.ff);fillTx(x,o);x.contentEditable='true';
   }else if(o.k==='fn'){
     const B=(a,l,ti,c)=>'<button data-a="'+a+'" title="'+ti+'" class="'+(c?'on':'')+'">'+l+'</button>';el.classList.add('fig','crv');
-    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-425))+'px">'+B('edit','Editar f(x)','Mudar a expressão')+B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor')+B('lw','Traço','Mudar a grossura')+B('eq','y =','Mostrar a expressão',o.eq)+del+'</div>'+figSvg(o)+'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>';
+    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-470))+'px">'+B('edit','Editar f(x)','Mudar a expressão')+B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor')+B('lw','Traço','Mudar a grossura')+B('eq','y =','Mostrar a expressão',o.eq)+del+'</div>'+figSvg(o)+'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>';
   }else if(o.type==='fig'){
     const ref=isRef(o),F=FIGS[o.k],B=(a,l,t,c)=>'<button data-a="'+a+'" title="'+t+'" class="'+(c?'on':'')+'">'+l+'</button>';
     el.classList.add('fig');if(o.pt)el.classList.add('crv');
-    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-(ref?o.k==='ref3'?765:545:790)))+'px">'+mv+(ref?B('edit','Editar','Limites e números'):'')+(o.k==='ref2'||o.k==='ref3'?B('pts',o.k==='ref3'?'Pontos e planos':'Pontos','Marcar pontos pelas coordenadas e '+(o.k==='ref3'?'planos como x = 2':'retas como x = 2'),o.ps?.length||o.pl?.length):'')+(o.k==='ref3'?B('az','Rodar','Rodar em torno de Ox, Oy ou Oz',rotM(o)):'')+(o.k==='ref2'?B('fnew','f(x)','Escrever uma expressão e desenhar o gráfico'):'')
+    el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-(ref?o.k==='ref3'?780:590:791)))+'px">'+mv+(ref?B('edit','Editar','Limites e números'):'')+(o.k==='ref2'||o.k==='ref3'?B('pts',o.k==='ref3'?'Pontos e planos':'Pontos','Marcar pontos pelas coordenadas e '+(o.k==='ref3'?'planos como x = 2':'retas como x = 2'),o.ps?.length||o.pl?.length):'')+(o.k==='ref3'?B('az','Rodar','Rodar em torno de Ox, Oy ou Oz',rotM(o)):'')+(o.k==='ref2'?B('fnew','f(x)','Escrever uma expressão e desenhar o gráfico'):'')
       +(o.k==='img'?'':B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor'))+(F.body?'':B('lw','Traço','Mudar a grossura'))+(F.cv?B('eq','y =','Mostrar a expressão da função (precisa de um referencial)',o.eq):'')+(F.cv?B('pv','Pontos','Mostrar os pontos na folha e no PDF',o.pv):'')+(o.k==='trig'?B('angs','Ângulos','Escolher os ângulos que aparecem')+B('tm',['Graus','Radianos','Sem nada'][o.tm||0],'Graus, radianos ou sem ângulos'):'')
-      +(ref?'':(F.arrow||F.cv||F.g===3||F.g<0||o.k==='seg'?'':B('fill',(o.fill?'<span class="sw" style="width:16px;height:16px;border-radius:4px;background:'+(o.fc||o.c)+'"></span>':'')+'Fundo','Cor do fundo'))+(F.sd?B('sides',o.sd+' lados','Mudar o número de lados'):'')+(F.fm?B('fme','Editar','Mudar a fórmula'):'')+(F.an?B('amp',angInfo(o).t+'°','Escrever a amplitude do ângulo')+B('am',['Graus','α','β','θ','Sem nada'][o.am||0],'O que se escreve no ângulo: graus, letra grega ou nada'):'')+(F.V||F.S||F.reg||F.an?B('lab','Letras','Letras nos vértices',o.lab):'')+(F.an?'':B('rot-','−1°','Rodar 1 grau no sentido dos ponteiros do relógio')+B('ang',figDeg(o)+'°','Escrever o ângulo')+B('rot','+1°','Rodar 1 grau no sentido contrário ao dos ponteiros do relógio')))
+      +(ref?'':(F.arrow||F.cv||F.g===3||F.g<0||o.k==='seg'?'':B('fill',(o.fill?'<span class="sw" style="width:16px;height:16px;border-radius:4px;background:'+(o.fc||o.c)+'"></span>':'')+'Fundo','Cor do fundo'))+(F.sd?B('sides',o.sd+' lados','Mudar o número de lados'):'')+(o.k==='img'?B('imk','Guardar','Guardar nas minhas imagens, para usar noutros cadernos'):'')+(F.fm?B('fme','Editar','Mudar a fórmula'):'')+(F.an?B('amp',angInfo(o).t+'°','Escrever a amplitude do ângulo')+B('am',['Graus','α','β','θ','Sem nada'][o.am||0],'O que se escreve no ângulo: graus, letra grega ou nada'):'')+(F.V||F.S||F.reg||F.an?B('lab','Letras','Letras nos vértices',o.lab):'')+(F.an?'':B('rot-','−1°','Rodar 1 grau no sentido dos ponteiros do relógio')+B('ang',figDeg(o)+'°','Escrever o ângulo')+B('rot','+1°','Rodar 1 grau no sentido contrário ao dos ponteiros do relógio')))
       +B('front','<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="11" rx="1" fill="currentColor"/><path d="M18 9h2v11H9v-2"/></svg>','Trazer para a frente')+B('back','<svg class="i" viewBox="0 0 24 24"><path d="M15 6V4H4v11h2"/><rect x="9" y="9" width="11" height="11" rx="1" stroke-dasharray="2.5 2.5"/></svg>','Enviar para trás')+B('dup','Duplicar','Duplicar')+del+'</div>'+figSvg(o)+(freeWH(o)?['w','h'].map(d=>'<div class="sz z'+d+'" data-a="resize" data-d="'+d+'" title="Arrastar para mudar só a '+(d==='w'?'largura':'altura')+'" style="'+szPos(o,d)+'"></div>').join(''):'')+'<div class="rz" data-a="resize" title="Arrastar para mudar o tamanho"></div>'+(ref?'':'<div class="tz" data-a="turn" title="Arrastar para rodar">↻</div>')+(F.cv?'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>':'')+(o.pt?o.pt.map((q,j)=>{const z=turn(o,q[0],q[1]);return '<div class="cz" data-a="pt" data-j="'+j+'" title="Arrastar este ponto" style="left:'+z[0]+'px;top:'+z[1]+'px"></div>'}).join(''):'')+(hasPersp(o)?'<div class="pz" data-a="persp" title="Arrastar para mudar a '+(o.k==='par'?'inclinação':o.k==='ref3'?'posição, a rodar':'perspetiva')+'" style="left:'+perspPt(o)[0]+'px;top:'+perspPt(o)[1]+'px"></div>':'');
   }else{
     const open='<button data-a="edit">Editar</button><a href="'+esc(o.url)+'" target="_blank" rel="noopener">Abrir ↗</a>';
@@ -1650,8 +1670,8 @@ function setG(pi,st,ob){
   b=[b[0]-6,b[1]-6,b[2]+6,b[3]+6];
   const el=document.createElement('div'),B=(a,l,ti)=>'<button data-g="'+a+'" title="'+ti+'">'+l+'</button>';el.className='gb'+(b[1]<70?' hb':'');
   el.style.cssText='left:'+b[0]+'px;top:'+b[1]+'px;width:'+(b[2]-b[0])+'px;height:'+(b[3]-b[1])+'px;box-sizing:border-box';
-  el.innerHTML='<div class="hd" style="left:'+Math.max(-b[0],Math.min(-3,PW(pi)-b[0]-590))+'px"><button class="mv" data-g="move" title="Arrastar para mover"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>'
-    +COLORS.map(c=>'<button data-g="col" data-v="'+c+'" title="Mudar a cor" aria-label="Cor '+c+'"><span class="sw" style="width:20px;height:20px;background:'+c+'"></span></button>').join('')+B('more','…','Outras cores')+(all=>B('lay','→ '+(all?'Enunciado':'Resolução'),'Passar para a outra camada'))(st.every(s=>s.rs)&&ob.every(i=>findObj(i)?.o.rs))+B('dup','Duplicar','Duplicar (Ctrl+D)')+B('del','Apagar','Apagar (Delete)')+'</div>'
+  el.innerHTML='<div class="hd" style="left:'+Math.max(-b[0],Math.min(-3,PW(pi)-b[0]-680))+'px"><button class="mv" data-g="move" title="Arrastar para mover"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>'
+    +COLORS.map(c=>'<button data-g="col" data-v="'+c+'" title="Mudar a cor" aria-label="Cor '+c+'"><span class="sw" style="width:20px;height:20px;background:'+c+'"></span></button>').join('')+B('more','…','Outras cores')+(all=>B('lay','→ '+(all?'Enunciado':'Resolução'),'Passar para a outra camada'))(st.every(s=>s.rs)&&ob.every(i=>findObj(i)?.o.rs))+B('keep','Guardar','Guardar nos meus modelos, para usar noutras folhas e cadernos')+B('dup','Duplicar','Duplicar (Ctrl+D)')+B('del','Apagar','Apagar (Delete)')+'</div>'
     +(ob.length?'':'<div class="rz" data-g="scale" title="Arrastar para mudar o tamanho"></div><div class="tz" data-g="turn" title="Arrastar para rodar">↻</div>');
   pagesEl.children[pi].querySelector('.page').appendChild(el);G={pi,st,ob,el,b};
 }
@@ -1735,7 +1755,7 @@ function doG(a,v){
     {const I=pg.objs.filter(o=>ob.includes(o.id));O.forEach(o=>{const j=I.findIndex(q=>q.id===o.rid);if(j>=0)o.rid=O[j].id})}
     pg.strokes.push(...S);pg.objs.push(...O);renderPage(pi);setG(pi,S,O.map(o=>o.id));save()}
 }
-pagesEl.addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b&&b.dataset.g==='more')openColors(b,'','pen',v=>doG('col',v));else if(b&&b.dataset.g!=='move')doG(b.dataset.g,b.dataset.v)});
+pagesEl.addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b&&b.dataset.g==='more')openColors(b,'','pen',v=>doG('col',v));else if(b&&b.dataset.g==='keep')mdKeep(G.pi,G.st,G.ob);else if(b&&b.dataset.g!=='move')doG(b.dataset.g,b.dataset.v)});
 document.addEventListener('keydown',e=>{
   if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]')||act||stroke||las)return;
   const k=e.key.toLowerCase(),m=e.ctrlKey||e.metaKey;if(!m)popClose();
@@ -1790,7 +1810,7 @@ function moveDrag(e){
       o.w=Math.max(SQ,q(d.ow+dx));o.h=FIGS[o.k].lock?o.w*d.oh/d.ow:Math.max(min,q(d.oh+dy));if(o.pt){o.pt=d.P0.map(p=>[p[0]*o.w/d.ow,p[1]*o.h/d.oh]);if(d.o0.ex!=null){o.ex=d.o0.ex*o.w/d.ow;o.ey=d.o0.ey*o.h/d.oh}}
     }
     d.el.querySelectorAll('.sz').forEach(e=>e.style.cssText=szPos(o,e.dataset.d));
-    d.el.style.left=o.x+'px';d.el.style.top=o.y+'px';d.el.querySelector('.hd').style.left=Math.max(-o.x,Math.min(-3,PW(d.pi)-o.x-(isRef(o)?o.k==='ref3'?765:545:790)))+'px';d.el.querySelector(':scope>svg').outerHTML=figSvg(o);if(FIGS[o.k].an){const t=angInfo(o).t+'°';d.el.querySelector('[data-a=amp]').textContent=t;if(d.mode==='pt'&&d.j)tip(e,t)}else if(isCrv(o)&&!FIGS[o.k].ln)d.el.querySelector('.ez').style.cssText=ezStyle(o);if(o.pt)d.el.querySelectorAll('.cz').forEach((e,j)=>{const p=turn(o,...o.pt[j]);e.style.left=p[0]+'px';e.style.top=p[1]+'px'});if(o.k==='ref2'){syncFns(d.pi);for(const q of nb.pages[d.pi].objs)if(q.rid===o.id){const e=d.el.parentNode.querySelector('.obj[data-id="'+q.id+'"]');if(e){e.style.left=q.x+'px';e.style.top=q.y+'px';if(d.mode==='resize')e.querySelector(':scope>svg').outerHTML=figSvg(q)}}}const z=d.el.querySelector('.pz');if(z){const p=perspPt(o);z.style.left=p[0]+'px';z.style.top=p[1]+'px'}return;
+    d.el.style.left=o.x+'px';d.el.style.top=o.y+'px';d.el.querySelector('.hd').style.left=Math.max(-o.x,Math.min(-3,PW(d.pi)-o.x-(isRef(o)?o.k==='ref3'?780:590:791)))+'px';d.el.querySelector(':scope>svg').outerHTML=figSvg(o);if(FIGS[o.k].an){const t=angInfo(o).t+'°';d.el.querySelector('[data-a=amp]').textContent=t;if(d.mode==='pt'&&d.j)tip(e,t)}else if(isCrv(o)&&!FIGS[o.k].ln)d.el.querySelector('.ez').style.cssText=ezStyle(o);if(o.pt)d.el.querySelectorAll('.cz').forEach((e,j)=>{const p=turn(o,...o.pt[j]);e.style.left=p[0]+'px';e.style.top=p[1]+'px'});if(o.k==='ref2'){syncFns(d.pi);for(const q of nb.pages[d.pi].objs)if(q.rid===o.id){const e=d.el.parentNode.querySelector('.obj[data-id="'+q.id+'"]');if(e){e.style.left=q.x+'px';e.style.top=q.y+'px';if(d.mode==='resize')e.querySelector(':scope>svg').outerHTML=figSvg(q)}}}const z=d.el.querySelector('.pz');if(z){const p=perspPt(o);z.style.left=p[0]+'px';z.style.top=p[1]+'px'}return;
   }
   if(d.mode==='move'){d.o.x=Math.round(Math.max(0,Math.min(PW(d.pi)-40,d.ox+dx)));d.o.y=Math.round(Math.max(0,Math.min(PH(d.pi)-30,d.oy+dy)));d.el.style.left=d.o.x+'px';d.el.style.top=d.o.y+'px';d.el.classList.toggle('hb',d.o.y<70)}
   else if(d.o.area){d.o.w=Math.round(Math.max(24,Math.min(PW(d.pi)-d.o.x,d.ow+dx)));d.o.h=Math.round(Math.max(18,Math.min(PH(d.pi)-d.o.y,d.oh+dy)));const z=d.el.querySelector('.lz');z.style.width=d.o.w+'px';z.style.height=d.o.h+'px'}
@@ -1812,6 +1832,8 @@ pagesEl.addEventListener('click',e=>{
   if(a==='lab'){labels(o,pi);return}
   if(a==='amp'){amplitude(o,pi);return}
   if(a==='fme'){fmOpen(o);return}
+  if(a==='imk'){imKeep(o);return}
+  if(a==='mod'){mdKeep(pi,[],[o.id]);return}
   if(a==='par'){openPar(b,o);return}
   if(a==='sides'){regDialog(o);return}
   if(a==='ang'){angle(o,pi);return}
@@ -1898,7 +1920,61 @@ async function addImages(files){
     const {s,w,h}=await readImg(f),id=uid(),o=makeFig('img'),k=Math.min(1,480/w,600/h);(nb.imgs=nb.imgs||{})[id]=s;o.im=id;o.w=Math.max(20,w*k);o.h=Math.max(20,h*k);placeFig(o);
   }catch(e){toast('Não consegui abrir «'+f.name+'». Experimente em JPG ou PNG.',4000)}}
   return true}
-$('addImg').addEventListener('click',()=>$('imgFile').click());
+/* coleção de imagens da pessoa: fica neste aparelho, serve em todos os cadernos e vai no ficheiro com todos os cadernos */
+let gdbp=null,imLib=[];
+function gdb(mode,fn){gdbp=gdbp||new Promise((res,rej)=>{const r=indexedDB.open('caderno-imagens',1);r.onupgradeneeded=()=>r.result.createObjectStore('i',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  return gdbp.then(d=>new Promise((res,rej)=>{const x=d.transaction('i',mode),q=fn(x.objectStore('i'));x.oncomplete=()=>res(q&&q.result);x.onerror=x.onabort=()=>rej(x.error)}))}
+const gAll=async()=>(await gdb('readonly',s=>s.getAll())||[]).sort((a,b)=>b.at-a.at),imAll=async()=>(await gAll()).filter(i=>i.s),mdAll=async()=>(await gAll()).filter(i=>i.k==='m'),imGone=()=>{try{return JSON.parse(localStorage.getItem('cd.imgdel'))||[]}catch(_){return []}};
+async function imSave(n,s,w,h){ // devolve false se já lá estava
+  const L=await imAll();if(L.some(i=>i.s===s))return false;await gdb('readwrite',t=>t.put({id:uid()+uid(),n:String(n||'Imagem').slice(0,60),s,w:Math.round(w),h:Math.round(h),at:Date.now()}));return true}
+let imKind='i';
+async function imShow(){
+  let ok=true;const md=imKind==='m';try{imLib=await(md?mdAll():imAll())}catch(_){imLib=[];ok=false}const org=$('imOrg').getAttribute('aria-pressed')==='true'&&imLib.length>0;$('imL').classList.toggle('org',org);$('imOrg').hidden=!imLib.length;$('imAdd').hidden=$('imDev').hidden=md;
+  for(const b of $('imT2').children)b.setAttribute('aria-pressed',b.dataset.k===imKind);
+  $('imL').innerHTML=imLib.map(i=>'<li><button class="im" data-i="'+i.id+'" title="'+esc(i.n)+'">'+(md?'<div class="mt" inert></div>':'<img alt="" src="'+i.s+'">')+'<span>'+esc(i.n)+'</span></button><button class="rmi" data-r="'+i.id+'" aria-label="Apagar '+esc(i.n)+' da coleção">×</button></li>').join('');
+  if(md)[...$('imL').children].forEach((li,k)=>{try{mdThumb(li.querySelector('.mt'),imLib[k])}catch(_){}});
+  const w=md?'modelo':'imagem';
+  $('imN').textContent=!ok?'Este browser não deixa guardar a coleção.':org?'Toque para mudar o nome, ou no × para apagar da coleção. O que já está nos cadernos fica.':imLib.length?'Toque para pôr na folha. A coleção fica guardada neste aparelho.':md?'Ainda não tem modelos. Selecione na folha uma figura, uma tabela ou escrita e toque no marcador de livro (ou em «Guardar»).':'Ainda não tem imagens guardadas. Junte-as aqui, ou selecione uma imagem na folha e toque em «Guardar».'}
+async function imOpen(k){imKind=k;$('imOrg').setAttribute('aria-pressed','false');$('dImg').showModal();await imShow()}
+$('addImg').addEventListener('click',()=>imOpen('i'));
+$('imT2').addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){imKind=k;$('imOrg').setAttribute('aria-pressed','false');imShow()}});
+/* modelos: um conjunto de traços e objetos, {id,n,k:'m',p:{strokes,objs},imgs,fonts,b:[x0,y0,x1,y1]} */
+const mdFresh=i=>cleanNb(JSON.parse(JSON.stringify({name:'m',pages:[i.p],imgs:i.imgs||{},fonts:i.fonts||{}}))); // cópia validada, com identificadores novos
+async function mdKeep(pi,st,ob){
+  flushInk();const pg=nb.pages[pi],ids=new Set(ob);for(const o of pg.objs)if(o.k==='fn'&&ids.has(o.id))ids.add(o.rid);for(const o of pg.objs)if(o.k==='fn'&&ids.has(o.rid))ids.add(o.id); // um gráfico vai com o seu referencial, e ao contrário
+  const O=pg.objs.filter(o=>ids.has(o.id)),S=pg.strokes.filter(s=>st.includes(s));if(!O.length&&!S.length)return;
+  let b=[1e9,1e9,-1e9,-1e9];const add=q=>{b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]};for(const s of S){const q=sBox(s),r=s.w/2;add([q[0]-r,q[1]-r,q[2]+r,q[3]+r])}for(const o of O){const q=objBox(pi,o.id);if(q)add(q)}
+  const imgs={},fonts={};for(const o of O){if(o.k==='img'&&nb.imgs?.[o.im])imgs[o.im]=nb.imgs[o.im];if(nb.fonts?.[o.ff])fonts[o.ff]=nb.fonts[o.ff]}
+  const M=JSON.parse(JSON.stringify({p:{bg:'plain',strokes:S,objs:O},imgs,fonts}));for(const x of [...M.p.strokes,...M.p.objs])delete x.rs;
+  const v=await ask('Guardar nos meus modelos','Nome do modelo:',O.length===1&&!S.length&&O[0].k?FIGS[O[0].k].n:'Modelo');if(v==null)return;
+  try{await gdb('readwrite',t=>t.put({id:uid()+uid(),n:(v||'Modelo').slice(0,60),k:'m',...M,b:b.map(r2),at:Date.now()}));toast('Guardado. Está em «Figura», em «Os meus modelos».',3500)}catch(_){toast('Não consegui guardar o modelo neste browser.',4000)}}
+function mdThumb(el,i){
+  const q=mdFresh(i),p=q.pages[0],[x0,y0,x1,y1]=i.b,W0=Math.max(1,x1-x0),H0=Math.max(1,y1-y0),k=Math.min(96/W0,78/H0,1),d=DPR0(),old=nb.imgs,box=document.createElement('div');
+  box.style.cssText='width:'+W0+'px;height:'+H0+'px;transform:translate('+(96-W0*k)/2+'px,'+(78-H0*k)/2+'px) scale('+k+')';
+  nb.imgs={...old,...q.imgs};try{for(const o of p.objs){o.x-=x0;o.y-=y0;const e=objEl(o,cur);e.querySelectorAll('.hd,.sz,.rz,.tz,.cz,.ez,.pz').forEach(n=>n.remove());box.appendChild(e)}}finally{nb.imgs=old}
+  const c=document.createElement('canvas');c.width=Math.ceil(W0*k*d);c.height=Math.ceil(H0*k*d);c.style.cssText='width:'+W0+'px;height:'+H0+'px';const g=c.getContext('2d');g.setTransform(k*d,0,0,k*d,-x0*k*d,-y0*k*d);for(const s of p.strokes)drawStroke(g,s);box.appendChild(c);el.replaceChildren(box)}
+function mdPut(i){
+  const q=mdFresh(i),p=q.pages[0],pi=cur,[x0,y0,x1,y1]=i.b,st=v=>Math.round(v/SQ)*SQ; // anda quadrículas inteiras, para continuar alinhado
+  flushInk();snap(pi);const wx=Math.max(10,(PW(pi)-(x1-x0))/2),wy=Math.max(10,Math.min(PH(pi)-(y1-y0)-10,visibleY(pi))),dx=st(wx-x0),dy=st(wy-y0),pg=nb.pages[pi];nb.imgs=nb.imgs||{};
+  for(const k in q.imgs){const h=Object.keys(nb.imgs).find(n=>nb.imgs[n]===q.imgs[k])||uid();nb.imgs[h]=q.imgs[k];for(const o of p.objs)if(o.im===k&&!o._m){o.im=h;o._m=1}}for(const o of p.objs)delete o._m;
+  for(const k in q.fonts){nb.fonts=nb.fonts||{};nb.fonts[k]=q.fonts[k];if(!FONTS[k])regFont(k,q.fonts[k].n,q.fonts[k].d).then(()=>renderPage(pi)).catch(()=>{})}
+  layReady(pi);const S=p.strokes.map(s=>({...s,...(lay?{rs:1}:{}),p:s.p.map(a=>[r2(a[0]+dx),r2(a[1]+dy),a[2]])}));for(const o of p.objs){o.x+=dx;o.y+=dy;tag(o,pi)}
+  pg.strokes.push(...S);pg.objs.push(...p.objs);renderPage(pi);toSel();setG(pi,S,p.objs.map(o=>o.id));save();toast('Arraste para mover. Toque fora para voltar a escrever.',3000)}
+$('imNo').addEventListener('click',()=>$('dImg').close());
+$('imDev').addEventListener('click',()=>{$('dImg').close();$('imgFile').click()});
+$('imAdd').addEventListener('click',()=>$('imFile').click());
+$('imOrg').addEventListener('click',()=>{$('imOrg').setAttribute('aria-pressed',$('imOrg').getAttribute('aria-pressed')!=='true');imShow()});
+$('imFile').addEventListener('change',async e=>{const L=[...e.target.files];e.target.value='';let n=0,d=0,bad=0;
+  for(const f of L)try{const {s,w,h}=await readImg(f),k=Math.min(1,480/w,600/h);await imSave(f.name.replace(/\.[^.]+$/,''),s,w*k,h*k)?n++:d++}catch(_){bad++}
+  await imShow();toast((n===1?'Imagem guardada.':n?n+' imagens guardadas.':'')+(d?' '+(d===1?'Uma já lá estava.':d+' já lá estavam.'):'')+(bad?' '+bad+' não abriram; experimente em JPG ou PNG.':''),3500)});
+$('imL').addEventListener('click',async e=>{
+  const r=e.target.closest('[data-r]'),b=e.target.closest('[data-i]'),i=imLib.find(q=>q.id===(r?r.dataset.r:b?.dataset.i));if(!i)return;
+  if(r){if(await ask('Apagar da coleção','Apagar «'+i.n+'» da coleção? Não dá para desfazer.')){await gdb('readwrite',s=>s.delete(i.id));keep('imgdel',JSON.stringify([...imGone(),i.id].slice(-300)));await imShow()}return}
+  if($('imL').classList.contains('org')){const v=await ask('Mudar o nome','Novo nome:',i.n);if(v){i.n=v.slice(0,60);await gdb('readwrite',s=>s.put(i));await imShow()}return}
+  $('dImg').close();if(i.k==='m'){mdPut(i);return}
+  nb.imgs=nb.imgs||{};let id=Object.keys(nb.imgs).find(k=>nb.imgs[k]===i.s);if(!id){id=uid();nb.imgs[id]=i.s}
+  const o=makeFig('img'),k=Math.min(1,(PW(cur)-60)/i.w,(PH(cur)-60)/i.h);o.im=id;o.w=Math.max(20,i.w*k);o.h=Math.max(20,i.h*k);placeFig(o)});
+async function imKeep(o){const s=nb.imgs?.[o.im];if(!s)return;const v=await ask('Guardar nas minhas imagens','Nome da imagem:','Imagem');if(v==null)return;try{toast(await imSave(v||'Imagem',s,o.w,o.h)?'Guardada. Está em «Imagem», para usar em qualquer caderno.':'Esta imagem já estava guardada.',3500)}catch(_){toast('Não consegui guardar a imagem neste browser.',4000)}}
 $('imgFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';addImages(l)});
 document.addEventListener('paste',e=>{if(e.target.isContentEditable||/INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;const l=[...(e.clipboardData?.files||[])];if(l.some(f=>/^image/.test(f.type))){e.preventDefault();addImages(l)}});
 sc.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
@@ -1964,14 +2040,14 @@ $('addFig').addEventListener('click',()=>{
     const tile=(k,name,go)=>{const o=makeFig(k);if(FIGS[k].ref){Object.assign(o,k==='reta'?{x0:-2,x1:2}:k==='ref2'?{x0:-2,x1:2,y0:-2,y1:2}:{x1:3,y1:3,z1:3},{u:22,num:0,grid:0});sizeRef(o)}
       const s=Math.min(70/o.w,56/o.h);o.lw=1.6/s;return '<button '+(go?'data-go="'+go+'"':'data-k="'+k+'"')+'>'+figSvg(o,o.w*s,o.h*s)+(name||FIGS[k].n)+'</button>'},
       list=g=>Object.keys(FIGS).filter(k=>FIGS[k].g===g&&!FIGS[k].hid).map(k=>tile(k)).join('');
-    $('figList').innerHTML='<section id="figMain">'+[['Referenciais',0],['Funções e curvas',4],['Post-its, carimbos e círculo trigonométrico',3],['Figuras geométricas',1]].map(([t,g])=>'<h3>'+t+'</h3><div>'+(g===1?tile('cub','Sólidos ›','sol'):'')+list(g)+'</div>').join('')+'</section><section id="figSol" hidden><h3>Sólidos</h3><div>'+list(2)+'</div></section>'}
+    $('figList').innerHTML='<section id="figMain"><h3>Os meus modelos</h3><div><button data-mod="1"><svg width="40" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Abrir ›</button></div>'+[['Referenciais',0],['Funções e curvas',4],['Post-its, carimbos e círculo trigonométrico',3],['Figuras geométricas',1]].map(([t,g])=>'<h3>'+t+'</h3><div>'+(g===1?tile('cub','Sólidos ›','sol'):'')+list(g)+'</div>').join('')+'</section><section id="figSol" hidden><h3>Sólidos</h3><div>'+list(2)+'</div></section>'}
   figView('main');
   $('dFig').showModal();
 });
 function figView(v){$('figMain').hidden=v!=='main';$('figSol').hidden=v!=='sol';$('figBack').hidden=v==='main';$('dFig').scrollTop=0}
 $('figBack').addEventListener('click',()=>figView('main'));
 $('figClose').addEventListener('click',()=>$('dFig').close());
-$('figList').addEventListener('click',e=>{if(e.target.closest('[data-go]')){figView('sol');return}const b=e.target.closest('[data-k]');if(!b)return;$('dFig').close();if(b.dataset.k==='fn'){fnDialog(null);return}if(FIGS[b.dataset.k].sd){regDialog(null,b.dataset.k);return}const o=makeFig(b.dataset.k);isRef(o)?refDialog(o,true):placeFig(o)});
+$('figList').addEventListener('click',e=>{if(e.target.closest('[data-mod]')){$('dFig').close();imOpen('m');return}if(e.target.closest('[data-go]')){figView('sol');return}const b=e.target.closest('[data-k]');if(!b)return;$('dFig').close();if(b.dataset.k==='fn'){fnDialog(null);return}if(FIGS[b.dataset.k].sd){regDialog(null,b.dataset.k);return}const o=makeFig(b.dataset.k);isRef(o)?refDialog(o,true):placeFig(o)});
 // segmento e vetor: extremidades em o.pt; os antigos só tinham a caixa (de canto a canto) e ganham os pontos ao abrir
 function lnPt(o){if(!FIGS[o.k]?.ln||o.pt)return o;const m=12;o.pt=[[m,o.h+m],[o.w+m,m]];o.x-=m;o.y-=m;o.w+=2*m;o.h+=2*m;return o}
 function makeFig(k){
@@ -2297,6 +2373,11 @@ async function mergeAll(D){
     else{l.vs=[...(l.vs||[]),up].slice(-40);await put(l);if(l.id===nb.id)nb.vs=l.vs;n.id=uid();n.name+=' (outra versão)';n.vs=[];await put(n);R.two++}
     if(!R.last||n.updated>R.last.updated)R.last=n}
   if(R.add&&blank.length)for(const q of blank){if(q.id===nb.id)R.cur=R.cur||R.last;await delNb(q.id)} // o caderno vazio criado ao abrir já não faz falta
+  try{ // imagens da coleção; as que foram apagadas num dos lados não voltam
+    const del=new Set([...imGone(),...(Array.isArray(D.imgsDel)?D.imgsDel:[]).filter(i=>/^\w{1,40}$/.test(i))]);keep('imgdel',JSON.stringify([...del].slice(-300)));const L=await gAll();
+    for(const i of Array.isArray(D.mods)?D.mods:[])if(i&&/^\w{1,40}$/.test(i.id||'')&&!del.has(i.id)&&!L.some(q=>q.id===i.id)&&i.p&&Array.isArray(i.b)&&i.b.length===4&&i.b.every(v=>isFinite(v)))try{const q=mdFresh(i);await gdb('readwrite',s=>s.put({id:i.id,n:String(i.n||'Modelo').slice(0,60),k:'m',p:{bg:'plain',strokes:q.pages[0].strokes,objs:q.pages[0].objs},imgs:q.imgs,fonts:q.fonts,b:i.b.map(Number),at:+i.at||1}))}catch(_){}
+    for(const i of L)if(del.has(i.id))await gdb('readwrite',s=>s.delete(i.id));
+    for(const i of Array.isArray(D.imgs)?D.imgs:[])if(i&&/^\w{1,40}$/.test(i.id||'')&&!del.has(i.id)&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(i.s||'')&&+i.w>0&&+i.h>0&&!L.some(q=>q.id===i.id||q.s===i.s))await gdb('readwrite',s=>s.put({id:i.id,n:String(i.n||'Imagem').slice(0,60),s:i.s,w:Math.min(2000,+i.w),h:Math.min(2000,+i.h),at:+i.at||1}))}catch(_){}
   for(const f of Array.isArray(D.fonts)?D.fonts:[])if(f&&/^\w+$/.test(f.id)&&/^[A-Za-z0-9+/=]+$/.test(f.d||'')&&!FONTS[f.id]){const n=String(f.n).slice(0,80);try{await regFont(f.id,n,f.d);await fdb('readwrite',s=>s.put({id:f.id,n,d:f.d}))}catch(_){}}
   for(const p of Array.isArray(D.pens)?D.pens:[])if(p&&pens.length<7&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12){const q={c:p.c,w:+p.w,k:p.k==='ball'?'ball':'ink',d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:0};if(!pens.some(r=>['c','w','k','d','s'].every(k=>r[k]===q[k])))pens.push(q)}
   keep('pens',JSON.stringify(pens));return R}
@@ -2307,7 +2388,8 @@ async function packAll(){
   await flushSave();const L=await idb('readonly',s=>s.getAll())||[];
   for(const n of L){if(!(n.vs||[]).includes(n.updated)){n.vs=[...(n.vs||[]),n.updated].slice(-40);await idb('readwrite',s=>s.put(n))}if(n.id===nb.id)nb.vs=n.vs}
   let fonts=[];try{fonts=await fdb('readonly',s=>s.getAll())||[]}catch(_){}
-  return {n:L.length,s:JSON.stringify({tipo:ALLT,v:1,data:Date.now(),nbs:L,pens,fonts})}}
+  let imgs=[],mods=[];try{imgs=await imAll();mods=await mdAll()}catch(_){}
+  return {n:L.length,s:JSON.stringify({tipo:ALLT,v:1,data:Date.now(),nbs:L,pens,fonts,imgs,mods,imgsDel:imGone()})}}
 const stamp=()=>{const d=new Date();keep('all',d.toLocaleDateString('pt-PT',{day:'numeric',month:'long'})+' às '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}))};
 function syncShow(){
   let l='';try{l=localStorage.getItem('cd.all')||''}catch(_){}const h=syncH;
