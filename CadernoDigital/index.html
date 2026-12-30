@@ -351,13 +351,13 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 </style>
 <div class="pop" id="penPop" role="group" aria-label="Opções da ferramenta" hidden>
   <div data-for="pen"><b>Os meus lápis</b><div id="penFav"></div><div id="penAct" class="seg"><button id="favStart"></button><button id="favDel">Apagar</button></div></div>
-  <div data-for="pen"><b>Caneta</b><div class="seg" data-seg="kind"><button data-v="ink" title="Tinta" aria-label="Tinta">Tinta</button><button data-v="ball" title="Esferográfica" aria-label="Esferográfica">Esferográfica</button></div></div>
+  <div data-for="pen"><b>Caneta</b><div class="seg" data-seg="kind"><button data-v="ink" title="Tinta" aria-label="Tinta">Tinta</button><button data-v="ball" title="Esferográfica" aria-label="Esferográfica">Esferográfica</button><button data-v="nib" title="Aparo: mais grosso ou mais fino conforme a direção" aria-label="Aparo">Aparo</button></div></div>
   <div data-for="pen"><b>Traço</b><div class="seg" data-seg="dash"><button data-v="" title="Contínuo" aria-label="Contínuo"><svg viewBox="0 0 48 12" width="48" height="12"><path d="M4 6h40" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><button data-v="t" title="Tracejado" aria-label="Tracejado"><svg viewBox="0 0 48 12" width="48" height="12"><path d="M4 6h40" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 8"/></svg></button><button data-v="p" title="Ponteado" aria-label="Ponteado"><svg viewBox="0 0 48 12" width="48" height="12"><path d="M4 6h40" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 7"/></svg></button></div></div>
   <div data-for="er"><b>Apagar</b><div class="seg"><button data-er="0" title="Apaga o traço todo em que tocar">Traço inteiro</button><button data-er="1" title="Apaga só a parte por onde a borracha passa">Só onde passa</button></div></div>
   <div data-for="pen hl"><b>Estabilizador</b><div class="seg" data-seg="stab"><button data-v="0" title="Sem estabilizador" aria-label="Sem estabilizador">Não</button><button data-v="1" title="Estabilizador leve" aria-label="Estabilizador leve">Leve</button><button data-v="2" title="Estabilizador médio" aria-label="Estabilizador médio">Médio</button><button data-v="3" title="Estabilizador forte" aria-label="Estabilizador forte">Forte</button></div></div>
   <div data-for="pen hl"><b>Endireitar retas e figuras</b><div class="seg"><button data-shp="0" title="Fica como desenhou">Não</button><button data-shp="1" title="Desenhe e, sem levantar a caneta, pare um instante">Ao parar</button><button data-shp="2" title="Endireita sempre, ao levantar a caneta">Sempre</button></div></div>
   <div data-for="pen hl er"><b>Espessura</b><div class="szr"><input type="range" id="size" min="1" max="12" step="0.5" value="2.5" aria-label="Espessura"><span id="szDot"><i></i></span></div></div>
-  <div hidden><select id="kind" aria-label="Tipo de caneta" title="Tipo de caneta"><option value="ink">Tinta</option><option value="ball">Esferográfica</option></select><select id="dash" aria-label="Estilo do traço" title="Estilo do traço"><option value="">Contínuo</option><option value="t">Tracejado</option><option value="p">Ponteado</option></select><select id="stab" aria-label="Estabilizador da escrita" title="Estabilizador: tira o tremor da mão"><option value="0">Sem estab.</option><option value="1">Estab. leve</option><option value="2">Estab. médio</option><option value="3">Estab. forte</option></select></div>
+  <div hidden><select id="kind" aria-label="Tipo de caneta" title="Tipo de caneta"><option value="ink">Tinta</option><option value="ball">Esferográfica</option><option value="nib">Aparo</option></select><select id="dash" aria-label="Estilo do traço" title="Estilo do traço"><option value="">Contínuo</option><option value="t">Tracejado</option><option value="p">Ponteado</option></select><select id="stab" aria-label="Estabilizador da escrita" title="Estabilizador: tira o tremor da mão"><option value="0">Sem estab.</option><option value="1">Estab. leve</option><option value="2">Estab. médio</option><option value="3">Estab. forte</option></select></div>
 </div>
 <div class="pop" id="colPop" role="group" aria-label="Cores" hidden><div id="fillRow" hidden><div class="seg"><button data-fo="0">Sem fundo</button><button data-fo=".2">Suave</button><button data-fo=".5">Médio</button><button data-fo="1">Cheio</button></div></div><div id="colors"></div><div id="tones"></div><div id="colRow"><div id="recent"></div><label id="colAny">Outra cor<input type="color" id="colIn" value="#1a56db"></label></div></div>
 <div class="pop" id="parPop" role="group" aria-label="Parágrafo" hidden>
@@ -497,6 +497,7 @@ const tabletLike=/Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints
 const sizes={pen:2.5,hl:2.5,er:2.5};try{const z=JSON.parse(localStorage.getItem('cd.sz'))||{};for(const k in sizes)if(z[k]>=1&&z[k]<=12)sizes[k]=+z[k]}catch(e){}
 const DPR=()=>Math.max(1,window.devicePixelRatio||1),DPR0=()=>Math.min(2,DPR());
 
+const kindOk=k=>k==='ball'||k==='nib'?k:'ink';
 let nb=null,cur=0,zoom=1,tool='pen',color=COLORS[0],hlColor=HLCOLORS[0],size=2.5,selId=null,fingerDraw=false,kind='ink',fastInk=true,dash='',erPart=false,stab=0;
 let shpM=1;try{const v=localStorage.getItem('cd.shp');if(/^[012]$/.test(v||''))shpM=+v}catch(e){}
 let U=[],RD=[],lay=0; // lay: 0 escreve no enunciado, 1 na resolução
@@ -506,10 +507,10 @@ function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('sh
 try{stab=Math.max(0,Math.min(3,+localStorage.getItem('cd.stab')||0))}catch(e){}
 /* lápis guardados: {c cor, w espessura, k tipo, d traço, s estabilizador, o: 1 no que se usa ao abrir} */
 let pens=[];
-try{pens=(JSON.parse(localStorage.getItem('cd.pens'))||[]).filter(p=>p&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12).slice(0,7).map(p=>({c:p.c,w:+p.w,k:p.k==='ball'?'ball':'ink',d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:p.o?1:0}));
+try{pens=(JSON.parse(localStorage.getItem('cd.pens'))||[]).filter(p=>p&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12).slice(0,7).map(p=>({c:p.c,w:+p.w,k:kindOk(p.k),d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:p.o?1:0}));
   const c=localStorage.getItem('cd.color'),d=localStorage.getItem('cd.dash');if(/^#[0-9a-f]{6}$/i.test(c||''))color=c;if(['t','p'].includes(d))dash=d}catch(e){}
 try{erPart=localStorage.getItem('cd.er')==='1'}catch(e){}
-try{fingerDraw=localStorage.getItem('cd.finger')==='1';{const a=tabletLike,v=localStorage.getItem(a?'cd.fast2':'cd.fast');fastInk=a?v==='1':v!=='0'}kind=localStorage.getItem('cd.kind')==='ball'?'ball':'ink'}catch(e){}
+try{fingerDraw=localStorage.getItem('cd.finger')==='1';{const a=tabletLike,v=localStorage.getItem(a?'cd.fast2':'cd.fast');fastInk=a?v==='1':v!=='0'}kind=kindOk(localStorage.getItem('cd.kind'))}catch(e){}
 
 /* ---------- armazenamento (IndexedDB) ---------- */
 let dbp=null;
@@ -556,6 +557,13 @@ function updUndo(){$('undo').disabled=$('fsUndo').disabled=!U.length;$('redo').d
    -> largura pela pressão -> fita preenchida. A ponta coincide sempre com a caneta. */
 const GEO=new WeakMap();
 function smooth(a,n){const m=a.length;if(m<3)return a;let b=a.slice();for(;n>0;n--){const c=b.slice();for(let i=1;i<m-1;i++)c[i]=(b[i-1]+2*b[i]+b[i+1])/4;b=c}return b}
+// largura do traço conforme a caneta e a pressão
+const widK=(k,p)=>k==='ball'?.88+.24*p:k==='nib'?(.55+.9*p)*NIB.m:.34+1.3*Math.pow(p,.95);
+/* Aparo: ponta chanfrada a 45°. O traço é o rasto de um segmento inclinado (meia largura l) com as pontas arredondadas (raio t):
+   mais grosso a descer para a direita, mais fino a subir. l e t são frações da largura; m compensa, para a espessura parecer a das outras canetas. */
+const NIB={l:.58,t:.42,x:Math.SQRT1_2,y:-Math.SQRT1_2,m:1.35};
+function nibDot(x,y,r){ // a marca do aparo parado, como polígono, com a mesma orientação dos troços
+  const q=[],R=r*NIB.t,a=Math.atan2(NIB.y,NIB.x);for(const [g,e] of [[a,1],[a+Math.PI,-1]])for(let i=0;i<=5;i++){const t=g+Math.PI/2-Math.PI*i/5;q.push([x+e*NIB.x*r*NIB.l+R*Math.cos(t),y+e*NIB.y*r*NIB.l+R*Math.sin(t)])}return q}
 function geom(s,live){
   if(!live&&GEO.has(s))return GEO.get(s);
   const P=s.p,Q=[P[0].slice()];
@@ -567,7 +575,7 @@ function geom(s,live){
   // vértice verdadeiro (viragem brusca entre dois troços direitos): não arredondar como se fosse uma curva
   const ang=i=>{const a=Q[i-1],b=Q[i],c=Q[i+1];if(!a||!c)return 0;const u=b[0]-a[0],v=b[1]-a[1],m=c[0]-b[0],n=c[1]-b[1];return Math.abs(Math.atan2(u*n-v*m,u*m+v*n))};
   const A=Q.map((_,i)=>ang(i)),corner=i=>A[i]>(s.sh?.12:1)&&(A[i-1]||0)<.4&&(A[i+1]||0)<.4;
-  const w=s.k?s.w:s.w*1.4,rad=p=>Math.max(.3,w/2*(s.k==='ball'?.88+.24*p:.34+1.3*Math.pow(p,.95)));
+  const w=s.k?s.w:s.w*1.4,rad=p=>Math.max(.3,w/2*widK(s.k,p));
   let g;
   if(Q.length===1)g={x:[Q[0][0]],y:[Q[0][1]],r:[rad(Math.max(.5,Q[0][2]))*1.1]};
   else{
@@ -584,10 +592,10 @@ function geom(s,live){
     const z=Q[Q.length-1];x.push(z[0]);y.push(z[1]);p.push(z[2]);
     x=smooth(x,3);y=smooth(y,3);p=smooth(p,12);
     const r=p.map(rad);
-    if(s.sim&&!live&&s.k!=='ball'){const n=r.length,m=Math.min(7,n>>1);for(let j=0;j<m;j++)r[n-1-j]*=.5+.5*j/m}
+    if(s.sim&&!live&&s.k!=='ball'&&s.k!=='nib'){const n=r.length,m=Math.min(7,n>>1);for(let j=0;j<m;j++)r[n-1-j]*=.5+.5*j/m}
     g={x,y,r};
   }
-  g.polys=[];g.dots=[];
+  g.polys=[];g.dots=[];g.nib=s.k==='nib'&&s.t!=='hl';
   if(s.ds&&s.t!=='hl')dashed(g,s);else ribbon(g,0,g.x.length);
   if(!live)GEO.set(s,g);return g;
 }
@@ -607,20 +615,23 @@ function dashed(g,s){
 }
 function ribbon(g,from,to){
   // polígonos entre pontos de viragem apertada + círculos nas viragens e nas pontas (todos com a mesma orientação)
-  const x=g.x.slice(from,to),y=g.y.slice(from,to),r=g.r.slice(from,to),n=x.length;g.dots.push(from);
+  const x=g.x.slice(from,to),y=g.y.slice(from,to),r=g.r.slice(from,to),n=x.length,dot=i=>g.nib?g.polys.push(nibDot(x[i],y[i],r[i])):g.dots.push(from+i);dot(0);
   if(n===1)return;
   const tx=[],ty=[],sl=[];
   for(let i=0;i<n-1;i++){const dx=x[i+1]-x[i],dy=y[i+1]-y[i],l=Math.hypot(dx,dy);sl.push(l);tx.push(l>1e-6?dx/l:(tx[i-1]??1));ty.push(l>1e-6?dy/l:(ty[i-1]??0))}
   let L=[],Rr=[];
-  const put=(i,nx,ny)=>{L.push([x[i]-ny*r[i],y[i]+nx*r[i]]);Rr.push([x[i]+ny*r[i],y[i]-nx*r[i]])};
+  let sd=0;const put=(i,nx,ny)=>{
+    if(g.nib){const k=-ny*NIB.x+nx*NIB.y,e=(k<0?-1:1)*r[i]*NIB.l,t=r[i]*NIB.t,ax=NIB.x*e-ny*t,ay=NIB.y*e+nx*t;L.push([x[i]+ax,y[i]+ay]);Rr.push([x[i]-ax,y[i]-ay]);sd=k<0?-1:1;return}
+    L.push([x[i]-ny*r[i],y[i]+nx*r[i]]);Rr.push([x[i]+ny*r[i],y[i]-nx*r[i]])};
   const end=()=>{if(L.length>1)g.polys.push(L.concat(Rr.reverse()));L=[];Rr=[]};
   put(0,tx[0],ty[0]);
   for(let i=1;i<n-1;i++){
     const cr=tx[i-1]*ty[i]-ty[i-1]*tx[i],dt=tx[i-1]*tx[i]+ty[i-1]*ty[i],turn=Math.abs(Math.atan2(cr,dt));
-    if(turn>.6||turn*r[i]>.8*Math.min(sl[i-1],sl[i])){put(i,tx[i-1],ty[i-1]);end();g.dots.push(from+i);put(i,tx[i],ty[i])}
+    const flip=g.nib&&(-ty[i]*NIB.x+tx[i]*NIB.y<0?-1:1)!==sd; // passou a direção do próprio aparo: a outra ponta é que passa a fazer a margem
+    if(flip||turn>.6||turn*r[i]>.8*Math.min(sl[i-1],sl[i])){put(i,tx[i-1],ty[i-1]);end();dot(i);put(i,tx[i],ty[i])}
     else{const mx=tx[i-1]+tx[i],my=ty[i-1]+ty[i],m=Math.hypot(mx,my);put(i,mx/m,my/m)}
   }
-  put(n-1,tx[n-2],ty[n-2]);end();g.dots.push(from+n-1);
+  put(n-1,tx[n-2],ty[n-2]);end();dot(n-1);
 }
 function inkPath(g){
   if(g.path)return g.path;const p=new Path2D();
@@ -1264,7 +1275,7 @@ function dotCursor(){
   sc.style.setProperty('--dot','url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+Math.round(c)+' '+Math.round(c)+', crosshair')}
 const penNow=()=>({c:color,w:sizes.pen,k:kind,d:dash,s:stab}),penIx=()=>{const n=penNow();return pens.findIndex(p=>['c','w','k','d','s'].every(k=>p[k]===n[k]))};
 function favShow(){
-  const ix=penIx(),nm=p=>(p.k==='ball'?'Esferográfica':'Tinta')+', '+({t:'tracejado',p:'ponteado'}[p.d]||'contínuo')+', espessura '+String(p.w).replace('.',',')+['',', estab. leve',', estab. médio',', estab. forte'][p.s];
+  const ix=penIx(),nm=p=>({ball:'Esferográfica',nib:'Aparo'}[p.k]||'Tinta')+', '+({t:'tracejado',p:'ponteado'}[p.d]||'contínuo')+', espessura '+String(p.w).replace('.',',')+['',', estab. leve',', estab. médio',', estab. forte'][p.s];
   $('penFav').innerHTML=pens.map((p,i)=>{const w=Math.min(p.w*1.1,11),da=p.d==='t'?(8+w)+' '+(6+w*1.6):p.d==='p'?'.1 '+(w*1.9+2):'';
     return '<button data-fav="'+i+'" title="'+nm(p)+'" aria-label="'+nm(p)+'" aria-pressed="'+(i===ix)+'"><svg viewBox="0 0 64 36" width="64" height="36"><path d="M9 22c8-12 15-12 23-4s15 8 23-4" fill="none" stroke="'+p.c+'" stroke-width="'+w+'" stroke-linecap="round"'+(da?' stroke-dasharray="'+da+'"':'')+'/></svg>'+(p.o?'<span class="star" title="Usado ao abrir">★</span>':'')+'</button>'}).join('')+(ix<0&&pens.length<7?'<button id="favAdd">+ Guardar este</button>':'');
   $('penAct').hidden=ix<0;if(ix>=0)$('favStart').textContent=pens[ix].o?'★ Usado ao abrir':'☆ Usar ao abrir';if(ix>=0)$('favStart').setAttribute('aria-pressed',!!pens[ix].o)}
@@ -1467,12 +1478,17 @@ function liveSeg(){
     const b=P[i],a=P[i-1]||b,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     let p=b[2];if(s.sim)p=.64-.3*Math.min(1,Math.hypot(b[0]-a[0],b[1]-a[1])/18);
     s.pr+=(p-s.pr)*.3;
-    const w=hl?s.w:Math.max(.6,s.w*(s.k==='ball'?.88+.24*s.pr:.34+1.3*Math.pow(s.pr,.95)));
+    const w=hl?s.w:Math.max(.6,s.w*widK(s.k,s.pr));
     if(s.ds){c.lineDashOffset=s.len;if(i)s.len+=(Math.hypot(a[0]-s.m[0],a[1]-s.m[1])+Math.hypot(m[0]-a[0],m[1]-a[1])+Math.hypot(m[0]-s.m[0],m[1]-s.m[1]))/2}
+    if(s.k==='nib'&&!hl&&!s.ds){ // rasto do aparo entre os dois pontos
+      const l=w/2*NIB.l*NIB.x,h=w/2*NIB.l*NIB.y,N=Math.min(4,Math.ceil(Math.hypot(m[0]-s.m[0],m[1]-s.m[1])*s.k0/5)||1),E=i?Array.from({length:N},(_,j)=>{const u=(j+1)/N,v=1-u;return [v*v*s.m[0]+2*u*v*a[0]+u*u*m[0],v*v*s.m[1]+2*u*v*a[1]+u*u*m[1]]}):[[b[0]+.01,b[1]]];if(i===P.length-1&&i&&Math.hypot(b[0]-m[0],b[1]-m[1])*s.k0>3)E.push([b[0],b[1]]);
+      c.fillStyle=s.c;c.lineWidth=w*NIB.t;c.beginPath();let q=s.m;for(const e of E){c.moveTo(q[0]-l,q[1]-h);c.lineTo(q[0]+l,q[1]+h);c.lineTo(e[0]+l,e[1]+h);c.lineTo(e[0]-l,e[1]-h);c.closePath();q=e}c.lineWidth=Math.max(.3/s.k0,w*NIB.t-.45/s.k0);c.stroke();for(let j=0,o=s.m;j<E.length;o=E[j++]){c.beginPath();c.moveTo(o[0]-l,o[1]-h);c.lineTo(o[0]+l,o[1]+h);c.lineTo(E[j][0]+l,E[j][1]+h);c.lineTo(E[j][0]-l,E[j][1]-h);c.fill()}
+      if(i)s.m=m}
+    else{
     c.lineWidth=w;c.beginPath();c.moveTo(s.m[0],s.m[1]);
     if(i)c.quadraticCurveTo(a[0],a[1],m[0],m[1]);else c.lineTo(b[0]+.01,b[1]);
     if(i===P.length-1&&i&&!s.ds)c.lineTo(b[0],b[1]); // até à ponta da caneta
-    c.stroke();if(i)s.m=m;
+    c.stroke();if(i)s.m=m}
     const r=w/2+2,k=s.k0,x=b[0]*k+s.ox,y=b[1]*k+s.oy,q=r*k,L=liveBox||(liveBox=[1e9,1e9,-1e9,-1e9]);
     L[0]=Math.min(L[0],Math.floor(x-q));L[1]=Math.min(L[1],Math.floor(y-q));L[2]=Math.max(L[2],Math.ceil(x+q));L[3]=Math.max(L[3],Math.ceil(y+q));
   }
@@ -1596,7 +1612,7 @@ function guides(k,I){
   return []}
 function nearGuide(pi,x,y){let best=null,m=11/Math.min(1,zoom);for(const k in INS){const I=INS[k];if(I.pi!==pi)continue;const [u,v]=loc(I,x,y);for(const g of guides(k,I)){const t=Math.max(0,Math.min(g.max,g.inv(u,v))),p=g.at(t),d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;best={...g,I,t}}}}return best}
 function tip(e,s){const m=$('mTip');if(!s){m.hidden=true;return}m.hidden=false;m.textContent=s;m.style.left=Math.max(4,Math.min(innerWidth-m.offsetWidth-6,e.clientX+22))+'px';m.style.top=Math.max(4,e.clientY-48)+'px'}
-const newShape=()=>{const hl=tool==='hl';return {t:hl?'hl':'pen',c:hl?hlColor:color,w:hl?size*6+6:size,k:'ball',...(dash&&!hl?{ds:dash}:{}),...(lay?{rs:1}:{}),p:[]}};
+const newShape=()=>{const hl=tool==='hl';return {t:hl?'hl':'pen',c:hl?hlColor:color,w:hl?size*6+6:size,k:kind==='nib'&&!hl?'nib':'ball',...(dash&&!hl?{ds:dash}:{}),...(lay?{rs:1}:{}),p:[]}};
 function shapePts(at,a,b,step){const n=Math.max(1,Math.ceil((b-a)/step));return b-a<1e-6?[[...at(a).map(r2),.5]]:Array.from({length:n+1},(_,i)=>[...at(a+(b-a)*i/n).map(r2),.5])}
 function shapeLive(){ // traço guiado: redesenhado inteiro (é uma linha ou um arco)
   const a=IA,s=a.s,d=DPR0(),o=$('live')._r,k=zoom*d,r=a.rect,ox=(r.left-o.left)*d,oy=(r.top-o.top)*d;liveClear();s.p=shapePts(a.g.at,a.t0,a.t1,a.g.step);
@@ -2379,7 +2395,7 @@ async function mergeAll(D){
     for(const i of L)if(del.has(i.id))await gdb('readwrite',s=>s.delete(i.id));
     for(const i of Array.isArray(D.imgs)?D.imgs:[])if(i&&/^\w{1,40}$/.test(i.id||'')&&!del.has(i.id)&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(i.s||'')&&+i.w>0&&+i.h>0&&!L.some(q=>q.id===i.id||q.s===i.s))await gdb('readwrite',s=>s.put({id:i.id,n:String(i.n||'Imagem').slice(0,60),s:i.s,w:Math.min(2000,+i.w),h:Math.min(2000,+i.h),at:+i.at||1}))}catch(_){}
   for(const f of Array.isArray(D.fonts)?D.fonts:[])if(f&&/^\w+$/.test(f.id)&&/^[A-Za-z0-9+/=]+$/.test(f.d||'')&&!FONTS[f.id]){const n=String(f.n).slice(0,80);try{await regFont(f.id,n,f.d);await fdb('readwrite',s=>s.put({id:f.id,n,d:f.d}))}catch(_){}}
-  for(const p of Array.isArray(D.pens)?D.pens:[])if(p&&pens.length<7&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12){const q={c:p.c,w:+p.w,k:p.k==='ball'?'ball':'ink',d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:0};if(!pens.some(r=>['c','w','k','d','s'].every(k=>r[k]===q[k])))pens.push(q)}
+  for(const p of Array.isArray(D.pens)?D.pens:[])if(p&&pens.length<7&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12){const q={c:p.c,w:+p.w,k:kindOk(p.k),d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:0};if(!pens.some(r=>['c','w','k','d','s'].every(k=>r[k]===q[k])))pens.push(q)}
   keep('pens',JSON.stringify(pens));return R}
 const mergeTxt=R=>[R.add&&(R.add===1?'1 caderno novo':R.add+' cadernos novos'),R.upd&&(R.upd===1?'1 atualizado':R.upd+' atualizados'),R.two&&(R.two===1?'1 tinha mudado nos dois sítios: guardei as duas versões':R.two+' tinham mudado nos dois sítios: guardei as duas versões'),R.bad&&R.bad+' não abriu'].filter(Boolean).join(', ');
 function showMerged(R){if(R.cur){dirty=null;loadNb(R.cur)}}
@@ -2599,7 +2615,7 @@ async function toXopp(){
   const image=(u,x,y,w,h)=>'<image left="'+N(x)+'" top="'+N(y)+'" right="'+N(x+w)+'" bottom="'+N(y+h)+'">'+u.slice(u.indexOf(',')+1)+'</image>\n';
   const stroke=s=>{const g=geom(s),n=g.x.length;
     if(s.t==='hl'||s.k==='ball'&&(s.sh||s.p.every(p=>p[2]===.5)))return line(s.p,s.c,s.w,{hl:s.t==='hl',fl:s.fl,ds:s.ds});
-    const P=[],ws=[];for(let i=0;i<n;i+=i+2<n||i===n-1?2:1){P.push([g.x[i],g.y[i]]);ws.push(g.r[i]*2)}return line(P,s.c,ws.length>1?Math.max(...ws):ws[0],{fl:s.fl,ds:s.ds,ws:P.length>1?ws.slice(0,-1):null})};
+    const P=[],ws=[];for(let i=0;i<n;i+=i+2<n||i===n-1?2:1){P.push([g.x[i],g.y[i]]);let f=2;if(g.nib&&n>1){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=g.x[b]-g.x[a],dy=g.y[b]-g.y[a],d=Math.hypot(dx,dy)||1;f=2*(NIB.l*Math.abs(-dy*NIB.x+dx*NIB.y)/d+NIB.t)}ws.push(g.r[i]*f)}return line(P,s.c,ws.length>1?Math.max(...ws):ws[0],{fl:s.fl,ds:s.ds,ws:P.length>1?ws.slice(0,-1):null})};
   const fig=async o=>{
     if(o.k==='img'&&!o.rot){const u=nb.imgs?.[o.im];return u?image(u,o.x,o.y,o.w,o.h):''}
     if(o.k==='img'){const R=Math.hypot(o.w,o.h)/2,m=Math.max(0,R-Math.min(o.w,o.h)/2)+2;return image(await svgPng(o,m),o.x-m,o.y-m,o.w+2*m,o.h+2*m)}
@@ -3057,7 +3073,7 @@ function tidy(V){ // ângulos quase retos, lados quase paralelos, iguais ou na h
     else if(n===3&&ang.every(a=>Math.abs(a-Math.PI/3)<.1)){const x=(W[0][0]+W[1][0]+W[2][0])/3,y=(W[0][1]+W[1][1]+W[2][1])/3,q=(H2(W[0],[x,y])+H2(W[1],[x,y])+H2(W[2],[x,y]))/3,sg=Math.sign((W[1][0]-W[0][0])*(W[2][1]-W[0][1])-(W[1][1]-W[0][1])*(W[2][0]-W[0][0]));let c=0,s=0;W.forEach((p,i)=>{const t=Math.atan2(p[1]-y,p[0]-x)-sg*i*2*Math.PI/3;c+=Math.cos(t);s+=Math.sin(t)});const t=Math.atan2(s,c);W=W.map((_,i)=>[x+q*Math.cos(t+sg*i*2*Math.PI/3),y+q*Math.sin(t+sg*i*2*Math.PI/3)]);k='triângulo equilátero'}
     const d=T();if(d){const x=W.reduce((a,p)=>a+p[0]/n,0),y=W.reduce((a,p)=>a+p[1]/n,0),c=Math.cos(-d),s=Math.sin(-d);W=W.map(p=>[x+(p[0]-x)*c-(p[1]-y)*s,y+(p[0]-x)*s+(p[1]-y)*c])}}
   return {k,V:W,p:edge([...W,W[0]]),sh:1}}
-function shpStroke(s,f){const n={...s,k:'ball',p:f.p.map(q=>[r2(q[0]),r2(q[1]),.5])};delete n.sim;if(f.sh)n.sh=1;return n}
+function shpStroke(s,f){const n={...s,k:s.k==='nib'?'nib':'ball',p:f.p.map(q=>[r2(q[0]),r2(q[1]),.5])};delete n.sim;if(f.sh)n.sh=1;return n}
 let shpT=0;
 function shpHold(e){ // a caneta parou?
   const s=stroke;if(shpM!==1||s.shp)return;if(s.hx!=null&&Math.hypot(e.clientX-s.hx,e.clientY-s.hy)<6)return;
