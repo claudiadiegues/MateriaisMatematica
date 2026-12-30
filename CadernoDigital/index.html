@@ -337,7 +337,8 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
     <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="pri" id="syncNow" hidden>Sincronizar</button><button id="syncNew">Criar ficheiro</button><button id="syncOpen">Já tenho o ficheiro</button><button id="syncOff" hidden>Mudar de ficheiro</button><input type="file" id="syncFile" accept=".json,application/json" hidden></div>
   </section>
   <label class="chk"><input type="checkbox" id="fingerDraw"> Escrever também com o dedo (dois dedos deslocam e ampliam)</label>
-  <label class="chk"><input type="checkbox" id="fastInk"> Tinta rápida (desligue se o traço piscar)</label>
+  <label class="chk"><input type="checkbox" id="fastInk"> Tinta rápida (desligue se o traço piscar ou a folha ficar preta)</label>
+  <label class="chk"><input type="checkbox" id="lightUi"> Aspeto sempre claro, mesmo com o aparelho em modo escuro</label>
   <p class="note" id="storeNote">Os cadernos ficam guardados neste browser, neste aparelho. Faça cópias (.json) de vez em quando.</p>
   <div class="acts"><button id="nbClose">Fechar</button></div>
 </dialog>
@@ -357,6 +358,8 @@ const COLORS=['#111111','#1a56db','#d62828','#2a9d4b','#f0a500'];
 const HLCOLORS=['#ffe600','#7ee081','#ff9ec7','#8ecbff','#ffb35c'];
 const $=id=>document.getElementById(id);
 const sc=$('sc'),pagesEl=$('pages');
+// tablets grandes apresentam-se como computador: contar também com o ecrã tátil
+const tabletLike=/Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
 // cada ferramenta tem a sua espessura
 const sizes={pen:2.5,hl:2.5,er:2.5};try{const z=JSON.parse(localStorage.getItem('cd.sz'))||{};for(const k in sizes)if(z[k]>=1&&z[k]<=12)sizes[k]=+z[k]}catch(e){}
 const DPR=()=>Math.max(1,window.devicePixelRatio||1),DPR0=()=>Math.min(2,DPR());
@@ -372,7 +375,7 @@ let pens=[];
 try{pens=(JSON.parse(localStorage.getItem('cd.pens'))||[]).filter(p=>p&&/^#[0-9a-f]{6}$/i.test(p.c)&&p.w>=1&&p.w<=12).slice(0,7).map(p=>({c:p.c,w:+p.w,k:p.k==='ball'?'ball':'ink',d:['t','p'].includes(p.d)?p.d:'',s:[0,1,2,3].includes(p.s)?p.s:0,o:p.o?1:0}));
   const c=localStorage.getItem('cd.color'),d=localStorage.getItem('cd.dash');if(/^#[0-9a-f]{6}$/i.test(c||''))color=c;if(['t','p'].includes(d))dash=d}catch(e){}
 try{erPart=localStorage.getItem('cd.er')==='1'}catch(e){}
-try{fingerDraw=localStorage.getItem('cd.finger')==='1';fastInk=localStorage.getItem('cd.fast')!=='0';kind=localStorage.getItem('cd.kind')==='ball'?'ball':'ink'}catch(e){}
+try{fingerDraw=localStorage.getItem('cd.finger')==='1';{const a=tabletLike,v=localStorage.getItem(a?'cd.fast2':'cd.fast');fastInk=a?v==='1':v!=='0'}kind=localStorage.getItem('cd.kind')==='ball'?'ball':'ink'}catch(e){}
 
 /* ---------- armazenamento (IndexedDB) ---------- */
 let dbp=null;
@@ -1186,7 +1189,7 @@ let liveCtx=null,liveBox=null;
 function makeLive(){
   if(liveCtx)flushInk();
   $('live')?.remove();const c=document.createElement('canvas');c.id='live';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
-  liveCtx=c.getContext('2d',{desynchronized:fastInk});liveBox=null;sizeLive();
+  liveCtx=c.getContext('2d',fastInk?{desynchronized:true}:undefined);liveBox=null;sizeLive();
 }
 function sizeLive(){const c=$('live');if(!c)return;flushInk();const r=sc.getBoundingClientRect(),d=DPR0();c.style.left=r.left+'px';c.style.top=r.top+'px';c.style.width=r.width+'px';c.style.height=r.height+'px';c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);c._r=r;liveCtx?.clearRect(0,0,c.width,c.height)}
 function liveClear(){const c=$('live');liveCtx.setTransform(1,0,0,1,0,0);if(liveBox){const [a,b,x,y]=liveBox;liveCtx.clearRect(a,b,x-a,y-b)}liveBox=null}
@@ -1994,7 +1997,8 @@ async function fillNbList(){
 $('nbBtn').addEventListener('click',openNbDialog);
 $('nbClose').addEventListener('click',()=>$('dNb').close());
 $('fingerDraw').addEventListener('change',e=>{fingerDraw=e.target.checked;try{localStorage.setItem('cd.finger',fingerDraw?'1':'0')}catch(_){}});
-$('fastInk').addEventListener('change',e=>{fastInk=e.target.checked;try{localStorage.setItem('cd.fast',fastInk?'1':'0')}catch(_){}makeLive()});
+{let on=false;try{on=localStorage.getItem('cd.light')==='1'}catch(_){}const old=document.documentElement.getAttribute('data-theme'),set=v=>{if(v)document.documentElement.setAttribute('data-theme','light');else if(old)document.documentElement.setAttribute('data-theme',old);else document.documentElement.removeAttribute('data-theme')};if(on)set(true);$('lightUi').checked=on;$('lightUi').addEventListener('change',e=>{set(e.target.checked);keep('light',e.target.checked?'1':'0')})}
+$('fastInk').addEventListener('change',e=>{fastInk=e.target.checked;try{localStorage.setItem(tabletLike?'cd.fast2':'cd.fast',fastInk?'1':'0')}catch(_){}makeLive()});
 $('nbList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id;
   if(b.dataset.x==='open'){const n=await getNb(id);if(n)loadNb(n);$('dNb').close()}
