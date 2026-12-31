@@ -107,7 +107,7 @@ body.side header input[type=range]{width:100%;height:30px}
     <button id="zIn" title="Ampliar" aria-label="Ampliar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
   </div>
   <div class="grp">
-    <button class="w" id="openPdf" title="Abrir PDF ou ficheiros do Xournal++ (.xopp) como novos cadernos"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 17v-7M9 13l3-3 3 3"/></svg>Abrir PDF/xopp</button>
+    <button class="w" id="openPdf" title="Abrir PDF, ficheiros do Xournal++ (.xopp) ou do StarNote (.note) como novos cadernos"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 17v-7M9 13l3-3 3 3"/></svg>Abrir ficheiro</button>
     <input type="file" id="pdfFile" multiple hidden>
     <button class="w" id="pdfBtn" title="Exportar para PDF"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
   </div>
@@ -161,9 +161,9 @@ table.t.head tr:first-child td:focus{background:#fff3a8}
 #pages.num .page::after{content:attr(data-n);position:absolute;right:34px;bottom:22px;font:13px/1 Helvetica,Arial,sans-serif;color:#555;pointer-events:none}
 .page.img{background-size:contain;background-repeat:no-repeat;background-position:center}
 .lz{border:2px dashed #1a56db;background:rgba(26,86,219,.12);border-radius:4px;color:#1a56db;font:600 13px/1.2 "Hanken Grotesk",sans-serif;padding:3px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tx{padding:4px;min-height:1.6em;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;font-family:Helvetica,Arial,sans-serif;cursor:text}
+.tx{padding:4px;min-height:1.6em;line-height:var(--lh,1.25);white-space:pre-wrap;overflow-wrap:anywhere;outline:none;font-family:Helvetica,Arial,sans-serif;cursor:text}
 .tx{position:relative}.tx.vz::before{content:'Escreva aqui…';color:#8a8a8a;position:absolute;pointer-events:none;font-weight:400;font-style:normal}
-.tx .ln{min-height:1.25em}.tx .ln[data-t=u],.tx .ln[data-t=n]{padding-left:1.6em;position:relative}.tx .ln[data-t=u]::before,.tx .ln[data-t=n]::before{content:attr(data-m);position:absolute;left:.15em;top:0}
+.tx .ln{min-height:calc(var(--lh,1.25)*1em)}.tx .ln[data-t=u],.tx .ln[data-t=n]{padding-left:1.6em;position:relative}.tx .ln[data-t=u]::before,.tx .ln[data-t=n]::before{content:attr(data-m);position:absolute;left:.15em;top:0}
 .tx.vz .ln[data-t]{min-width:1px}.tx.vz:has([data-t=u],[data-t=n])::before{left:calc(4px + 1.6em)}
 .obj.sel .tx:focus{background:rgba(255,251,209,.6)}
 #sc.ttxt .page{cursor:text}
@@ -1188,7 +1188,7 @@ let fontFor=null;
 function openFonts(btn,o){fontFor=o.id;
   $('fontList').innerHTML=Object.keys(FONTS).map(k=>'<div><button data-f="'+k+'" aria-pressed="'+(k===(FONTS[o.ff]?o.ff:'sans'))+'">'+esc(FONTS[k].n)+'</button>'+(FONTS[k].d?'<button class="rm" data-rm="'+k+'" title="Tirar da lista" aria-label="Tirar da lista">✕</button>':'')+'</div>').join('');
   for(const b of $('fontList').querySelectorAll('[data-f]'))b.style.fontFamily=famOf(b.dataset.f);popOpen($('fontPop'),btn)}
-function setFont(k){const g=findObj(fontFor);lastFont=k;try{localStorage.setItem('cd.font',k)}catch(_){}if(!g)return;snap(g.pi);g.o.ff=k;if(FONTS[k].d)(nb.fonts=nb.fonts||{})[k]={n:FONTS[k].n,d:FONTS[k].d};renderPage(g.pi);save()}
+function setFont(k){const g=findObj(fontFor);lastFont=k;try{localStorage.setItem('cd.font',k)}catch(_){}if(!g)return;snap(g.pi);g.o.ff=k;delete g.o.lh;if(FONTS[k].d)(nb.fonts=nb.fonts||{})[k]={n:FONTS[k].n,d:FONTS[k].d};renderPage(g.pi);save()}
 $('fontList').addEventListener('click',async e=>{const b=e.target.closest('[data-f]'),r=e.target.closest('[data-rm]');
   if(b){popClose();setFont(b.dataset.f)}
   if(r){const k=r.dataset.rm;try{await fdb('readwrite',s=>s.delete(k))}catch(_){}if(nb.pages.some(p=>p.objs.some(o=>o.ff===k)))toast('Este caderno ainda usa esta letra; sai da lista quando deixar de a usar.',4000);else{delete FONTS[k];if(lastFont===k)lastFont='sans'}r.parentNode.remove()}});
@@ -1249,7 +1249,7 @@ function objEl(o,pi){
     el.style.width=o.w+'px';
     el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-690))+'px">'+mv+B('col','<span class="sw" style="width:20px;height:20px;background:'+esc(o.c)+'"></span>','Mudar a cor')+B('font','Letra','Tipo de letra')+B('par','<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>','Alinhamento e listas')+B('bold','<b>N</b>','Negrito',o.b)+B('ital','<i>I</i>','Itálico',o.i)+B('f-','A−','Letra menor')+B('f+','A+','Letra maior')+B('dup','Duplicar','Duplicar')+del+'</div>'
       +'<div class="tx" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Texto" style="font-size:'+o.fs+'px;color:'+esc(o.c)+(o.b?';font-weight:700':'')+(o.i?';font-style:italic':'')+'"></div><div class="rz" data-a="resize" title="Arrastar para mudar a largura"></div>';
-    const x=el.querySelector('.tx');x.style.fontFamily=famOf(o.ff);fillTx(x,o);x.contentEditable='true';
+    const x=el.querySelector('.tx');x.style.fontFamily=famOf(o.ff);if(o.lh)x.style.setProperty('--lh',o.lh);fillTx(x,o);x.contentEditable='true';
   }else if(o.k==='fn'){
     const B=(a,l,ti,c)=>'<button data-a="'+a+'" title="'+ti+'" class="'+(c?'on':'')+'">'+l+'</button>';el.classList.add('fig','crv');
     el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-470))+'px">'+B('edit','Editar f(x)','Mudar a expressão')+B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor')+B('lw','Traço','Mudar a grossura')+B('eq','y =','Mostrar a expressão',o.eq)+del+'</div>'+figSvg(o)+'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>';
@@ -2474,7 +2474,7 @@ $('nbImport').addEventListener('click',()=>$('nbFile').click());
 function cleanNb(n){ // valida e limpa um caderno vindo de um ficheiro
   if(!n||!Array.isArray(n.pages)||!n.pages.length)throw 0;n.name=String(n.name||'Caderno importado').slice(0,200);n.num=n.num?1:0;
     {const m={};for(const k in n.imgs||{})if(/^\w+$/.test(k)&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(n.imgs[k]))m[k]=n.imgs[k];n.imgs=m;const z={};for(const k in n.fonts||{}){const f=n.fonts[k];if(/^\w+$/.test(k)&&f&&/^[A-Za-z0-9+/=]+$/.test(f.d))z[k]={n:String(f.n).slice(0,80),d:f.d}}n.fonts=z}
-    n.pages=n.pages.map(p=>({bg:['grid','lines','dots','plain'].includes(p.bg)||(p.bg==='img'&&/^data:image\/(jpeg|png);/.test(p.img||''))?p.bg:'grid',img:p.bg==='img'?p.img:undefined,iw:+p.iw||W,ih:+p.ih||H,pc:/^#[0-9a-f]{6}$/i.test(p.pc)?p.pc.toLowerCase():undefined,land:p.land?1:0,hr:p.hr?1:0,strokes:Array.isArray(p.strokes)?p.strokes:[],objs:Array.isArray(p.objs)?p.objs.filter(o=>o&&(o.type==='table'&&Array.isArray(o.rows)&&o.rows.length||o.type==='link'||o.type==='text'||o.type==='fig'&&Object.hasOwn(FIGS,o.k))).map(o=>o.type==='fig'?{...cleanFig(o),...(o.rs?{rs:1}:{})}:({...o,...(o.type==='text'?{text:String(o.text||''),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#111111',ff:String(o.ff||'sans').replace(/\W/g,''),al:/^[crj]$/.test(o.al)?o.al:'',ls:String(o.ls||'').replace(/[^-un]/g,'-'),b:o.b?1:0,i:o.i?1:0}:{}),id:uid(),x:+o.x||0,y:+o.y||0,w:+o.w||180,h:+o.h||50,fs:+o.fs||16,url:/^https?:/i.test(o.url||'')?o.url:''})):[]}));
+    n.pages=n.pages.map(p=>({bg:['grid','lines','dots','plain'].includes(p.bg)||(p.bg==='img'&&/^data:image\/(jpeg|png);/.test(p.img||''))?p.bg:'grid',img:p.bg==='img'?p.img:undefined,iw:+p.iw||W,ih:+p.ih||H,pc:/^#[0-9a-f]{6}$/i.test(p.pc)?p.pc.toLowerCase():undefined,land:p.land?1:0,hr:p.hr?1:0,strokes:Array.isArray(p.strokes)?p.strokes:[],objs:Array.isArray(p.objs)?p.objs.filter(o=>o&&(o.type==='table'&&Array.isArray(o.rows)&&o.rows.length||o.type==='link'||o.type==='text'||o.type==='fig'&&Object.hasOwn(FIGS,o.k))).map(o=>o.type==='fig'?{...cleanFig(o),...(o.rs?{rs:1}:{})}:({...o,...(o.type==='text'?{text:String(o.text||''),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#111111',ff:String(o.ff||'sans').replace(/\W/g,''),al:/^[crj]$/.test(o.al)?o.al:'',ls:String(o.ls||'').replace(/[^-un]/g,'-'),b:o.b?1:0,i:o.i?1:0,...(o.lh>=.4&&o.lh<=3?{lh:+o.lh}:{})}:{}),id:uid(),x:+o.x||0,y:+o.y||0,w:+o.w||180,h:+o.h||50,fs:+o.fs||16,url:/^https?:/i.test(o.url||'')?o.url:''})):[]}));
     for(const p of n.pages){for(const o of p.objs)if(o.k==='fn')o.rid=p.objs.find(q=>q._o&&q._o===o._r)?.id;for(const o of p.objs){delete o._o;delete o._r}}
   return n}
 
@@ -2610,6 +2610,7 @@ function wrapCanvas(text,fs,maxW,bold){
   for(const para of text.split('\n')){let line='';for(const w of para.split(/(\s+)/)){const t=line+w;if(x.measureText(t).width>maxW&&line.trim()){out.push(line.trimEnd());line=w.trimStart()}else line=t}out.push(line)}
   return out;
 }
+const LH=o=>o.lh||1.25; // altura da linha; só os textos vindos do StarNote trazem a sua
 function txLines(o,x,ty,mk,L){
   o.text.split('\n').forEach((para,k)=>{let l='';const ind=ty[k]==='-'?0:o.fs*1.6,mw=o.w-8-ind,n0=L.length;
     for(let w of para.split(/(\s+)/)){
@@ -2620,16 +2621,16 @@ function txLines(o,x,ty,mk,L){
   return L}
 function pdfText(doc,o){
   const css=(o.i?'italic ':'')+(o.b?'bold ':'')+o.fs+'px '+famOf(o.ff),x=document.createElement('canvas').getContext('2d');x.font=css;
-  const mt=x.measureText('Ág'),bl=mt.fontBoundingBoxAscent?(1.25*o.fs-mt.fontBoundingBoxAscent-mt.fontBoundingBoxDescent)/2+mt.fontBoundingBoxAscent:o.fs*.98,ty=lineTypes(o),mk=markers(ty),L=[];
+  const mt=x.measureText('Ág'),bl=mt.fontBoundingBoxAscent?(LH(o)*o.fs-mt.fontBoundingBoxAscent-mt.fontBoundingBoxDescent)/2+mt.fontBoundingBoxAscent:o.fs*.98,ty=lineTypes(o),mk=markers(ty),L=[];
   txLines(o,x,ty,mk,L);
   const cust=FONTS[o.ff]?.d;
   const font=s=>{const fn=cust&&(o.b||o.i)?null:pdfFont(doc,o.ff,s);if(fn){doc.setFont(fn,cust?'normal':o.b?(o.i?'bolditalic':'bold'):o.i?'italic':'normal');doc.setFontSize(o.fs*K);doc.setTextColor(...hexRGB(o.c))}return fn}; // letra carregada em negrito/itálico: imagem, para ficar igual ao ecrã
   const wid=s=>font(s)?doc.getTextWidth(s)/K:x.measureText(s).width;
   const draw=(s,px,y)=>{if(!s.trim())return;
-    if(font(s)){doc.text(s,px*K,(y+bl)*K);for(const u of findUrls(s)){const a=doc.getTextWidth(s.slice(0,u.s)),w=doc.getTextWidth(s.slice(u.s,u.e));doc.link(px*K+a,y*K,w,o.fs*1.25*K,{url:u.u})}}
+    if(font(s)){doc.text(s,px*K,(y+bl)*K);for(const u of findUrls(s)){const a=doc.getTextWidth(s.slice(0,u.s)),w=doc.getTextWidth(s.slice(u.s,u.e));doc.link(px*K+a,y*K,w,o.fs*LH(o)*K,{url:u.u})}}
     else{ // símbolos que o PDF não tem na letra normal (√, π, ≤…): vão como imagem nítida
       const S=4,c=document.createElement('canvas'),w=x.measureText(s).width+o.fs*.4,h=o.fs*1.6;c.width=Math.ceil(w*S);c.height=Math.ceil(h*S);const g=c.getContext('2d');g.scale(S,S);g.font=css;g.fillStyle=o.c;g.fillText(s,0,bl);doc.addImage(c.toDataURL('image/png'),'PNG',px*K,y*K,w*K,h*K,undefined,'FAST')}};
-  L.forEach((l,i)=>{const y=o.y+4+i*o.fs*1.25,X=o.x+4+l.ind;if(l.m)draw(l.m,o.x+4+o.fs*.15,y);
+  L.forEach((l,i)=>{const y=o.y+4+i*o.fs*LH(o),X=o.x+4+l.ind;if(l.m)draw(l.m,o.x+4+o.fs*.15,y);
     if(o.al==='j'&&!l.end){const W=l.s.split(/\s+/).filter(Boolean),ws=W.map(wid),g=(l.mw-ws.reduce((a,b)=>a+b,0))/(W.length-1);if(W.length>1&&g>0){let p=X;W.forEach((w,k)=>{draw(w,p,y);p+=ws[k]+g});return}}
     draw(l.s,o.al==='c'?X+(l.mw-wid(l.s))/2:o.al==='r'?X+l.mw-wid(l.s):X,y)});
   doc.setTextColor(17,17,17);
@@ -2744,7 +2745,7 @@ async function toXopp(){
     for(const o of pg.objs){if(o.k==='fita')continue;const q=o.rs?1:0,el=page.querySelector('.obj[data-id="'+o.id+'"]');
       if(o.type==='fig')L[q]+=await fig(o);
       else if(o.type==='text'){ctx.font=(o.i?'italic ':'')+(o.b?'bold ':'')+o.fs+'px '+famOf(o.ff);const ty=lineTypes(o),T=txLines(o,ctx,ty,markers(ty),[]),f=(FONTS[o.ff]?.d?FONTS[o.ff].n:FN[o.ff]||FN.sans)+(o.b?' Bold':'')+(o.i?' Italic':'');
-        if((o.al==='c'||o.al==='r')||/[un]/.test(ty))T.forEach((l,i)=>{const w=ctx.measureText(l.s).width,x=o.x+4+l.ind+(o.al==='c'?(l.mw-w)/2:o.al==='r'?l.mw-w:0),y=o.y+4+i*o.fs*1.25;if(l.m)L[q]+=text(l.m,o.x+4+o.fs*.15,y,o.fs,o.c,f);L[q]+=text(l.s,x,y,o.fs,o.c,f)});
+        if(o.lh||(o.al==='c'||o.al==='r')||/[un]/.test(ty))T.forEach((l,i)=>{const w=ctx.measureText(l.s).width,x=o.x+4+l.ind+(o.al==='c'?(l.mw-w)/2:o.al==='r'?l.mw-w:0),y=o.y+4+i*o.fs*LH(o)-(o.lh?o.fs*(ctx.measureText('Ág').fontBoundingBoxAscent+ctx.measureText('Ág').fontBoundingBoxDescent-o.lh*o.fs)/2/o.fs:0);if(l.m)L[q]+=text(l.m,o.x+4+o.fs*.15,y,o.fs,o.c,f);L[q]+=text(l.s,x,y,o.fs,o.c,f)});
         else L[q]+=text(T.map(l=>l.s).join('\n'),o.x+4,o.y+4,o.fs,o.c,f)}
       else if(o.type==='table'&&el)for(const td of el.querySelectorAll('td')){const b=rel(td),hd=o.head&&td.dataset.r==='0',t=o.rows[+td.dataset.r][+td.dataset.c]||'',R=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h],[b.x,b.y]];
         if(hd)L[q]+=line(R,'#444444',.1,{fl:.1});L[q]+=line(R,'#444444',1);if(t)L[q]+=text(wrapCanvas(t,o.fs,b.w-12,hd).join('\n'),b.x+6,b.y+6,o.fs,'#111111',FN.sans+(hd?' Bold':''))}
@@ -2866,10 +2867,83 @@ async function openXo(list,rest){
   if(!first){toast('Não consegui guardar os cadernos neste browser.',5000);return}
   loadNb(first);fitZoom();save();
   toast((n>1?n+' cadernos abertos; estão todos em Cadernos.':'Caderno do Xournal++ aberto.')+(fail.length?' Não consegui ler: '+fail.join(', ')+'.':'')+(bg?' Páginas sem fundo: '+bg+'.':'')+(el?' Elementos que não passaram: '+el+'.':''),fail.length||bg||el?9000:4000)}
+/* ---------- ficheiros do StarNote (.note) ----------
+   Um zip com registos protobuf: virtual/page/pb (páginas), shape/<página>#….zip (o que lá está), point/<página>/…#points (pontos dos traços), resource/data (imagens). */
+const isSn=f=>/\.note$/i.test(f.name);
+function pbDec(b){ // [campo, valor]: número (e os 32 bits de baixo em .lo), decimal ou bytes
+  const v=new DataView(b.buffer,b.byteOffset,b.length),R=[];let i=0;const vi=()=>{let n=0,l=0,s=0,c;do{if(i>=b.length||s>63)throw Error('pb');c=b[i++];n+=(c&127)*2**s;if(s<32)l|=(c&127)<<s;s+=7}while(c>127);return [n,l>>>0]};
+  while(i<b.length){const [k]=vi(),f=Math.floor(k/8),w=k%8;if(!f)throw Error('pb');
+    if(w===0){const [n,lo]=vi();R.push([f,n,lo])}else if(w===1){R.push([f,v.getFloat64(i,true)]);i+=8}else if(w===5){R.push([f,v.getFloat32(i,true)]);i+=4}
+    else if(w===2){const [n]=vi();if(i+n>b.length)throw Error('pb');R.push([f,b.subarray(i,i+n)]);i+=n}else throw Error('pb')}
+  return R}
+const snT=new TextDecoder(),snRec=b=>{const o={lo:{}};for(const [f,v,l] of pbDec(b)){o[f]=v instanceof Uint8Array?snT.decode(v):v;if(l!=null)o.lo[f]=l}return o},snAll=b=>pbDec(b).filter(r=>r[0]===1&&r[1] instanceof Uint8Array).map(r=>snRec(r[1])),snJ=t=>{try{return JSON.parse(t)}catch(_){return null}};
+const snCol=n=>'#'+((n&0xffffff)>>>0).toString(16).padStart(6,'0');
+function snText(h,t){ // as linhas certas estão no texto formatado (o simples repete as mudanças de linha)
+  if(!h)return String(t||'').replace(/\r/g,'').replace(/\n+$/,'');let r='';const go=n=>{for(const c of n.childNodes)if(c.nodeType===3)r+=c.data.replace(/[\r\n]+/g,'');else if(c.nodeName==='BR')r+='\n';else{const b=/^(DIV|P|LI|UL|OL|H\d)$/.test(c.nodeName);if(b&&r&&!r.endsWith('\n'))r+='\n';go(c);if(b&&!r.endsWith('\n'))r+='\n'}};
+  go(new DOMParser().parseFromString(h,'text/html').body);return r.replace(/\n+$/,'')}
+function snPoints(b,M){ // cabeçalho de 76 bytes; por traço, 4 bytes e depois x, y (decimais), …, pressão (16 bits) e tempo; no fim, o índice
+  const v=new DataView(b.buffer,b.byteOffset,b.length),e=b.length-4;for(let q=v.getUint32(e);q+44<=e;q+=44){
+    const id=snT.decode(b.subarray(q,q+36)),o=v.getUint32(q+36),n=v.getUint32(q+40),P=[];for(let i=o+4;i+16<=o+n&&i+16<=e;i+=16)P.push([v.getFloat32(i),v.getFloat32(i+4),v.getUint16(i+10)/32767]);M.set(id,P)}}
+async function buildSn(zip,root,name,note){
+  const get=k=>zip[root+k]?.(),list=k=>Object.keys(zip).filter(n=>n.startsWith(root+k)),info=snAll(await get('note/pb/note_info'))[0]||{},nn=newNb(String(info[6]||name).slice(0,200)),bad={bg:0,el:0};nn.pages=[];nn.imgs={};
+  let pgs=[];for(const k of list('virtual/page/pb/'))pgs.push(...snAll(await zip[k]()));pgs.sort((a,b)=>(a[4]||0)-(b[4]||0));const seen={},pdfs={};
+  const pdfIds=pgs.filter(p=>/\.pdf$/i.test(p[10]||'')).map(p=>parseInt(p[11]));
+  for(let i=0;i<pgs.length;i++){
+    note(i+1,pgs.length);await new Promise(r=>setTimeout(r));
+    const p=pgs[i],id=p[1],pts=new Map(),sh=new Map();
+    for(const k of list('point/'+id+'/'))try{snPoints(await zip[k](),pts)}catch(_){}
+    for(const k of list('shape/'+id+'#'))try{const z=await unzip(await zip[k]());for(const q in z)for(const o of snAll(await z[q]())){const a=sh.get(o[1]);if(!a||(o[3]||0)>=(a[3]||0))sh.set(o[1],o)}}catch(_){bad.el++}
+    const S=[...sh.values()].filter(o=>o[15]!==1).sort((a,b)=>(a[2]||0)-(b[2]||0)); // 15: apagado
+    // tamanho da página; se houver coisas de fora, a folha encolhe para caber tudo
+    const Z=snJ(p[8])||snJ(p[6])||{};let b=[Z.left||0,Z.top||0,Z.right||2100,Z.bottom||2970];
+    for(const o of S){const q=snJ(o[7]);if(q&&!q.empty&&[q.left,q.top,q.right,q.bottom].every(isFinite)){if(q.left<b[0]-20)b[0]=q.left-20;if(q.top<b[1]-20)b[1]=q.top-20;if(q.right>b[2]+20)b[2]=q.right+20;if(q.bottom>b[3]+20)b[3]=q.bottom+20}}
+    const w=b[2]-b[0],h=b[3]-b[1],land=w>h?1:0,PX=land?H:W,PY=land?W:H,k=Math.min(PX/w,PY/h),dx=(PX-w*k)/2-b[0]*k,dy=(PY-h*k)/2-b[1]*k,pg=newPage('plain',land);
+    if(/\.pdf$/i.test(p[10]||'')){try{const f=await get(p[10]);const d=await(pdfs[p[10]]??=getPdfjs().then(l=>l.getDocument({data:f.slice()}).promise)),n=parseInt(p[11])+(pdfIds.includes(0)||Math.max(...pdfIds)<d.numPages?1:0),q=await pdfPage(d,n);Object.assign(pg,{bg:'img',img:q.img,iw:w,ih:h})}catch(_){bad.bg++}}
+    else{try{const t=p[10]&&await get(p[10]),r=t&&snJ(snT.decode(t))?.properties?.resourceAttr?.resName||'';pg.bg=/dot/i.test(r)?'dots':/grid|square|check/i.test(r)?'grid':/line|rule/i.test(r)?'lines':'plain'}catch(_){}}
+    for(const o of S)try{
+      const m=snJ(o[8])?.values||[1,0,0,0,1,0,0,0,1],X=(x,y)=>[(m[0]*x+m[1]*y+m[2])*k+dx,(m[3]*x+m[4]*y+m[5])*k+dy],z=Math.sqrt(Math.abs(m[0]*m[4]-m[1]*m[3]))||1,t=o[12],P=pts.get(o[1]),c=snCol(o.lo[4]||0xff000000);
+      const straight=(Q,wd,col,ds,fl)=>{const R=[Q[0]];for(let j=1;j<Q.length;j++){const n=Math.max(4,Math.ceil(H2(Q[j-1],Q[j])/12));for(let a=1;a<=n;a++)R.push(Q[j-1].map((v,g)=>v+(Q[j][g]-v)*a/n))}const s={t:'pen',c:col,k:'ball',w:r2(Math.max(.4,wd)),sh:1,p:R.map(q=>[r2(q[0]),r2(q[1]),.5])};if(ds)s.ds='t';if(fl)s.fl=fl;pg.strokes.push(s)};
+      if(o[14]&&/"relativePath"/.test(o[14])){ // imagem: os dois pontos são cantos opostos, antes da matriz
+        const f=String(snJ(o[14])?.relativePath||'').split('/').pop(),d=await get('resource/data/'+f);if(!d||!P||P.length<2){bad.el++;continue}
+        if(!seen[f]){const {s}=await readImg(new Blob([d],{type:/\.jpe?g$/i.test(f)?'image/jpeg':'image/png'}));nn.imgs[seen[f]=uid()]=s}
+        const [a,e]=P,W0=Math.abs(e[0]-a[0])*Math.hypot(m[0],m[3])*k,H0=Math.abs(e[1]-a[1])*Math.hypot(m[1],m[4])*k,C=X((a[0]+e[0])/2,(a[1]+e[1])/2),g=makeFig('img'),r=((Math.round(Math.atan2(m[3],m[0])/RADG*10)/10)+360)%360;
+        Object.assign(g,{im:seen[f],x:r2(C[0]-W0/2),y:r2(C[1]-H0/2),w:Math.max(1,r2(W0)),h:Math.max(1,r2(H0))});if(r)g.rot=r;pg.objs.push(g)}
+      else if(o[10]&&o[9]){const a=snJ(o[9])||{},q=snJ(o[7])||{},B=X(0,0),fn=String(a.fontFace||'').split('/').pop().replace(/\.\w+$/,''),ff=Object.keys(FONTS).find(x=>FONTS[x].d&&FONTS[x].n.toLowerCase()===fn.toLowerCase())||'sans';
+        const x=isFinite(q.left)?q.left*k+dx:B[0],y=isFinite(q.top)?q.top*k+dy:B[1],T=snText(o[22],o[10]);if(!T.trim())continue;
+        if(FONTS[ff].d){(nn.fonts??={})[ff]={n:FONTS[ff].n,d:FONTS[ff].d}}else if(fn&&!bad.ff)bad.ff=fn;
+        const O={type:'text',id:uid(),x:r2(x-4),y:r2(y-4),w:Math.max(30,Math.round((a.textWidth||600)*z*k+9)),fs:Math.max(5,r2((a.textSize||40)*z*k)),c,ff,text:T,b:a.isTextBold?1:0,i:a.isTextItalic?1:0,al:{1:'c',2:'r'}[a.alignType]||''},ms=(xMeas??=document.createElement('canvas').getContext('2d')),mf=()=>{ms.font=(O.i?'italic ':'')+(O.b?'bold ':'')+O.fs+'px '+famOf(ff)};mf();
+        // a altura guardada, repartida pelas linhas, dá a altura de cada uma; se a letra for outra e não couber, encolhe
+        const ty=lineTypes(O),mk=markers(ty),hh=(a.textHeight||0)*z*k,lh=()=>hh/(txLines(O,ms,ty,mk,[]).length*O.fs);if(hh>0){for(let g=0;g<60&&O.fs>5&&lh()<1;g++){O.fs=r2(O.fs*.97);mf()}const v=lh();O.lh=v>2.2?1.25:r2(v)}
+        pg.objs.push(O)}
+      else if(o[20]){const fc=snJ(o[20])?.featureCollection,F=(typeof fc==='string'?snJ(fc):fc)?.features||[];let n=0;
+        for(const f of F){const a=f.properties||{},sa=a.strokeAttr||{},g=f.geometry||{},ds=a.lineStyle?.type>0,fl=a.fillAttr?.enableColor&&(a.fillAttr.color>>>24)>0&&(a.fillAttr.color&0xffffff)!==0xffffff?r2((a.fillAttr.color>>>24)/255):0,wd=(sa.width||o[5]||4)*k*z;
+          const walk=(q,cl)=>{if(!Array.isArray(q)||!q.length)return;if(typeof q[0][0]==='number'){let Q=q.map(v=>X(v[0],v[1]));if(cl&&H2(Q[0],Q[Q.length-1])>.5)Q.push(Q[0]);if(Q.length<2)return;if(fl&&cl)straight(Q,.1,snCol(a.fillAttr.color),0,fl);straight(Q,wd,snCol(sa.color??o.lo[4]),ds);n++}else q.forEach(v=>walk(v,cl))};
+          if(/LineString|Polygon/.test(g.type||''))walk(g.coordinates,/Polygon/.test(g.type))}
+        if(!n)bad.el++}
+      else if(P&&P.length){
+        if(P.length===2&&(t===0||t===1||t===7)){const [a,e]=P,wd=(o[5]||4)*k*z;
+          straight(t===7?[X(a[0],a[1]),X(e[0],e[1])]:t===1?[[a[0],a[1]],[e[0],a[1]],[e[0],e[1]],[a[0],e[1]],[a[0],a[1]]].map(q=>X(...q)):Array.from({length:49},(_,j)=>X((a[0]+e[0])/2+(e[0]-a[0])/2*Math.cos(j*Math.PI/24),(a[1]+e[1])/2+(e[1]-a[1])/2*Math.sin(j*Math.PI/24))),wd,c,snJ(o[17])?.lineStyle?.type>0);continue}
+        let l=null;const hl=t===15,s={t:hl?'hl':'pen',c,k:hl?'ball':'ink',w:r2(Math.max(.4,(o[5]||4)*k*z))};
+        s.p=P.map(q=>[...X(q[0],q[1]),hl?.5:q[2]>0?q[2]:.5]).filter((q,j,A)=>{if(!q.every(isFinite))return false;if(!l||j===A.length-1||H2(l,q)>=.8){l=q;return true}return false}).map(q=>q.map(r2));
+        if(s.p.length){if(!hl&&snJ(o[17])?.lineStyle?.type>0)s.ds='t';pg.strokes.push(s)}}
+      else bad.el++}catch(_){bad.el++}
+    nn.pages.push(pg)}
+  if(!nn.pages.length)throw Error('vazio');return {nn,bad}}
+async function openSn(list){
+  let first=null,n=0,bg=0,el=0,ff='';const fail=[];toast('A ler…',20000);await flushSave();await fontsReady;
+  const run=async(b,name)=>{const zip=await unzip(b),R=[...new Set(Object.keys(zip).filter(k=>/(^|\/)note\/pb\/note_info$/.test(k)).map(k=>k.replace(/note\/pb\/note_info$/,'')))],In=Object.keys(zip).filter(k=>/\.note$/i.test(k));
+    if(!R.length&&!In.length)throw Error('note');
+    for(const r of R)try{const {nn,bad}=await buildSn(zip,r,name,(i,t)=>toast('A converter «'+name+'»: página '+i+' de '+t+'…',20000));bg+=bad.bg;el+=bad.el;ff=ff||bad.ff||'';await idb('readwrite',s=>s.put(nn));n++;first??=nn}catch(_){fail.push(name)}
+    for(const k of In)try{await run(await zip[k](),k.split('/').pop().replace(/\.note$/i,''))}catch(_){fail.push(k.split('/').pop())}}; // cópia de segurança com vários cadernos
+  for(const f of list)try{await run(new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.note$/i,''))}catch(_){fail.push(f.name)}
+  if(!first){toast('Não consegui ler '+(list.length>1?'estes ficheiros':'este ficheiro')+' do StarNote.',5000);return}
+  loadNb(first);fitZoom();save();
+  toast((n>1?n+' cadernos abertos; estão todos em Cadernos.':'Caderno do StarNote aberto.')+(ff?' O texto usa a letra «'+ff+'»: carregue-a em Letra e volte a abrir o ficheiro.':'')+(fail.length?' Não consegui ler: '+fail.join(', ')+'.':'')+(bg?' Páginas sem fundo: '+bg+'.':'')+(el?' Elementos que não passaram: '+el+'.':''),ff||fail.length||bg||el?9000:4000)}
 $('pdfFile').addEventListener('change',async e=>{
   const F=[...e.target.files];e.target.value='';if(!F.length)return;const X=F.filter(isXo),R=F.filter(f=>!isXo(f));
-  if(X.length)return openXo(X,R);
-  const P=R.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!P.length){toast('Escolha ficheiros PDF ou .xopp.',4000);return}
+  const S=R.filter(isSn);if(S.length){await openSn(S);if(!X.length&&S.length===R.length)return}
+  if(X.length)return openXo(X,R.filter(f=>!isSn(f)));
+  const P=R.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!P.length){if(!S.length)toast('Escolha ficheiros PDF, .xopp ou .note.',4000);return}
   for(const f of P)await openPdfFile(f)});
 
 /* ---------- GitHub Pages: instalar no tablet e abrir sem internet ---------- */
