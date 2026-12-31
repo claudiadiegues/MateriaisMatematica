@@ -41,7 +41,6 @@ header button:disabled{opacity:.35;cursor:default}
   <input type="file" id="file" accept="application/pdf,.pdf" hidden>
   <label class="chk"><input type="checkbox" id="finger"> Desenhar com o dedo</label>
   <label class="chk"><input type="checkbox" id="border"> Contorno azul visível</label>
-  <span class="sp"></span>
   <button id="zOut" aria-label="Reduzir" title="Reduzir"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
   <button id="zIn" aria-label="Ampliar" title="Ampliar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
   <button id="saveBtn" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar PDF</button>
@@ -117,7 +116,7 @@ dialog input[type=text]{width:100%;height:44px;border:1px solid var(--line);bord
   <label for="note">Nota para si (opcional, não aparece no PDF)</label>
   <input type="text" id="note" placeholder="Ex.: resolução do exercício 3">
   <p id="err"></p>
-  <div class="acts"><button id="dDel" hidden>Apagar link</button><span class="sp"></span><button id="dNo">Cancelar</button><button class="pri" id="dOk">Guardar</button></div>
+  <div class="acts"><button class="pri" id="dOk">Guardar</button><button id="dNo">Cancelar</button><button id="dDel" hidden>Apagar link</button></div>
 </dialog>
 <div id="toast" role="status"></div>
 
