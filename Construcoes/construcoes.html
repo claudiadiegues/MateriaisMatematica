@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Construções geométricas — aristo e compasso</title>
+<link rel="manifest" href="construcoes.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="construcoes-192.png">
+<link rel="apple-touch-icon" href="construcoes-192.png">
+<meta name="theme-color" content="#5d4f70">
+
+<style>
+  :root { --bar:#5d4f70; --btn:#efeaf4; --on:#ffd84d; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:system-ui,sans-serif; background:#fbf9f4; }
+  body, svg, svg text, #bar, #stage { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  img.previa { -webkit-touch-callout:default; }
+  #bar { position:fixed; top:0; left:0; bottom:0; width:100px; background:var(--bar); display:grid; grid-template-columns:repeat(2,42px); grid-auto-rows:42px; align-content:start; justify-content:center; gap:4px; padding:6px 4px; overflow-y:auto; z-index:5; }
+  #bar button, #bar label.btn { width:42px; height:42px; min-width:0; padding:0; border:0; border-radius:8px; background:var(--btn); color:#2a2233; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px; }
+  #bar button.on { background:var(--on); }
+  #borracha { flex-direction:column; gap:0 !important; line-height:1; }
+  #borracha small { font-size:9px; }
+  #bar .sep { grid-column:1 / -1; height:1px; align-self:center; background:#ffffff55; margin:0 2px; }
+  #bar { grid-auto-rows:auto; } #bar button { height:42px; }
+  .cor { width:44px; height:44px; border-radius:50%; padding:0; border:3px solid transparent; cursor:pointer; }
+  .cor.on { border-color:#fff; box-shadow:0 0 0 2px #ffd84d; }
+  #stage { background:#fbf9f4; position:fixed; top:0; left:100px; right:0; bottom:0; touch-action:none; }
+  canvas, svg { position:absolute; inset:0; width:100%; height:100%; }
+  svg { pointer-events:none; }
+  svg .hit { pointer-events:all; cursor:grab; }
+  #info { position:fixed; right:10px; bottom:10px; background:#ffffffdd; border-radius:8px; padding:6px 10px; font-size:16px; color:#333; z-index:4; pointer-events:none; }
+  .escondido { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none; left:-10px; top:-10px; }
+  #menuInstr button { height:44px; border:0; border-radius:8px; background:#efeaf4; font-size:16px; text-align:left; padding:0 14px; min-width:120px; }
+  #menuInstr button.on { background:var(--on); }
+  #menuInstr .tit { color:#fff; font-size:13px; opacity:.8; margin:2px 4px 0; }
+  #menuFormas { gap:10px; } #menuFormas .col { display:flex; flex-direction:column; gap:4px; min-width:200px; }
+  #menuFormas .tit { color:#fff; font-size:13px; opacity:.8; margin:4px 4px 0; }
+  #menuFormas button { height:38px; border:0; border-radius:8px; background:#efeaf4; font-size:15px; text-align:left; padding:0 12px; }
+  #menuFormas button.on { background:var(--on); }
+  #selBar button { height:40px; min-width:44px; border:0; border-radius:8px; background:#efeaf4; font-size:18px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="btnImagem" title="Carregar imagem do exercício">🖼️</button>
+  <input type="file" id="ficheiro" accept="image/*" class="escondido">
+  <label class="btn" title="Cor do fundo">🎨<input type="color" id="corFundo" value="#fbf9f4" style="width:0;height:0;opacity:0;position:absolute"></label>
+  <button id="semFundo" title="Tirar a imagem de fundo">⬜</button>
+  <span class="sep"></span>
+  <button id="btnCor" title="Cor da caneta"><span id="amostraCor" style="display:block;width:22px;height:22px;border-radius:50%;background:#1d1d1f;border:2px solid #fff;box-shadow:0 0 0 1px #0003"></span></button>
+  <button id="borracha" title="Borracha: 1.º toque apaga traços inteiros, 2.º toque apaga só a parte onde passas, 3.º toque volta à caneta">🧽</button>
+  <button id="soCaneta" title="Só a caneta desenha (o dedo move a folha e os instrumentos)">✍️</button>
+  <button id="lapis" title="Mostrar um lápis a desenhar quando escreves com a caneta">✏️</button>
+  <button id="formas" title="Construções: ponto, reta, polígono, circunferência, bissetriz, pontos notáveis…" style="position:relative"><svg viewBox="0 0 24 24" width="24" height="24" style="display:block"><path d="M4 19 L12 4 L20 19 Z" fill="none" stroke="#2a2233" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="4.2" fill="none" stroke="#1f5fbf" stroke-width="1.4"/><circle cx="4" cy="19" r="1.9" fill="#d0312d"/><circle cx="12" cy="4" r="1.9" fill="#d0312d"/><circle cx="20" cy="19" r="1.9" fill="#d0312d"/></svg></button>
+  <button id="selecionar" title="Selecionar e mover: arrasta um ponto (tudo o que depende dele acompanha), desenha um laço à volta dos traços, ou toca num traço">⬚</button>
+  <button id="tracejado" title="Linha contínua ou a tracejado">━━</button>
+  <button id="espessura" title="Espessura do traço (fino, médio, grosso)"><span id="espLinha" style="display:block;width:20px;height:2px;background:#2a2233;border-radius:2px"></span></button>
+  <span class="sep"></span>
+  <button id="desfazer" title="Desfazer">↶</button>
+  <button id="refazer" title="Refazer">↷</button>
+  <button id="guardar" title="Guardar ou abrir uma construção">💾</button>
+  <input type="file" id="abrirFich" accept=".json,application/json" class="escondido">
+  <button id="exportar" title="Guardar o que está no ecrã (imagem, traços e instrumentos) em PNG com fundo transparente">📤</button>
+  <button id="apagar" title="Apagar todos os traços">🗑️</button>
+  <span class="sep"></span>
+  <button id="zoomAjustar" title="Voltar ao tamanho inicial">⤢</button>
+  <button id="btnInstr" title="Instrumentos de construção: aristo, régua, compasso e escala">🪛</button>
+</div>
+
+<div id="stage">
+  <canvas id="telaFundo"></canvas>
+  <canvas id="tela"></canvas>
+  <svg id="ferr" xmlns="http://www.w3.org/2000/svg">
+    <g id="vista">
+      <g id="regua"></g>
+      <g id="aristo"></g>
+      <g id="compasso"></g>
+      <circle id="cursorB" class="ui" r="12" fill="rgba(255,255,255,0.4)" stroke="#555" stroke-dasharray="3 3" style="display:none"></circle>
+    </g>
+  </svg>
+  <svg id="camadaLapis" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
+    <g id="lapisG" style="display:none">
+      <g transform="rotate(-58)">
+        <rect x="24" y="-8" width="86" height="16" rx="1.5" fill="#f2c230" stroke="#9a7410" stroke-width="1"/>
+        <rect x="24" y="-8" width="86" height="5.3" fill="#f7d45e"/>
+        <rect x="24" y="2.7" width="86" height="5.3" fill="#d9a91c"/>
+        <path d="M24,-8 L5,-2.2 L5,2.2 L24,8 Z" fill="#efc99a" stroke="#9a7410" stroke-width="1" stroke-linejoin="round"/>
+        <path id="lapisMina" d="M5,-2.2 L-1,0 L5,2.2 Z" fill="#1d1d1f"/>
+        <rect x="110" y="-8.4" width="12" height="16.8" fill="#b9bcc4" stroke="#777" stroke-width="1"/>
+        <line x1="114" y1="-8.4" x2="114" y2="8.4" stroke="#888"/><line x1="118" y1="-8.4" x2="118" y2="8.4" stroke="#888"/>
+        <rect x="122" y="-8" width="12" height="16" rx="3" fill="#e98a9a" stroke="#a5505e" stroke-width="1"/>
+      </g>
+    </g>
+  </svg>
+</div>
+<div id="info"></div>
+<div id="menuCores" style="display:none;position:fixed;z-index:7;background:#5d4f70;padding:8px;border-radius:10px;box-shadow:0 4px 14px #0004;grid-template-columns:repeat(5,44px);gap:8px">
+  <button class="cor on" data-cor="#1d1d1f" style="background:#1d1d1f" title="Preto"></button>
+  <button class="cor" data-cor="#1f5fbf" style="background:#1f5fbf" title="Azul"></button>
+  <button class="cor" data-cor="#d0312d" style="background:#d0312d" title="Vermelho"></button>
+  <button class="cor" data-cor="#1d8a4a" style="background:#1d8a4a" title="Verde"></button>
+  <button class="cor" data-cor="#e07b00" style="background:#e07b00" title="Laranja"></button>
+  <button class="cor" data-cor="#7b3fb5" style="background:#7b3fb5" title="Roxo"></button>
+  <button class="cor" data-cor="#d63fa0" style="background:#d63fa0" title="Rosa"></button>
+  <button class="cor" data-cor="#8a8f98" style="background:#8a8f98" title="Cinzento"></button>
+  <button class="cor" data-cor="#ffffff" style="background:#ffffff;box-shadow:inset 0 0 0 1px #0003" title="Branco"></button>
+  <button class="cor" data-cor="#5a3a1e" style="background:#5a3a1e" title="Castanho"></button>
+  <button class="cor" data-cor="#f2c230" style="background:#f2c230" title="Amarelo"></button>
+  <button class="cor" data-cor="#8bc34a" style="background:#8bc34a" title="Verde-claro"></button>
+  <button class="cor" data-cor="#00a7b5" style="background:#00a7b5" title="Turquesa"></button>
+  <button class="cor" data-cor="#64b5f6" style="background:#64b5f6" title="Azul-claro"></button>
+  <button class="cor" data-cor="#0d2f6e" style="background:#0d2f6e" title="Azul-escuro"></button>
+  <button class="cor" data-cor="#8b1a1a" style="background:#8b1a1a" title="Bordô"></button>
+  <button class="cor" data-cor="#ff8a80" style="background:#ff8a80" title="Salmão"></button>
+  <button class="cor" data-cor="#b39ddb" style="background:#b39ddb" title="Lilás"></button>
+  <button class="cor" data-cor="#c0c4cc" style="background:#c0c4cc" title="Cinzento-claro"></button>
+  <button class="cor" data-cor="#ff5722" style="background:#ff5722" title="Laranja-vivo"></button>
+  <label id="corOutra" title="Escolher outra cor" style="grid-column:1 / -1;height:40px;border-radius:8px;background:#efeaf4;display:flex;align-items:center;justify-content:center;font:15px system-ui,sans-serif;cursor:pointer">🎨 Outra cor…<input type="color" id="inputCor" class="escondido"></label>
+</div>
+<div id="menuInstr" style="display:none;position:fixed;z-index:7;background:#5d4f70;padding:8px;border-radius:10px;box-shadow:0 4px 14px #0004;flex-direction:column;gap:6px;font-family:system-ui,sans-serif">
+  <button id="esconderInstr" style="background:#ffd1cc">🚫  Esconder todos os instrumentos</button>
+  <div class="tit">Instrumentos</div>
+  <button id="btnAristo" class="on">📐  Aristo</button>
+  <button id="btnRegua">📏  Régua</button>
+  <button id="btnCompasso" class="on">🧭  Compasso</button>
+  <button id="modo" title="Abrir: muda o raio. Traçar: desenha o arco.">↔️  Compasso: abrir</button>
+  <div class="tit">Escala</div>
+  <button id="escala" title="Toca nos dois extremos de um segmento com medida conhecida">⚖️  Acertar a escala</button>
+  <div style="display:flex;gap:6px"><button id="menor" style="flex:1">−  Diminuir</button><button id="maior" style="flex:1">+  Aumentar</button></div>
+</div>
+<div id="menuFormas" style="display:none;position:fixed;z-index:7;background:#5d4f70;padding:8px;border-radius:10px;box-shadow:0 4px 14px #0004;max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;font-family:system-ui,sans-serif">
+  <div class="col">
+    <div class="tit">Objetos</div>
+    <button data-f="">✎  Mão livre</button>
+    <button data-f="ponto">•  Ponto</button>
+    <button data-f="segmento">╱  Segmento</button>
+    <button data-f="reta">⟷  Reta</button>
+    <button data-f="semirreta">↗  Semirreta</button>
+    <button data-f="circ">○  Circunferência</button>
+    <button data-f="poligono">⬠  Polígono</button>
+    <button data-f="regular">⬡  Polígono regular</button>
+    <div class="tit">Outros</div>
+    <button data-f="intersecao">✕  Interseção</button>
+    <button data-f="medio">⊹  Ponto médio</button>
+    <button data-f="pintar">🪣  Pintar área</button>
+  </div>
+  <div class="col">
+    <div class="tit">Construções</div>
+    <button data-f="bissetriz">∠  Bissetriz</button>
+    <button data-f="mediatriz">⊥  Mediatriz</button>
+    <button data-f="altura">⊾  Altura</button>
+    <button data-f="perpendicular">⟂  Perpendicular</button>
+    <button data-f="paralela">∥  Paralela</button>
+    <div class="tit">Pontos notáveis</div>
+    <button data-f="incentro">Ⓘ  Incentro</button>
+    <button data-f="inscrita">◎  Circ. inscrita</button>
+    <button data-f="circuncentro">Ⓞ  Circuncentro</button>
+    <button data-f="circunscrita">◯  Circ. circunscrita</button>
+    <button data-f="baricentro">Ⓖ  Baricentro</button>
+    <button data-f="ortocentro">Ⓗ  Ortocentro</button>
+  </div>
+</div>
+<div id="selBar" style="display:none;position:fixed;z-index:6;gap:6px;background:#5d4f70;padding:5px;border-radius:10px;box-shadow:0 4px 14px #0004">
+  <button data-a="apagar" title="Apagar a seleção">🗑️</button>
+  <button data-a="duplicar" title="Duplicar">⧉</button>
+  <button data-a="letra" title="Letra do ponto">Aa</button>
+  <button data-a="largar" title="Largar a seleção">✕</button>
+</div>
+
+<script>
+// ---------- estado ----------
+const stage = document.getElementById('stage');
+const tela = document.getElementById('tela');
+const telaF = document.getElementById('telaFundo'), ctxF = telaF.getContext('2d');
+let ctx = tela.getContext('2d');   // (o modo «desynchronized» deixava o fundo preto em alguns Android)
+let cacheTr = null;
+let semTraco = false;      // ao calcular áreas: linhas contínuas, sem preenchimentos        // imagem dos traços já feitos, enquanto se escreve (mais rápido)
+const svg = document.getElementById('ferr');
+const gA = document.getElementById('aristo');
+const gC = document.getElementById('compasso');
+const info = document.getElementById('info');
+const NS = 'http://www.w3.org/2000/svg';
+
+let fundo = null;            // imagem de fundo
+let tracos = [], refazer = [];
+let cor = '#1d1d1f', largura = 2.5, tracejado = false;
+let borracha = null;
+let forma = '';              // '', ponto, segmento, reta, semirreta, circ
+let modoSel = false, sel = [], selD = [0, 0];   // seleção e deslocamento em curso        // null | 'traco' | 'parte'
+let atual = null;            // traço em curso
+const V = { z: 1, ox: 0, oy: 0 };   // ecrã = mundo*z + o
+let fundoR = null;
+let corChave = null;
+let fundoSrc = null;         // imagem em dataURL (para guardar)         // cor de fundo da imagem (fica transparente ao exportar)
+let calib = null;            // pontos tocados para acertar a escala          // posição da imagem no "mundo"
+const gV = document.getElementById('vista');
+
+const A = { x: 0, y: 0, ang: 0, s: 4, vis: true };   // s = px por mm (partilhado pela régua)
+const R = { x: 0, y: 0, ang: 0, vis: false };
+const gR = document.getElementById('regua');
+const C = { nx: 0, ny: 0, px: 0, py: 0, vis: true, tracar: false, lado: 1, fixo: false };
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// ---------- tela ----------
+function dimensionar() {
+  const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  tela.width = telaF.width = r.width * d; tela.height = telaF.height = r.height * d;
+  desenhar();
+}
+function mudarFundo(c) { stage.style.background = c; document.getElementById('corFundo').value = c; }
+function corDasMargens(img) {   // cor mais frequente na margem da imagem
+  const c = document.createElement('canvas'), n = 100;
+  c.width = n; c.height = n;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, n, n);
+  const px = g.getImageData(0, 0, n, n).data, conta = new Map();
+  for (let i = 0; i < n; i++) for (const [x, y] of [[i, 0], [i, n - 1], [0, i], [n - 1, i]]) {
+    const k = (y * n + x) * 4; if (px[k + 3] < 128) continue;
+    const q = [px[k], px[k + 1], px[k + 2]].map(v => Math.round(v / 8) * 8).map(v => Math.min(255, v));
+    const chave = q.join(','); conta.set(chave, (conta.get(chave) || 0) + 1);
+  }
+  let melhor = null, m = 0;
+  for (const [k, v] of conta) if (v > m) { m = v; melhor = k; }
+  if (!melhor) return;
+  // usar a média exata dos pixels dessa classe
+  let sr = 0, sg = 0, sb = 0, t = 0;
+  const [mr, mg, mb] = melhor.split(',').map(Number);
+  for (let i = 0; i < n; i++) for (const [x, y] of [[i, 0], [i, n - 1], [0, i], [n - 1, i]]) {
+    const k = (y * n + x) * 4;
+    if (Math.abs(px[k] - mr) <= 4 && Math.abs(px[k + 1] - mg) <= 4 && Math.abs(px[k + 2] - mb) <= 4) { sr += px[k]; sg += px[k + 1]; sb += px[k + 2]; t++; }
+  }
+  const hex = v => Math.round(v).toString(16).padStart(2, '0');
+  corChave = t ? [sr / t, sg / t, sb / t] : [mr, mg, mb];
+  mudarFundo(t ? '#' + hex(sr / t) + hex(sg / t) + hex(sb / t) : 'rgb(' + melhor + ')');
+}
+function lista() {
+  // percorre o histórico, recalcula a geometria dinâmica e devolve os traços visíveis, pela ordem em que se desenham
+  const esc = new Set(), desl = new Map(), cores = new Map(), arr = new Map();
+  for (const t of tracos) {
+    if (t.remove) t.remove.forEach(x => esc.add(x));
+    if (t.move) t.move.forEach(x => { const d = desl.get(x) || [0, 0]; desl.set(x, [d[0] + t.dx, d[1] + t.dy]); });
+    if (t.recolor) t.recolor.forEach(x => cores.set(x, t.cor));
+    if (t.arrasto) { const k = t.arrasto.id + '|' + t.arrasto.i, v = arr.get(k) || [0, 0]; arr.set(k, [v[0] + t.d[0], v[1] + t.d[1]]); }
+  }
+  if (atual && atual.remove) atual.remove.forEach(x => esc.add(x));
+  const mapa = new Map(), out = [];
+  const offs = t => { let [dx, dy] = desl.get(t) || [0, 0]; if (sel.includes(t)) { dx += selD[0]; dy += selD[1]; } return [dx, dy]; };
+  const pos = r => { if (r.p) return r.p; const o = mapa.get(r.id); return o && o._anc ? o._anc[r.i] || null : null; };
+  const resolve = t => {
+    if (t.id) mapa.set(t.id, t);
+    if (t.dep) { calcDep(t, pos, mapa); t._dx = t._dy = 0; t._anc = t.ancoras || []; return; }
+    if (t.anc0) {
+      const [dx, dy] = offs(t);
+      const b = t.anc0.map((p, i) => {
+        if (t.liga && t.liga[i]) { const q = pos(t.liga[i]); if (q) return [q[0], q[1]]; }
+        const a = arr.get(t.id + '|' + i) || [0, 0];
+        return [p[0] + a[0] + dx, p[1] + a[1] + dy];
+      });
+      geometriaLivre(t, b); t._dx = t._dy = 0; t._anc = t.ancoras; return;
+    }
+    const [dx, dy] = offs(t); t._dx = dx; t._dy = dy;
+    const anc = t.ancoras || (t.pts && t.pts.length ? [t.pts[0], t.pts[t.pts.length - 1]] : []);
+    t._anc = anc.map(p => [p[0] + dx, p[1] + dy]);
+  };
+  const pega = t => { resolve(t); if (esc.has(t) || t.oculto) return; out.push({ t, dx: t._dx, dy: t._dy, cor: cores.get(t) || t.cor }); };
+  for (const t of tracos) {
+    if (t.pts) pega(t);
+    else if (t.add) t.add.forEach(pega);
+  }
+  ultimoMapa = mapa;
+  return out.filter(o => o.t.fill).concat(out.filter(o => !o.t.fill));
+}
+function desenhar() {
+  const d = window.devicePixelRatio || 1;
+  if (cacheTr && atual && atual.pts && !atual.forma && !atual.arco) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, tela.width, tela.height); ctx.drawImage(cacheTr, 0, 0);
+    ctx.setTransform(d * V.z, 0, 0, d * V.z, d * V.ox, d * V.oy);
+    tracar(atual); return;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, tela.width, tela.height);
+  ctx.setTransform(d * V.z, 0, 0, d * V.z, d * V.ox, d * V.oy);
+  ctxF.setTransform(1, 0, 0, 1, 0, 0);
+  ctxF.clearRect(0, 0, telaF.width, telaF.height);
+  ctxF.setTransform(d * V.z, 0, 0, d * V.z, d * V.ox, d * V.oy);
+  if (fundo && fundoR) ctxF.drawImage(fundo, fundoR.x, fundoR.y, fundoR.w, fundoR.h);
+  const L = lista();
+  for (const o of L) {
+    if (sel.includes(o.t)) tracar(o.t, o.dx, o.dy, 'rgba(70,140,255,0.35)', o.t.w + 8 / V.z);   // realce
+    tracar(o.t, o.dx, o.dy, o.cor);
+  }
+  if (atual && atual.pts) tracar(atual);
+  if (atual && atual.forma === 'medio') {
+    const { a, b } = atual; ctx.globalCompositeOperation = 'source-over';
+    ctx.setLineDash([5 / V.z, 4 / V.z]); ctx.strokeStyle = '#3b6fc4'; ctx.lineWidth = 1.2 / V.z;
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#3b6fc4'; [a, b].forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 3 / V.z, 0, 7); ctx.fill(); });
+    ctx.fillStyle = cor; ctx.beginPath(); ctx.arc((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, largura * 1.3 + 1 / V.z, 0, 7); ctx.fill();
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (atual.tipo === 'mediatriz' && L > 4 / V.z) {
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], K = 3000 / V.z;
+      ctx.strokeStyle = cor; ctx.lineWidth = largura; ctx.beginPath(); ctx.moveTo(m[0] - n[0] * K, m[1] - n[1] * K); ctx.lineTo(m[0] + n[0] * K, m[1] + n[1] * K); ctx.stroke();
+    }
+  }
+  if (pontoAlt) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#3b6fc4'; ctx.beginPath(); ctx.arc(pontoAlt[0], pontoAlt[1], 5 / V.z, 0, 7); ctx.fill(); }
+  if (bis && bis.length) {
+    ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
+    ctx.strokeStyle = '#3b6fc4'; ctx.lineWidth = 1.2 / V.z; ctx.fillStyle = '#3b6fc4';
+    if (bis.length === 2) { ctx.beginPath(); ctx.moveTo(...bis[0]); ctx.lineTo(...bis[1]); ctx.stroke(); }
+    bis.forEach((p, i) => { ctx.beginPath(); ctx.arc(p[0], p[1], (i === 1 ? 5 : 3.5) / V.z, 0, 7); ctx.fill(); });
+  }
+  if (poli && poli.ancoras.length) {
+    const v = poli.ancoras.concat(poli.cursor && !poli.arrastar ? [poli.cursor] : []);
+    tracar({ cor: poli.cor, w: poli.w, tr: poli.tr, pts: v });
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#3b6fc4'; ctx.strokeStyle = '#3b6fc4'; ctx.lineWidth = 2 / V.z; ctx.setLineDash([]);
+    poli.ancoras.forEach((p, i) => { ctx.beginPath(); ctx.arc(p[0], p[1], (i ? 3.5 : 6) / V.z, 0, 7); i ? ctx.fill() : ctx.stroke(); });
+  }
+  if (atual && atual.forma && atual.forma !== 'ponto' && atual.forma !== 'medio') {
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#3b6fc4';
+    for (const p of atual.ancoras) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.5 / V.z, 0, 7); ctx.fill(); }
+  }
+  if (atual && atual.laco && atual.laco.length > 1) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setLineDash([6 / V.z, 5 / V.z]); ctx.strokeStyle = '#3b6fc4'; ctx.lineWidth = 1.5 / V.z;
+    ctx.beginPath(); ctx.moveTo(...atual.laco[0]); atual.laco.forEach(p => ctx.lineTo(...p)); ctx.closePath(); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (modoSel && !(atual && atual.laco)) {
+    ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
+    for (const c of pontosArrastaveis()) {
+      ctx.beginPath(); ctx.arc(c.p[0], c.p[1], 7 / V.z, 0, 7);
+      ctx.fillStyle = 'rgba(255,216,77,0.45)'; ctx.fill(); ctx.strokeStyle = '#c9a300'; ctx.lineWidth = 1.5 / V.z; ctx.stroke();
+    }
+  }
+  const cx = caixaSel();
+  if (cx) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setLineDash([6 / V.z, 5 / V.z]); ctx.strokeStyle = '#3b6fc4'; ctx.lineWidth = 1.5 / V.z;
+    ctx.strokeRect(cx[0], cx[1], cx[2] - cx[0], cx[3] - cx[1]); ctx.setLineDash([]);
+  }
+  posicionarSelBar();
+}
+function tracar(t, dx = 0, dy = 0, corX = null, wX = null) {
+  if (dx || dy) { ctx.save(); ctx.translate(dx, dy); }
+  tracar0(t, corX || t.cor, wX || t.w);
+  if (dx || dy) ctx.restore();
+}
+function tracar0(t, cor, w) {
+  if (t.fill) {
+    if (!t._img) { t._img = new Image(); t._img.onload = () => { cacheTr = null; desenhar(); }; t._img.src = t.fill.src; }
+    if (t._img.complete && t._img.naturalWidth && !semTraco) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(t._img, t.fill.x, t.fill.y, t.fill.w, t.fill.h);
+    }
+    return;
+  }
+  if (t.pts.length < 2) {
+    ctx.globalCompositeOperation = t.borracha ? 'destination-out' : 'source-over';
+    if (t.pts.length === 1 && t.estilo === 'cruz' && !t.borracha) {           // ponto marcado com uma cruz
+      const [px, py] = t.pts[0], k = w * 1.1;
+      ctx.strokeStyle = cor; ctx.lineWidth = Math.max(1.2 / V.z, w * 0.26); ctx.lineCap = 'round'; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(px - k, py - k); ctx.lineTo(px + k, py + k); ctx.moveTo(px - k, py + k); ctx.lineTo(px + k, py - k); ctx.stroke();
+    } else if (t.pts.length === 1) { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(t.pts[0][0], t.pts[0][1], w / 2, 0, 7); ctx.fill(); }
+    if (t.rotulo && !t.borracha) {
+      const fs = t.fs || 20, p = t.pts[0], off = t.rotOff || (t.estilo === 'cruz' ? [0.62 * fs, -0.62 * fs] : [0.45 * fs, -0.45 * fs]);
+      ctx.font = `italic ${fs}px "Times New Roman", "Liberation Serif", serif`;
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillStyle = cor;
+      ctx.fillText(t.rotulo, p[0] + off[0], p[1] + off[1]);
+    }
+    return;
+  }
+  ctx.globalCompositeOperation = t.borracha ? 'destination-out' : 'source-over';
+  ctx.setLineDash(t.tr && !semTraco ? [t.w * 3.5, t.w * 3.5] : []);
+  ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (t.forma === 'circ' && t.ancoras && t.ancoras.length > 1) {          // circunferência perfeita
+    const [c, p] = t.ancoras; ctx.arc(c[0], c[1], Math.hypot(p[0] - c[0], p[1] - c[1]), 0, 2 * Math.PI);
+  } else if (t.arco) {                                                      // arco do compasso perfeito
+    const a = t.arco; ctx.arc(a.c[0], a.c[1], a.r, a.min, Math.min(a.max, a.min + 2 * Math.PI));
+  } else if (!t.forma && t.pts.length > 2) {                              // escrita à mão: curva suave
+    const P = t.pts, n = P.length;
+    const comPressao = !t.tr && !t.borracha && P.some(p => p[2] !== undefined && Math.abs(p[2] - 0.5) > 0.02);
+    if (comPressao) {                         // largura a acompanhar a pressão da caneta
+      const L = p => w * Math.max(0.35, Math.min(1.8, 0.3 + 1.4 * (p[2] ?? 0.5)));
+      let m0 = P[0];
+      for (let i = 1; i < n - 1; i++) {
+        const m1 = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2];
+        ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.quadraticCurveTo(P[i][0], P[i][1], m1[0], m1[1]);
+        ctx.lineWidth = L(P[i]); ctx.stroke(); m0 = m1;
+      }
+      ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(P[n - 1][0], P[n - 1][1]); ctx.lineWidth = L(P[n - 1]); ctx.stroke();
+      return;
+    }
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  } else {
+    ctx.moveTo(t.pts[0][0], t.pts[0][1]);
+    for (let i = 1; i < t.pts.length - (t.fechado ? 1 : 0); i++) ctx.lineTo(t.pts[i][0], t.pts[i][1]);
+    if (t.fechado) ctx.closePath();
+  }
+  ctx.stroke();
+}
+function pressao(e) { return e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5; }
+function amostras(e) {          // todos os pontos que a caneta registou desde o último evento
+  const c = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+  return c && c.length ? c : [e];
+}
+function criarCache() {
+  const c = document.createElement('canvas'); c.width = tela.width; c.height = tela.height;
+  const g = c.getContext('2d'), d = window.devicePixelRatio || 1, antigo = ctx;
+  ctx = g; g.setTransform(d * V.z, 0, 0, d * V.z, d * V.ox, d * V.oy);
+  for (const o of lista()) tracar(o.t, o.dx, o.dy, o.cor);
+  ctx = antigo; cacheTr = c;
+}
+function posEcra(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function pos(e) { const [x, y] = posEcra(e); return [(x - V.ox) / V.z, (y - V.oy) / V.z]; }
+function aplicarVista() { gV.setAttribute('transform', `translate(${V.ox},${V.oy}) scale(${V.z})`); atualizarCompasso(); desenhar(); }
+function zoomEm(fator, cx, cy) {
+  const z = Math.min(6, Math.max(0.2, V.z * fator)); fator = z / V.z;
+  V.ox = cx - (cx - V.ox) * fator; V.oy = cy - (cy - V.oy) * fator; V.z = z; aplicarVista();
+}
+
+// ---------- aristo (desenhado em mm; y para cima = negativo) ----------
+function construirAristo() {
+  gA.innerHTML = '';
+  const ink = '#193773';
+  el('polygon', { points: '-80,0 80,0 0,-80', fill: 'rgba(175,215,245,0.35)', stroke: ink, 'stroke-width': 0.5, 'stroke-linejoin': 'round', class: 'hit', id: 'corpoA' }, gA);
+  let d = '';
+  for (let k = -70; k <= 70; k++) { const L = k % 10 === 0 ? 5 : k % 5 === 0 ? 3.5 : 2; d += `M${k},0V${-L}`; }
+  for (let a = 8; a <= 172; a++) {
+    const t = a * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+    const r = (a <= 90 ? 80 / (c + s) : 80 / (s - c)) - 0.9;
+    const L = a % 10 === 0 ? 5 : a % 5 === 0 ? 3.5 : 2;
+    d += `M${c * (r - L)},${-s * (r - L)}L${c * r},${-s * r}`;
+  }
+  el('path', { d, stroke: ink, 'stroke-width': 0.3, fill: 'none' }, gA);
+  el('path', { d: 'M0,-3V-62', stroke: ink, 'stroke-opacity': 0.45, 'stroke-width': 0.25 }, gA);
+  el('path', { d: 'M-3,0A3,3 0 0 1 3,0', stroke: ink, 'stroke-width': 0.3, fill: 'none' }, gA);
+  const txt = (x, y, t, sz, fill) => { const e = el('text', { x, y, 'font-size': sz, fill, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'system-ui,sans-serif' }, gA); e.textContent = t; };
+  for (let k = -60; k <= 60; k += 10) txt(k, -7.5, String(Math.abs(k) / 10), 2.6, ink);
+  txt(5, -11.5, 'cm', 2, ink);
+  for (let a = 10; a <= 170; a += 10) {
+    const t = a * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+    const r = (a <= 90 ? 80 / (c + s) : 80 / (s - c)) - 0.9;
+    txt(c * (r - 8), -s * (r - 8), String(a), 2.6, ink);
+    txt(c * (r - 13), -s * (r - 13), String(180 - a), 2, '#aa2828');
+  }
+  // pega de rodar
+  el('line', { x1: 0, y1: -80, x2: 0, y2: -90, stroke: ink, 'stroke-width': 0.4, class: 'ui' }, gA);
+  el('circle', { cx: 0, cy: -93, r: 3.2, fill: '#ffd84d', stroke: ink, 'stroke-width': 0.5, class: 'hit ui', id: 'rodaA' }, gA);
+  el('text', { x: 0, y: -93, 'font-size': 3.6, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'pointer-events': 'none', class: 'ui' }, gA).textContent = '⟳';
+}
+function atualizarAristo() {
+  gA.style.display = A.vis ? '' : 'none';
+  gA.setAttribute('transform', `translate(${A.x},${A.y}) rotate(${A.ang}) scale(${A.s})`);
+}
+function bordaAristo() {   // lado comprido em coordenadas do ecrã
+  const r = A.ang * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), L = 80 * A.s;
+  return [[A.x - c * L, A.y - s * L], [A.x + c * L, A.y + s * L]];
+}
+
+// ---------- régua (mm; lado de desenhar em y=0, corpo para baixo) ----------
+function construirRegua() {
+  gR.innerHTML = '';
+  const ink = '#193773';
+  el('rect', { x: -6, y: 0, width: 212, height: 30, rx: 1.5, fill: 'rgba(175,215,245,0.35)', stroke: ink, 'stroke-width': 0.5, class: 'hit', id: 'corpoR' }, gR);
+  let d = '';
+  for (let k = 0; k <= 200; k++) { const L = k % 10 === 0 ? 6 : k % 5 === 0 ? 4 : 2.2; d += `M${k},0V${L}`; }
+  el('path', { d, stroke: ink, 'stroke-width': 0.3, fill: 'none' }, gR);
+  for (let k = 0; k <= 20; k++) {
+    const t = el('text', { x: k * 10, y: 9.5, 'font-size': 3, fill: ink, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'system-ui,sans-serif', 'pointer-events': 'none' }, gR);
+    t.textContent = k;
+  }
+  el('text', { x: 100, y: 21, 'font-size': 2.4, fill: ink, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'pointer-events': 'none' }, gR).textContent = 'cm';
+  el('circle', { cx: 214, cy: 15, r: 3.6, fill: '#ffd84d', stroke: ink, 'stroke-width': 0.5, class: 'hit ui', id: 'rodaR' }, gR);
+  el('text', { x: 214, y: 15, 'font-size': 4, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'pointer-events': 'none', class: 'ui' }, gR).textContent = '⟳';
+}
+function atualizarRegua() {
+  gR.style.display = R.vis ? '' : 'none';
+  gR.setAttribute('transform', `translate(${R.x},${R.y}) rotate(${R.ang}) scale(${A.s})`);
+}
+function bordaRegua() {
+  const r = R.ang * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), k = A.s;
+  return [[R.x - c * 6 * k, R.y - s * 6 * k], [R.x + c * 206 * k, R.y + s * 206 * k]];
+}
+gR.addEventListener('pointerdown', e => {
+  if (!e.target.classList.contains('hit')) return;
+  if (soCaneta && e.pointerType === 'pen') return;   // a caneta desenha por cima; só o dedo pega no instrumento
+  e.stopPropagation(); e.preventDefault();
+  if (iniciarRot2(e)) return;
+  const [x, y] = pos(e);
+  arrasto = e.target.id === 'rodaR' ? { tipo: 'rodaR' } : { tipo: 'moveR', ox: x - R.x, oy: y - R.y }; dono = e.pointerId;
+  if (e.pointerType === 'touch') { arrasto.toque = e.pointerId; arrasto.p0 = posEcra(e); arrasto.alvo = 'R'; }
+});
+
+// ---------- compasso ----------
+function construirCompasso() {
+  gC.innerHTML = '';
+  el('line', { id: 'pernaN', stroke: 'rgba(110,120,140,0.75)', 'stroke-width': 9, 'stroke-linecap': 'round', class: 'hit' }, gC);
+  el('line', { id: 'pernaP', stroke: 'rgba(110,120,140,0.75)', 'stroke-width': 9, 'stroke-linecap': 'round', class: 'hit' }, gC);
+  el('line', { id: 'pegaPernaN', stroke: 'rgba(0,0,0,0)', 'stroke-linecap': 'round', class: 'hit' }, gC);
+  el('line', { id: 'pegaPernaP', stroke: 'rgba(0,0,0,0)', 'stroke-linecap': 'round', class: 'hit' }, gC);
+  el('line', { id: 'pega', stroke: 'rgba(80,90,115,0.9)', 'stroke-width': 10, 'stroke-linecap': 'round' }, gC);
+  el('circle', { id: 'charn', r: 13, fill: 'rgba(140,150,170,0.95)', stroke: '#283246', 'stroke-width': 2, class: 'hit' }, gC);
+  el('polygon', { id: 'agulha', fill: '#4a4f5a' }, gC);
+  el('polygon', { id: 'mina', fill: '#e6be82', stroke: '#283246', 'stroke-width': 1 }, gC);
+  el('circle', { id: 'marcaN', fill: 'rgba(80,140,230,0.22)', stroke: '#3b6fc4', 'pointer-events': 'none', class: 'ui' }, gC);
+  el('circle', { id: 'marcaP', fill: 'rgba(255,216,77,0.35)', stroke: '#c9a300', 'pointer-events': 'none', class: 'ui' }, gC);
+  el('circle', { id: 'hitN', r: 22, fill: 'rgba(0,0,0,0)', class: 'hit' }, gC);   // zonas de toque invisíveis
+  el('circle', { id: 'hitP', r: 22, fill: 'rgba(0,0,0,0)', class: 'hit' }, gC);
+}
+function geomCompasso() {
+  const dx = C.px - C.nx, dy = C.py - C.ny, r = Math.hypot(dx, dy) || 1;
+  const f = A.s / 4;
+  const L = Math.max(170 * f, r / 2 + 30 * f);
+  const h = Math.sqrt(L * L - (r / 2) ** 2);
+  const ux = dx / r, uy = dy / r;
+  let vx = uy * C.lado, vy = -ux * C.lado;   // perpendicular (lado fixo enquanto se traça)
+  if (!C.fixo && vy > 0) { C.lado = -C.lado; vx = -vx; vy = -vy; }
+  const hx = (C.nx + C.px) / 2 + vx * h, hy = (C.ny + C.py) / 2 + vy * h;
+  return { r, hx, hy, vx, vy };
+}
+function atualizarCompasso() {
+  gC.style.display = C.vis ? '' : 'none';
+  const g = geomCompasso(), f = A.s / 4;
+  const ponto = (ax, ay, bx, by, t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
+  const [nx2, ny2] = ponto(g.hx, g.hy, C.nx, C.ny, 0.88);
+  const [px2, py2] = ponto(g.hx, g.hy, C.px, C.py, 0.86);
+  const set = (id, a) => { const e = document.getElementById(id); for (const k in a) e.setAttribute(k, a[k]); };
+  set('pernaN', { x1: g.hx, y1: g.hy, x2: nx2, y2: ny2, 'stroke-width': 9 * f });
+  set('pernaP', { x1: g.hx, y1: g.hy, x2: px2, y2: py2, 'stroke-width': 9 * f });
+  const grosso = Math.max(9 * f, 40 / V.z);      // zona larga e invisível para pegar nas pernas
+  set('pegaPernaN', { x1: g.hx, y1: g.hy, x2: nx2, y2: ny2, 'stroke-width': grosso });
+  set('pegaPernaP', { x1: g.hx, y1: g.hy, x2: (g.hx + px2) / 2, y2: (g.hy + py2) / 2, 'stroke-width': grosso });
+  set('pega', { x1: g.hx, y1: g.hy, x2: g.hx + g.vx * 45 * f, y2: g.hy + g.vy * 45 * f, 'stroke-width': 10 * f });
+  set('charn', { cx: g.hx, cy: g.hy, r: 13 * f, 'stroke-width': 2 * f });
+  const tri = (bx, by, tx, ty, w) => {
+    const dx = tx - bx, dy = ty - by, n = Math.hypot(dx, dy) || 1, qx = -dy / n * w, qy = dx / n * w;
+    return `${bx + qx},${by + qy} ${bx - qx},${by - qy} ${tx},${ty}`;
+  };
+  set('agulha', { points: tri(nx2, ny2, C.nx, C.ny, 3 * f) });
+  set('mina', { points: tri(px2, py2, C.px, C.py, 5 * f) });
+  // círculos visíveis: acompanham o tamanho do compasso; zonas de toque: nunca menos de 26 px no ecrã
+  set('marcaN', { cx: C.nx, cy: C.ny, r: 12 * f, 'stroke-width': 1.2 * f });
+  set('marcaP', { cx: C.px, cy: C.py, r: 12 * f, 'stroke-width': 1.2 * f });
+  set('hitN', { cx: C.nx, cy: C.ny, r: Math.max(26 / V.z, 12 * f) });
+  set('hitP', { cx: C.px, cy: C.py, r: Math.max(26 / V.z, 12 * f) });
+  mostrarInfo();
+}
+function mostrarInfo() {
+  if (calib || avisoAtivo) return;
+  const partes = [];
+  if (C.vis) { const r = Math.hypot(C.px - C.nx, C.py - C.ny) / (A.s * 10); partes.push(`raio ≈ ${r.toFixed(1).replace('.', ',')} cm`); }
+  if (A.vis) { let a = ((A.ang % 360) + 360) % 360; partes.push(`aristo rodado ${Math.round(a)}°`); }
+  if (R.vis) { let a = ((R.ang % 360) + 360) % 360; partes.push(`régua rodada ${Math.round(a)}°`); }
+  info.textContent = partes.join('  ·  ');
+  info.style.display = partes.length ? '' : 'none';
+}
+
+// ---------- interação ----------
+let arrasto = null;   // {tipo, ...}
+let dono = null;      // o ponteiro (caneta/dedo) que está a fazer a ação atual
+let soCaneta = false, canetaVista = false, panDedo = null, verLapis = false;
+let toqueDedo = null;    // toque curto com o dedo (no modo «só caneta») para as ferramentas de toque
+gA.addEventListener('pointerdown', e => {
+  if (!e.target.classList.contains('hit')) return;
+  if (soCaneta && e.pointerType === 'pen') return;   // a caneta desenha por cima; só o dedo pega no instrumento
+  e.stopPropagation(); e.preventDefault();
+  if (iniciarRot2(e)) return;
+  const [x, y] = pos(e);
+  arrasto = e.target.id === 'rodaA' ? { tipo: 'rodaA' } : { tipo: 'moveA', ox: x - A.x, oy: y - A.y }; dono = e.pointerId;
+  if (e.pointerType === 'touch') { arrasto.toque = e.pointerId; arrasto.p0 = posEcra(e); arrasto.alvo = 'A'; }
+});
+// segundo dedo enquanto um dedo segura o aristo ou a régua: rodar (e mover) com os dois dedos
+function iniciarRot2(e) {
+  if (!(e.pointerType === 'touch' && arrasto && arrasto.toque !== undefined && arrasto.alvo && e.pointerId !== arrasto.toque)) return false;
+  e.stopPropagation(); e.preventDefault();
+  const p1 = arrasto.ultimo || arrasto.p0;
+  arrasto = { tipo: 'rot2', alvo: arrasto.alvo, a: arrasto.toque, b: e.pointerId, pa: p1, pb: posEcra(e) };
+  return true;
+}
+function moverRot2(e) {
+  const r = arrasto;
+  if (e.pointerId === r.a) r.na = posEcra(e); else if (e.pointerId === r.b) r.nb = posEcra(e); else return false;
+  const na = r.na || r.pa, nb = r.nb || r.pb;
+  const ang0 = Math.atan2(r.pb[1] - r.pa[1], r.pb[0] - r.pa[0]), ang1 = Math.atan2(nb[1] - na[1], nb[0] - na[0]);
+  const dA = ang1 - ang0;
+  const m0 = [((r.pa[0] + r.pb[0]) / 2 - V.ox) / V.z, ((r.pa[1] + r.pb[1]) / 2 - V.oy) / V.z];
+  const m1 = [((na[0] + nb[0]) / 2 - V.ox) / V.z, ((na[1] + nb[1]) / 2 - V.oy) / V.z];
+  const I = r.alvo === 'A' ? A : R;
+  const c = Math.cos(dA), s = Math.sin(dA), qx = I.x - m0[0], qy = I.y - m0[1];
+  I.x = m1[0] + c * qx - s * qy; I.y = m1[1] + s * qx + c * qy;
+  I.ang += dA * 180 / Math.PI;
+  r.pa = na; r.pb = nb; r.na = r.nb = null;
+  if (r.alvo === 'A') atualizarAristo(); else atualizarRegua();
+  mostrarInfo(); return true;
+}
+gC.addEventListener('pointerdown', e => {
+  if (!e.target.classList.contains('hit')) return;
+  e.stopPropagation(); e.preventDefault();
+  const [x, y] = pos(e);
+  const id = e.target.id;
+  if (id === 'hitN' || id.startsWith('perna') || id.startsWith('pegaPerna')) arrasto = { tipo: 'moveC', ox: x - C.nx, oy: y - C.ny, dx: C.px - C.nx, dy: C.py - C.ny };
+  else if (id === 'charn') { arrasto = { tipo: 'rodaC' }; C.fixo = true; }
+  else if (id === 'hitP') {
+    if (C.tracar) {
+      arrasto = { tipo: 'arco', ang: Math.atan2(C.py - C.ny, C.px - C.nx) }; C.fixo = true;
+      const a0 = arrasto.ang;
+      atual = { cor, w: largura, tr: tracejado, pts: [[C.px, C.py]], arco: { c: [C.nx, C.ny], r: Math.hypot(C.px - C.nx, C.py - C.ny), min: a0, max: a0 } };
+    } else arrasto = { tipo: 'abreC' };
+  }
+  if (arrasto) { dono = e.pointerId; panDedo = null; }
+});
+
+const toques = new Map(); let gesto = null;
+function infoGesto() {
+  const [a, b] = [...toques.values()];
+  return { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+}
+stage.addEventListener('pointerdown', e => {
+  if (iniciarRot2(e)) return;
+  if (e.pointerType === 'pen' && !canetaVista) {
+    canetaVista = true;
+    if (!soCaneta) { mudarSoCaneta(true); aviso('Caneta detetada: só a caneta desenha. O dedo move a folha e os instrumentos (✍️ para mudar).'); setTimeout(fimAviso, 5000); }
+  }
+  if (e.pointerType === 'touch') {
+    toques.set(e.pointerId, posEcra(e));
+    if (toques.size === 2 && (!soCaneta || !atual)) {   // dois dedos: zoom e deslocar
+      if (!soCaneta || (dono !== null && toques.has(dono))) { atual = null; arrasto = null; dono = null; }
+      panDedo = null; cacheTr = null; gesto = infoGesto(); desenhar(); return;
+    }
+    if (soCaneta) {                     // com a caneta ativa, o dedo não desenha: arrasta a folha
+      if (toques.size === 1 && dono === null) { panDedo = posEcra(e); toqueDedo = { p: posEcra(e), t: Date.now(), e }; }
+      return;
+    }
+  }
+  if (gesto || arrasto || dono !== null) return;
+  dono = e.pointerId; panDedo = null;
+  const [x, y] = pos(e);
+  if (calib) { pontoEscala(x, y); return; }
+  if (modoSel) {
+    const h = arrastavelEm(x, y);
+    if (h && (Math.hypot(h.p[0] - x, h.p[1] - y) < 12 / V.z || !rotuloEm(x, y))) {   // pegar num ponto livre: tudo o que depende dele acompanha
+      sel = [];
+      const item = { arrasto: h.r, d: [0, 0] }; tracos.push(item);
+      atual = { arrastaPonto: item, x0: x - (h.p[0] - x) * 0, y0: y, ini: [x, y] };
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+      desenhar(); return;
+    }
+    const r = rotuloEm(x, y);
+    if (r) {
+      atual = { moverRotulo: r.t, base: [r.t.pts[0][0] + r.dx, r.t.pts[0][1] + r.dy] };
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    const cx = caixaSel(), m = 14 / V.z;
+    if (cx && x > cx[0] - m && x < cx[2] + m && y > cx[1] - m && y < cx[3] + m) atual = { mover: [x, y] };
+    else { sel = []; atual = { laco: [[x, y]] }; }
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    desenhar(); return;
+  }
+  if (forma === 'poligono') {
+    const p = colar(x, y);
+    if (!poli) poli = { cor, w: largura, tr: tracejado, ancoras: [], refs: [] };
+    const v0 = poli.ancoras[0];
+    if (v0 && poli.ancoras.length >= 3 && Math.hypot(p[0] - v0[0], p[1] - v0[1]) < 16 / V.z) fecharPoli();
+    else { poli.ancoras.push(p); poli.refs.push(ultRef); poli.arrastar = true; }
+    desenhar(); return;
+  }
+  if (forma === 'pintar') { pintarEm(x, y); return; }
+  if (['incentro', 'inscrita', 'circuncentro', 'circunscrita', 'baricentro', 'ortocentro'].includes(forma)) { pontoNotavel(forma, x, y); return; }
+  if (forma === 'intersecao') {
+    criarIntersecao(x, y); desenhar(); return;
+  }
+  if (forma === 'altura' || forma === 'perpendicular' || forma === 'paralela') {
+    if (!pontoAlt) { pontoAlt = colar(x, y); pontoAltRef = ultRef || constante(pontoAlt); desenhar(); return; }
+    const seg = segmentoEm(x, y);
+    if (!seg) { aviso('Toca em cima da reta ou do lado.'); setTimeout(fimAviso, 3000); return; }
+    construirPerp(forma, pontoAlt, seg, [pontoAltRef].concat(seg.refs)); pontoAlt = null; desenhar(); return;
+  }
+  if (forma === 'bissetriz') {
+    if (!bis) {                                  // um só toque junto a um vértice (dentro do ângulo) chega
+      const v = verticeEm(x, y);
+      if (v) { criarBissetriz(v.refs); desenhar(); return; }
+      bisRefs = [];
+    }
+    const p = bis && bis.length === 1 ? colar(x, y) : colarLinha(x, y);   // 2.º toque = vértice; 1.º e 3.º colam-se aos lados
+    bis = bis || []; bis.push(p); bisRefs.push(ultRef || constante(p));
+    if (bis.length === 3) { bis = null; criarBissetriz(bisRefs); bisRefs = []; }
+    desenhar(); return;
+  }
+  if (forma === 'medio' || forma === 'mediatriz') {
+    const a = colar(x, y);
+    atual = { forma: 'medio', tipo: forma, a, b: a, ra: ultRef, rb: ultRef, pts: [] };
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    desenhar(); return;
+  }
+  if (forma) {
+    const a = colar(x, y);
+    atual = { cor, w: forma === 'ponto' ? Math.max(5, largura * 2.6) : largura, tr: forma === 'ponto' ? false : tracejado, forma, a, ra: ultRef, ancoras: [a], pts: [a] };
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    desenhar(); return;
+  }
+  if (borracha) {
+    atual = borracha === 'parte' ? { cor: '#000', w: 26 / V.z, borracha: true, pts: [[x, y]] } : { remove: [] };
+    if (atual.borracha) criarCache();
+    if (atual.remove) apagarTracosEm(x, y);
+    cursorBorracha(x, y);
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    desenhar(); return;
+  }
+  atual = { cor, w: largura, tr: tracejado, pts: [[x, y, pressao(e)]], regua: null };
+  criarCache();
+  const arestas = [];
+  if (A.vis) arestas.push(bordaAristo());
+  if (R.vis) arestas.push(bordaRegua());
+  let melhor = 22 / V.z;
+  for (const [p, q] of arestas) {
+    const vx = q[0] - p[0], vy = q[1] - p[1], L2 = vx * vx + vy * vy;
+    const t = ((x - p[0]) * vx + (y - p[1]) * vy) / L2;
+    const dist = Math.abs((x - p[0]) * vy - (y - p[1]) * vx) / Math.sqrt(L2);
+    if (t > -0.02 && t < 1.02 && dist < melhor) { melhor = dist; atual.candRegua = { p, vx, vy, L2, t0: t }; }
+  }
+  // só fica direito se o traço seguir a aresta; se não (letras, setas...), desenha-se à mão livre
+  lapisEm(e);
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  desenhar();
+});
+
+window.addEventListener('pointermove', e => {
+  if (arrasto && arrasto.tipo === 'rot2') { moverRot2(e); return; }
+  if (arrasto && arrasto.toque === e.pointerId) arrasto.ultimo = posEcra(e);
+  if (toques.has(e.pointerId)) toques.set(e.pointerId, posEcra(e));
+  if (panDedo && toques.has(e.pointerId) && !gesto && dono === null) {
+    const p = posEcra(e); V.ox += p[0] - panDedo[0]; V.oy += p[1] - panDedo[1]; panDedo = p; aplicarVista(); return;
+  }
+  if (gesto) {
+    if (toques.size < 2) return;
+    const g = infoGesto();
+    V.ox += g.cx - gesto.cx; V.oy += g.cy - gesto.cy;
+    zoomEm(g.d / gesto.d, g.cx, g.cy);
+    gesto = g; return;
+  }
+  if (dono !== null && e.pointerId !== dono) return;   // outro dedo ou a palma da mão
+  const [x, y] = pos(e);
+  if (arrasto) {
+    if (arrasto.tipo === 'moveA') { A.x = x - arrasto.ox; A.y = y - arrasto.oy; atualizarAristo(); }
+    else if (arrasto.tipo === 'rodaA') {
+      let a = Math.atan2(y - A.y, x - A.x) * 180 / Math.PI + 90;
+      for (const s of [0, 45, 90, 135, 180, -45, -90, -135, -180, 270, 225]) if (Math.abs(a - s) < 2) a = s;
+      A.ang = a; atualizarAristo(); mostrarInfo();
+    }
+    else if (arrasto.tipo === 'moveR') { R.x = x - arrasto.ox; R.y = y - arrasto.oy; atualizarRegua(); }
+    else if (arrasto.tipo === 'rodaR') {
+      const k = A.s, cx = R.x + Math.cos(R.ang * Math.PI / 180) * 100 * k, cy = R.y + Math.sin(R.ang * Math.PI / 180) * 100 * k;
+      let a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - Math.atan2(15, 114) * 180 / Math.PI;
+      for (const s of [0, 45, 90, 135, 180, -45, -90, -135, -180]) if (Math.abs(a - s) < 2) a = s;
+      // rodar à volta do centro da régua
+      const nr = a * Math.PI / 180;
+      R.x = cx - Math.cos(nr) * 100 * k; R.y = cy - Math.sin(nr) * 100 * k; R.ang = a;
+      atualizarRegua(); mostrarInfo();
+    }
+    else if (arrasto.tipo === 'moveC') { C.nx = x - arrasto.ox; C.ny = y - arrasto.oy; C.px = C.nx + arrasto.dx; C.py = C.ny + arrasto.dy; atualizarCompasso(); }
+    else if (arrasto.tipo === 'abreC') { C.px = x; C.py = y; atualizarCompasso(); }
+    else if (arrasto.tipo === 'rodaC' || arrasto.tipo === 'arco') {
+      const r = Math.hypot(C.px - C.nx, C.py - C.ny);
+      let alvo;
+      if (arrasto.tipo === 'rodaC') {               // rodar pela charneira: o compasso fica "pendurado"
+        const g = geomCompasso();
+        const a0 = Math.atan2(g.hy - C.ny, g.hx - C.nx), a1 = Math.atan2(y - C.ny, x - C.nx);
+        const cur = Math.atan2(C.py - C.ny, C.px - C.nx);
+        alvo = cur + (a1 - a0);
+        C.px = C.nx + r * Math.cos(alvo); C.py = C.ny + r * Math.sin(alvo);
+      } else {
+        alvo = Math.atan2(y - C.ny, x - C.nx);
+        let d = alvo - arrasto.ang;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        const passos = Math.max(1, Math.ceil(Math.abs(d) * r / 3));
+        for (let i = 1; i <= passos; i++) {
+          const a = arrasto.ang + d * i / passos;
+          atual.pts.push([C.nx + r * Math.cos(a), C.ny + r * Math.sin(a)]);
+        }
+        arrasto.ang += d;
+        if (atual.arco) { atual.arco.min = Math.min(atual.arco.min, arrasto.ang); atual.arco.max = Math.max(atual.arco.max, arrasto.ang); }
+        C.px = C.nx + r * Math.cos(arrasto.ang); C.py = C.ny + r * Math.sin(arrasto.ang);
+        desenhar();
+      }
+      atualizarCompasso();
+    }
+    return;
+  }
+  if (borracha) cursorBorracha(x, y);
+  if (poli) {
+    if (e.buttons && poli.arrastar && poli.ancoras.length) { poli.ancoras[poli.ancoras.length - 1] = colar(x, y); poli.refs[poli.refs.length - 1] = ultRef; desenhar(); return; }
+    if (!e.buttons && e.pointerType !== 'touch') { poli.cursor = colar(x, y); desenhar(); }
+  }
+  if (atual && e.buttons && atual.forma === 'medio') { atual.b = colar(x, y); atual.rb = ultRef; desenhar(); return; }
+  if (atual && e.buttons && atual.forma) {
+    if (atual.forma === 'ponto') { atual.a = colar(x, y); atual.ra = ultRef; atual.ancoras = [atual.a]; atual.pts = [atual.a]; }
+    else {
+      const b = colar(x, y); atual.rb = ultRef; atual.pts = geometriaForma(atual.forma, atual.a, b);
+      atual.ancoras = atual.forma === 'regular' ? [atual.a].concat(atual.pts.slice(0, -1)) : [atual.a, b];
+      if (atual.forma === 'regular') { atual.fechado = true; atual.lados = nLados; }
+    }
+    desenhar(); return;
+  }
+  if (atual && e.buttons && atual.arrastaPonto) {
+    const p = colarExceto(x, y, atual.arrastaPonto.arrasto);
+    atual.arrastaPonto.d = [p[0] - atual.ini[0] + (atual.ajuste ? atual.ajuste[0] : 0), p[1] - atual.ini[1] + (atual.ajuste ? atual.ajuste[1] : 0)];
+    desenhar(); return;
+  }
+  if (atual && e.buttons && atual.moverRotulo) {
+    atual.moverRotulo.rotOff = [x - atual.base[0], y - atual.base[1]]; cacheTr = null; desenhar(); return;
+  }
+  if (atual && e.buttons && atual.mover) { selD = [x - atual.mover[0], y - atual.mover[1]]; desenhar(); return; }
+  if (atual && e.buttons && atual.laco) { atual.laco.push([x, y]); desenhar(); return; }
+  if (atual && e.buttons && atual.remove) { apagarTracosEm(x, y); return; }
+  if (atual && e.buttons && atual.borracha) { for (const ce of amostras(e)) atual.pts.push(pos(ce)); desenhar(); return; }
+  if (atual && e.buttons) {
+    if (atual.candRegua) {
+      const [x0, y0] = atual.pts[0], dx = x - x0, dy = y - y0, d = Math.hypot(dx, dy);
+      if (d > 14 / V.z) {
+        const R = atual.candRegua; atual.candRegua = null;
+        const seno = Math.abs(dx * R.vy - dy * R.vx) / (d * Math.sqrt(R.L2));
+        if (seno < 0.34) {                       // menos de ~20° em relação à aresta
+          atual.regua = R; atual.pts = [[R.p[0] + R.vx * R.t0, R.p[1] + R.vy * R.t0]];
+        }
+      }
+    }
+    if (atual.regua) {
+      const R = atual.regua;
+      const t = ((x - R.p[0]) * R.vx + (y - R.p[1]) * R.vy) / R.L2;
+      atual.pts = [atual.pts[0], [R.p[0] + R.vx * t, R.p[1] + R.vy * t]];
+    } else for (const ce of amostras(e)) { const [cx, cy] = pos(ce); atual.pts.push([cx, cy, pressao(ce)]); }
+    lapisEm(e);
+    desenhar();
+  }
+});
+function terminar(e) {
+  if (poli) poli.arrastar = false;
+  if (arrasto && arrasto.tipo === 'rot2') {
+    if (e && (e.pointerId === arrasto.a || e.pointerId === arrasto.b)) { arrasto = null; dono = null; gravarAuto(); }
+    return;
+  }
+  if (e && toques.has(e.pointerId)) {
+    toques.delete(e.pointerId);
+    if (toques.size === 0) panDedo = null;
+    // toque rápido e parado com o dedo: as ferramentas de «tocar» (pintar, interseção) também funcionam com o dedo
+    if (toqueDedo && toques.size === 0 && !gesto) {
+      const p = posEcra(e), q = toqueDedo.p;
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 10 && Date.now() - toqueDedo.t < 400 && (forma === 'pintar' || forma === 'intersecao')) {
+        const [x, y] = pos(e); toqueDedo = null;
+        if (forma === 'pintar') pintarEm(x, y);
+        else criarIntersecao(x, y);
+        return;
+      }
+    }
+    if (toques.size === 0) toqueDedo = null;
+    if (gesto) { if (toques.size === 0) gesto = null; return; }
+  }
+  if (e && dono !== null && e.pointerId !== dono) return;
+  if (e && dono === null && !atual && !arrasto) return;
+  dono = null; document.getElementById('lapisG').style.display = 'none';
+  if (atual && atual.remove && !atual.remove.length) atual = null;   // não apagou nada
+  if (atual && atual.laco) { fazerSelecao(atual.laco); atual = null; }
+  if (atual && atual.forma && atual.forma !== 'ponto' && atual.forma !== 'medio') {
+    const [a, b] = [atual.ancoras[0], atual.ancoras[1] || atual.ancoras[0]];
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 4 / V.z) atual = null;
+    else delete atual.a;
+  }
+  if (atual && atual.forma === 'ponto') delete atual.a;
+  if (atual && atual.forma === 'medio') {
+    const { a, b } = atual;
+    let seg = null;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 4 / V.z) { seg = [a, b]; seg.refs = [atual.ra || constante(a), atual.rb || constante(b)]; }
+    else seg = segmentoEm(a[0], a[1]);
+    if (!seg) { atual = null; aviso('Toca em cima de um segmento, ou arrasta de A até B.'); setTimeout(fimAviso, 3000); }
+    else {
+      const [P, Q] = seg, m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], refs = seg.refs;
+      if (atual.tipo === 'mediatriz') {
+        const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), n0 = [-(Q[1] - P[1]) / L, (Q[0] - P[0]) / L];
+        const n = paraDentro(m, n0, P, Q), sinal = n[0] * n0[0] + n[1] * n0[1] >= 0 ? 1 : -1;
+        const K = 60 / V.z, q = 18 / V.z;
+        atual = { add: [
+          derivado({ cor, w: largura, tr: tracejado, forma: 'reta' }, { tipo: 'mediatriz', parte: 'reta', refs, sinal, K }),
+          derivado({ cor, w: Math.max(1, largura), tr: false, forma: 'marca' }, { tipo: 'mediatriz', parte: 'marca', refs, sinal, q })] };
+      } else atual = derivado({ cor, w: Math.max(5, largura * 2.6), tr: false, forma: 'ponto' }, { tipo: 'medio', refs });
+    }
+  }
+  if (atual && atual.moverRotulo) { atual = null; gravarAuto(); }
+  if (atual && atual.arrastaPonto) {
+    const it = atual.arrastaPonto;
+    if (Math.hypot(...it.d) < 0.5) { const k = tracos.lastIndexOf(it); if (k >= 0) tracos.splice(k, 1); } else refazer = [];
+    atual = null; gravarAuto();
+  }
+  if (atual && atual.mover) {
+    if (Math.hypot(...selD) > 0.5) { tracos.push({ move: sel.slice(), dx: selD[0], dy: selD[1] }); refazer = []; }
+    selD = [0, 0]; atual = null;
+  }
+  if (atual && LIVRES.includes(atual.forma) && !atual.id && !atual.dep) {
+    tornarLivre(atual, atual.forma === 'ponto' ? [atual.ra] : [atual.ra, atual.rb]); delete atual.a; delete atual.ra; delete atual.rb;
+  }
+  if (atual && (!arrasto || arrasto.tipo === 'arco')) { tracos.push(atual); refazer = []; if (atual.forma === 'ponto') { lista(); perguntarLetra(atual); } }
+  atual = null; arrasto = null; C.fixo = false; cacheTr = null; atualizarCompasso(); desenhar();
+}
+window.addEventListener('pointerup', terminar);
+window.addEventListener('pointercancel', terminar);
+
+// ---------- geometria dinâmica ----------
+// Objetos livres (ponto, segmento, reta, semirreta, circunferência, polígonos) guardam as âncoras iniciais (anc0);
+// cada âncora pode estar ligada (liga) a um ponto de outro objeto. Objetos construídos (dep) são recalculados
+// a partir das referências {id, i} sempre que algo muda. Arrastar um ponto livre fica no histórico (arrasto).
+let contaId = 0, ultRef = null, ultimoMapa = new Map();
+function novoId() { return 'g' + Date.now().toString(36) + '_' + (contaId++); }
+function refDe(t, i) { if (!t.id) t.id = novoId(); return { id: t.id, i }; }
+const LIVRES = ['ponto', 'segmento', 'reta', 'semirreta', 'circ', 'regular', 'poligono'];
+function tornarLivre(t, refs) {
+  t.id = t.id || novoId();
+  t.anc0 = (t.forma === 'regular' ? t.ancoras.slice(0, 2) : t.ancoras).map(p => [p[0], p[1]]);
+  if (refs && refs.some(Boolean)) t.liga = t.anc0.map((_, i) => refs[i] || null);
+  return t;
+}
+function derivado(t, dep) { t.id = t.id || novoId(); t.dep = dep; if (!t.pts) { t.pts = [[0, 0]]; t.ancoras = [[0, 0]]; } return t; }
+const constante = p => ({ p: [p[0], p[1]] });
+function geometriaLivre(t, b) {
+  if (t.forma === 'ponto') { t.ancoras = [b[0]]; t.pts = [b[0]]; }
+  else if (t.forma === 'poligono') { t.ancoras = b; t.pts = b.concat([b[0]]); }
+  else if (t.forma === 'regular') { const v = geometriaForma('regular', b[0], b[1], t.lados || 3); t.pts = v; t.ancoras = [b[0]].concat(v.slice(0, -1)); }
+  else { t.ancoras = [b[0], b[1]]; t.pts = geometriaForma(t.forma, b[0], b[1]); }
+}
+function ptsMarca(H, u, n, q) {
+  q = Math.max(q, 8 / V.z);
+  const a1 = [H[0] + u[0] * q, H[1] + u[1] * q];
+  return [a1, [a1[0] + n[0] * q, a1[1] + n[1] * q], [H[0] + n[0] * q, H[1] + n[1] * q]];
+}
+function centrosTriangulo(a, b, c) {
+  const dist = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+  const la = dist(b, c), lb = dist(a, c), lc = dist(a, b);
+  const D = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  if (Math.abs(D) < 1e-9) return null;
+  const sq = P => P[0] * P[0] + P[1] * P[1];
+  const O = [(sq(a) * (b[1] - c[1]) + sq(b) * (c[1] - a[1]) + sq(c) * (a[1] - b[1])) / D,
+             (sq(a) * (c[0] - b[0]) + sq(b) * (a[0] - c[0]) + sq(c) * (b[0] - a[0])) / D];
+  const I = [(la * a[0] + lb * b[0] + lc * c[0]) / (la + lb + lc), (la * a[1] + lb * b[1] + lc * c[1]) / (la + lb + lc)];
+  const G = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
+  const H = [a[0] + b[0] + c[0] - 2 * O[0], a[1] + b[1] + c[1] - 2 * O[1]];
+  return { I, O, G, H };
+}
+function calcDep(t, pos, mapa) {
+  const d = t.dep, P = (d.refs || []).map(r => pos(r));
+  t.oculto = false;
+  if (P.some(p => !p)) { t.oculto = true; return; }
+  const um = (q) => { t.ancoras = [q]; t.pts = [q]; };
+  const reta = (a, b) => { t.ancoras = [a, b]; t.pts = geometriaForma('reta', a, b); };
+  switch (d.tipo) {
+    case 'medio': um([(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2]); break;
+    case 'mediatriz': {
+      const [p, q] = P, L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1e-9) { t.oculto = true; break; }
+      const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = [-u[1] * d.sinal, u[0] * d.sinal], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      if (d.parte === 'reta') reta(m, [m[0] + n[0] * d.K, m[1] + n[1] * d.K]);
+      else { t.ancoras = [m]; t.pts = ptsMarca(m, u, n, Math.min(d.q, L * 0.2)); }
+      break;
+    }
+    case 'bissetriz': {
+      const [a, vt, b] = P, u = [a[0] - vt[0], a[1] - vt[1]], w = [b[0] - vt[0], b[1] - vt[1]];
+      const nu = Math.hypot(...u), nw = Math.hypot(...w); if (nu < 1e-9 || nw < 1e-9) { t.oculto = true; break; }
+      let dd = [u[0] / nu + w[0] / nw, u[1] / nu + w[1] / nw];
+      if (Math.hypot(...dd) < 1e-9) dd = [-u[1] / nu, u[0] / nu];
+      const nd = Math.hypot(...dd), Q = [vt[0] + dd[0] / nd * d.K, vt[1] + dd[1] / nd * d.K];
+      t.ancoras = [vt, Q]; t.pts = geometriaForma('semirreta', vt, Q); break;
+    }
+    case 'perp': case 'paralela': case 'altura': {
+      const [p, a, b] = P, vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy, L = Math.sqrt(L2);
+      if (L < 1e-9) { t.oculto = true; break; }
+      const tt = ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L2, H = [a[0] + vx * tt, a[1] + vy * tt];
+      const dist = Math.hypot(p[0] - H[0], p[1] - H[1]);
+      const n = dist > 1e-6 ? [(p[0] - H[0]) / dist, (p[1] - H[1]) / dist] : [-vy / L, vx / L];
+      if (d.tipo === 'paralela') { reta(p, [p[0] + vx / L * d.K, p[1] + vy / L * d.K]); break; }
+      if (d.tipo === 'perp') {
+        if (d.parte === 'reta') reta(p, [p[0] + n[0] * d.K, p[1] + n[1] * d.K]);
+        else { t.ancoras = [H]; t.pts = ptsMarca(H, [vx / L, vy / L], n, d.q); }
+        break;
+      }
+      if (dist < 1e-6) { t.oculto = true; break; }                       // altura
+      if (d.parte === 'seg') { t.ancoras = [p, H]; t.pts = [p, H]; }
+      else if (d.parte === 'prol') { if (tt < 0 || tt > 1) { const E = tt < 0 ? a : b; t.ancoras = [E, H]; t.pts = [E, H]; } else t.oculto = true; }
+      else if (d.parte === 'marca') { const u = tt > 0.5 ? [-vx / L, -vy / L] : [vx / L, vy / L]; t.ancoras = [H]; t.pts = ptsMarca(H, u, n, Math.min(d.q, dist * 0.3)); }
+      else um(H);
+      break;
+    }
+    case 'inter': {
+      const oa = mapa.get(d.a), ob = mapa.get(d.b);
+      if (!oa || !ob || oa.oculto || ob.oculto) { t.oculto = true; break; }
+      const pa = primitivas({ t: oa, dx: oa._dx || 0, dy: oa._dy || 0 }), pb = primitivas({ t: ob, dx: ob._dx || 0, dy: ob._dy || 0 });
+      const ant = t.ancoras && t.ancoras[0];
+      let melhor = null, dm = Infinity;
+      for (const A1 of pa) for (const B1 of pb) for (const q of cruzar(A1, B1)) {
+        const dd = ant ? Math.hypot(q[0] - ant[0], q[1] - ant[1]) : 0; if (dd < dm) { dm = dd; melhor = q; }
+      }
+      if (melhor) um(melhor); else t.oculto = true;
+      break;
+    }
+    case 'notavel': {
+      const c = centrosTriangulo(P[0], P[1], P[2]); if (!c) { t.oculto = true; break; }
+      if (d.parte === 'circIn') {
+        const [, b, cc] = P, vx = cc[0] - b[0], vy = cc[1] - b[1], tt = ((c.I[0] - b[0]) * vx + (c.I[1] - b[1]) * vy) / (vx * vx + vy * vy);
+        const Tg = [b[0] + vx * tt, b[1] + vy * tt]; t.ancoras = [c.I, Tg]; t.pts = geometriaForma('circ', c.I, Tg);
+      } else if (d.parte === 'circOut') { t.ancoras = [c.O, P[0]]; t.pts = geometriaForma('circ', c.O, P[0]); }
+      else um(c[d.qual]);
+      break;
+    }
+  }
+}
+// ponto livre (raiz) que se arrasta quando se pega na âncora i de t
+function raiz(t, i, n = 0) {
+  if (!t || t.dep || n > 50) return null;
+  if (t.liga && t.liga[i]) { const r = t.liga[i]; if (r.p) return null; return raiz(ultimoMapa.get(r.id), r.i, n + 1); }
+  if (!t.anc0 || i >= t.anc0.length) return null;
+  return { id: t.id, i };
+}
+function pontosArrastaveis() {
+  const vistos = new Map();
+  for (const o of lista()) {
+    const t = o.t; if (!t.anc0 || t.dep) continue;
+    const nAnc = t.anc0.length;
+    for (let i = 0; i < nAnc; i++) {
+      const r = raiz(t, i); if (!r) continue;
+      const k = r.id + '|' + r.i; if (vistos.has(k)) continue;
+      const tr = ultimoMapa.get(r.id); if (!tr || !tr._anc || !tr._anc[r.i]) continue;
+      vistos.set(k, { r, p: tr._anc[r.i] });
+    }
+  }
+  return [...vistos.values()];
+}
+function colarExceto(x, y) { return [x, y]; }
+function arrastavelEm(x, y) {
+  let melhor = null, dm = 18 / V.z;
+  for (const c of pontosArrastaveis()) { const d = Math.hypot(c.p[0] - x, c.p[1] - y); if (d < dm) { dm = d; melhor = c; } }
+  return melhor;
+}
+
+// ---------- objetos (ponto, segmento, reta, semirreta, circunferência) ----------
+const ICONE_CONSTR = '<svg viewBox="0 0 24 24" width="24" height="24" style="display:block"><path d="M4 19 L12 4 L20 19 Z" fill="none" stroke="#2a2233" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="4.2" fill="none" stroke="#1f5fbf" stroke-width="1.4"/><circle cx="4" cy="19" r="1.9" fill="#d0312d"/><circle cx="12" cy="4" r="1.9" fill="#d0312d"/><circle cx="20" cy="19" r="1.9" fill="#d0312d"/></svg>';
+const iconeForma = { '': '╱', ponto: '•', segmento: '╱', reta: '⟷', semirreta: '↗', circ: '○', poligono: '⬠', regular: '⬡', medio: '⊹', intersecao: '✕', pintar: '🪣', bissetriz: '∠', mediatriz: '⊥', altura: '⊾', perpendicular: '⟂', paralela: '∥', incentro: 'Ⓘ', inscrita: '◎', circuncentro: 'Ⓞ', circunscrita: '◯', baricentro: 'Ⓖ', ortocentro: 'Ⓗ' };
+let pontoAlt = null, pontoAltRef = null;     // 1.º toque da altura / perpendicular / paralela
+let bis = null, bisRefs = [];          // pontos já tocados para a bissetriz
+let poli = null;        // polígono a ser construído (vértice a vértice)
+let nLados = 6;
+function escolherForma(f, jaPerguntou) {
+  if (f === 'regular' && !jaPerguntou) {
+    document.getElementById('menuFormas').style.display = 'none';
+    pedirNumero('Quantos lados tem o polígono regular?', n => {
+      if (n >= 3 && n <= 30) { nLados = Math.round(n); escolherForma('regular', true); }
+    }, ' lados');
+    return;
+  }
+  if (poli && f !== 'poligono') fecharPoli();
+  const DICA = { medio: 'Ponto médio: toca num segmento, ou arrasta de A até B.', mediatriz: 'Mediatriz: toca num segmento, ou arrasta de A até B.',
+    intersecao: 'Interseção: toca onde as duas linhas se cruzam.', pintar: 'Pintar: toca dentro da zona fechada.',
+    incentro: 'Toca dentro do triângulo.', inscrita: 'Toca dentro do triângulo.', circuncentro: 'Toca dentro do triângulo.',
+    circunscrita: 'Toca dentro do triângulo.', baricentro: 'Toca dentro do triângulo.', ortocentro: 'Toca dentro do triângulo.',
+    circ: 'Circunferência: arrasta do centro até um ponto da circunferência.', semirreta: 'Semirreta: arrasta da origem para o lado onde continua.' };
+  if (DICA[f]) setTimeout(() => { aviso(DICA[f]); setTimeout(fimAviso, 4000); }, 0);
+  if (f !== 'bissetriz') bis = null;
+  pontoAlt = null;
+  if (f === 'altura' || f === 'perpendicular' || f === 'paralela') { setTimeout(() => { aviso(f === 'altura' ? 'Altura: toca no vértice e depois no lado oposto.' : 'Toca no ponto e depois na reta (ou segmento).'); setTimeout(fimAviso, 5000); }, 0); }
+  if (f === 'bissetriz') { setTimeout(() => { aviso('Bissetriz: toca dentro do ângulo, junto ao vértice. (Ou: ponto do 1.º lado, vértice, ponto do 2.º lado.)'); setTimeout(fimAviso, 6000); }, 0); }
+  forma = f;
+  if (f === 'poligono') { aviso('Toca nos vértices, um a um. Para fechar, toca outra vez no 1.º vértice.'); setTimeout(fimAviso, 5000); }
+  const bf = document.getElementById('formas');
+  bf.innerHTML = ICONE_CONSTR + (f ? `<span style="position:absolute;right:1px;bottom:0;font-size:11px;background:#fff;border-radius:6px;padding:0 3px;line-height:14px">${iconeForma[f]}</span>` : '');
+  bf.classList.toggle('on', !!f);
+  if (f) { if (modoSel) escolherSelecao(false); escolherBorracha(null); }
+  document.getElementById('menuFormas').style.display = 'none';
+}
+document.getElementById('formas').onclick = () => {
+  const m = document.getElementById('menuFormas');
+  if (m.style.display === 'flex') { m.style.display = 'none'; return; }
+  const b = document.getElementById('formas').getBoundingClientRect();
+  document.getElementById('menuCores').style.display = 'none';
+  m.style.maxHeight = (window.innerHeight - 12) + 'px';
+  m.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.f === forma));
+  m.style.display = 'flex'; m.style.left = (document.getElementById('bar').getBoundingClientRect().right + 8) + 'px'; m.style.top = Math.max(6, Math.min(b.top, window.innerHeight - m.offsetHeight - 6)) + 'px';
+};
+document.getElementById('menuFormas').addEventListener('click', e => { const f = e.target.closest('button'); if (f) escolherForma(f.dataset.f); });
+function pontosNotaveisRef() {               // extremos e pontos onde os objetos se podem «colar» (com o objeto de origem)
+  const out = [];
+  for (const o of lista()) {
+    const t = o.t; if (t.borracha || t.fill) continue;
+    (t._anc || []).forEach((p, i) => out.push({ p: [p[0], p[1]], t, i }));
+  }
+  return out;
+}
+function pontosNotaveis() { return pontosNotaveisRef().map(c => c.p); }
+function colar(x, y) {
+  let m = 14 / V.z, r = [x, y], c0 = null;
+  for (const c of pontosNotaveisRef()) { const d = Math.hypot(c.p[0] - x, c.p[1] - y); if (d < m) { m = d; r = c.p; c0 = c; } }
+  ultRef = c0 ? refDe(c0.t, c0.i) : null;
+  return r;
+}
+function geometriaForma(f, a, b, nl = nLados) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  if (f === 'ponto') return [a];
+  if (f === 'regular') {
+    const a0 = Math.atan2(dy, dx), v = [];
+    for (let k = 0; k < nl; k++) v.push([a[0] + L * Math.cos(a0 + 2 * Math.PI * k / nl), a[1] + L * Math.sin(a0 + 2 * Math.PI * k / nl)]);
+    return v.concat([v[0]]);
+  }
+  if (f === 'circ') {
+    const pts = [], n = Math.max(48, Math.min(360, Math.round(L * V.z / 3)));
+    for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; pts.push([a[0] + L * Math.cos(t), a[1] + L * Math.sin(t)]); }
+    return pts;
+  }
+  if (L < 1e-6) return [a, b];
+  const ux = dx / L, uy = dy / L, K = 6000 / V.z;       // «infinito» = bem para lá do ecrã
+  if (f === 'reta') return [[a[0] - ux * K, a[1] - uy * K], [b[0] + ux * K, b[1] + uy * K]];
+  if (f === 'semirreta') return [a, [b[0] + ux * K, b[1] + uy * K]];
+  return [a, b];
+}
+
+// ---- pintar uma área fechada (balde de tinta) ----
+function pixelPintado(o, x, y) {
+  const t = o.t, f = t.fill; if (!t._img || !t._img.complete) return true;
+  const c = document.createElement('canvas'); c.width = c.height = 1;
+  const g = c.getContext('2d');
+  g.drawImage(t._img, -(x - f.x - o.dx) / f.w * t._img.naturalWidth, -(y - f.y - o.dy) / f.h * t._img.naturalHeight);
+  return g.getImageData(0, 0, 1, 1).data[3] > 10;
+}
+function pintarEm(xw, yw) {
+  const r = stage.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(r.width * k), H = Math.round(r.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.setTransform(k * V.z, 0, 0, k * V.z, k * V.ox, k * V.oy);
+  if (fundo && fundoR) g.drawImage(fundo, fundoR.x, fundoR.y, fundoR.w, fundoR.h);
+  const antigo = ctx; ctx = g; semTraco = true;
+  // linhas um pouco mais grossas: fecha pequenas folgas nos vértices desenhados à mão
+  for (const o of lista()) if (!o.t.fill) tracar(o.t, o.dx, o.dy, o.t.borracha ? o.cor : '#000', o.t.borracha ? o.t.w : Math.max(o.t.w, 4 / V.z));
+  ctx = antigo; semTraco = false;
+  const px = g.getImageData(0, 0, W, H).data;
+  const parede = new Uint8Array(W * H);
+  for (let i = 0, j = 0; j < W * H; i += 4, j++) {
+    const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    parede[j] = px[i + 3] > 50 && lum < 170 ? 1 : 0;
+  }
+  let sx = Math.round((xw * V.z + V.ox) * k), sy = Math.round((yw * V.z + V.oy) * k);
+  if (sx >= 0 && sy >= 0 && sx < W && sy < H && parede[sy * W + sx]) {      // tocou numa linha, letra ou ponto: procurar espaço livre ao lado
+    let achou = false;
+    for (let r = 1; r <= Math.round(16 * k) && !achou; r++)
+      for (let dy = -r; dy <= r && !achou; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const X = sx + dx, Y = sy + dy;
+        if (X >= 0 && Y >= 0 && X < W && Y < H && !parede[Y * W + X]) { sx = X; sy = Y; achou = true; break; }
+      }
+  }
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H || parede[sy * W + sx]) { aviso('Toca dentro da figura, longe das linhas.'); setTimeout(fimAviso, 3000); return; }
+  const marca = new Uint8Array(W * H), pilha = [sx, sy];
+  let tocaBorda = false, x0 = sx, x1 = sx, y0 = sy, y1 = sy, n = 0;
+  while (pilha.length) {
+    const y = pilha.pop(); let x = pilha.pop();
+    let i = y * W + x;
+    while (x > 0 && !parede[i - 1] && !marca[i - 1]) { x--; i--; }
+    let cimaAberto = false, baixoAberto = false;
+    for (; x < W && !parede[i] && !marca[i]; x++, i++) {
+      marca[i] = 1; n++;
+      if (x === 0 || x === W - 1 || y === 0 || y === H - 1) tocaBorda = true;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (y > 0) { const a = !parede[i - W] && !marca[i - W]; if (a && !cimaAberto) pilha.push(x, y - 1); cimaAberto = a; }
+      if (y < H - 1) { const b = !parede[i + W] && !marca[i + W]; if (b && !baixoAberto) pilha.push(x, y + 1); baixoAberto = b; }
+    }
+    if (tocaBorda) break;
+  }
+  if (tocaBorda) { aviso('Essa área não está fechada (ou continua para fora do ecrã). Fecha a figura ou afasta o zoom.'); setTimeout(fimAviso, 4000); return; }
+  // alargar um pouco para encostar às linhas
+  const R = Math.ceil(1.5 * k);
+  x0 = Math.max(0, x0 - R); y0 = Math.max(0, y0 - R); x1 = Math.min(W - 1, x1 + R); y1 = Math.min(H - 1, y1 + R);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const out = document.createElement('canvas'); out.width = bw; out.height = bh;
+  const go = out.getContext('2d'), im = go.createImageData(bw, bh), d = im.data;
+  const hex = cor.replace('#', ''), cr = parseInt(hex.slice(0, 2), 16), cg = parseInt(hex.slice(2, 4), 16), cb = parseInt(hex.slice(4, 6), 16);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    let on = marca[y * W + x];
+    if (!on && parede[y * W + x]) for (let dy = -R; dy <= R && !on; dy++) for (let dx = -R; dx <= R; dx++) {
+      const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && marca[Y * W + X]) { on = 1; break; }
+    }
+    if (on) { const q = ((y - y0) * bw + (x - x0)) * 4; d[q] = cr; d[q + 1] = cg; d[q + 2] = cb; d[q + 3] = 95; }
+  }
+  go.putImageData(im, 0, 0);
+  const wx = (x0 / k - V.ox) / V.z, wy = (y0 / k - V.oy) / V.z, ww = bw / k / V.z, wh = bh / k / V.z;
+  const t = { cor, w: 1, fill: { src: out.toDataURL('image/png'), x: wx, y: wy, w: ww, h: wh },
+    pts: [[wx, wy], [wx + ww, wy], [wx + ww, wy + wh], [wx, wy + wh]] };
+  tracos.push(t); refazer = []; cacheTr = null; desenhar(); gravarAuto();
+}
+
+// ---- interseções exatas entre objetos ----
+// primitivas: {k:'seg'|'semi'|'reta', p, q} ou {k:'circ', c, r, a0, a1 (arco opcional)}
+function primitivas(o) {
+  const t = o.t, d = p => [p[0] + o.dx, p[1] + o.dy], out = [];
+  if (t.borracha || t.fill || t.forma === 'ponto' || t.forma === 'marca') return out;
+  if (t.forma === 'reta') out.push({ k: 'reta', p: d(t.ancoras[0]), q: d(t.ancoras[1]) });
+  else if (t.forma === 'semirreta') out.push({ k: 'semi', p: d(t.ancoras[0]), q: d(t.ancoras[1]) });
+  else if (t.forma === 'circ') { const c = d(t.ancoras[0]), p = d(t.ancoras[1]); out.push({ k: 'circ', c, r: Math.hypot(p[0] - c[0], p[1] - c[1]) }); }
+  else if (t.arco) out.push({ k: 'circ', c: d(t.arco.c), r: t.arco.r, a0: t.arco.min, a1: Math.min(t.arco.max, t.arco.min + 2 * Math.PI) });
+  else { const p = t.pts.map(d); for (let i = 1; i < p.length; i++) out.push({ k: 'seg', p: p[i - 1], q: p[i] }); }
+  return out;
+}
+function distPrim(x, y, P) {
+  if (P.k === 'circ') return Math.abs(Math.hypot(x - P.c[0], y - P.c[1]) - P.r);
+  const vx = P.q[0] - P.p[0], vy = P.q[1] - P.p[1], L2 = vx * vx + vy * vy || 1;
+  let t = ((x - P.p[0]) * vx + (y - P.p[1]) * vy) / L2;
+  if (P.k === 'seg') t = Math.max(0, Math.min(1, t)); else if (P.k === 'semi') t = Math.max(0, t);
+  return Math.hypot(x - P.p[0] - vx * t, y - P.p[1] - vy * t);
+}
+const okT = (k, t) => k === 'reta' || (k === 'semi' ? t >= -1e-9 : t >= -1e-9 && t <= 1 + 1e-9);
+function noArco(C, p) {
+  if (C.a0 === undefined) return true;
+  let a = Math.atan2(p[1] - C.c[1], p[0] - C.c[0]);
+  while (a < C.a0) a += 2 * Math.PI;
+  return a <= C.a1 + 1e-9;
+}
+function cruzar(A, B) {
+  if (A.k !== 'circ' && B.k !== 'circ') {
+    const r = [A.q[0] - A.p[0], A.q[1] - A.p[1]], s2 = [B.q[0] - B.p[0], B.q[1] - B.p[1]];
+    const den = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(den) < 1e-12) return [];
+    const w = [B.p[0] - A.p[0], B.p[1] - A.p[1]];
+    const t = (w[0] * s2[1] - w[1] * s2[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den;
+    return okT(A.k, t) && okT(B.k, u) ? [[A.p[0] + r[0] * t, A.p[1] + r[1] * t]] : [];
+  }
+  if (A.k === 'circ' && B.k !== 'circ') return cruzar(B, A);
+  if (A.k !== 'circ') {                                    // linha × circunferência
+    const C = B, d = [A.q[0] - A.p[0], A.q[1] - A.p[1]], f = [A.p[0] - C.c[0], A.p[1] - C.c[1]];
+    const a = d[0] * d[0] + d[1] * d[1], b = 2 * (f[0] * d[0] + f[1] * d[1]), c = f[0] * f[0] + f[1] * f[1] - C.r * C.r;
+    let disc = b * b - 4 * a * c; if (disc < 0) { if (disc > -1e-6 * a) disc = 0; else return []; }
+    const out = [];
+    for (const sg of disc === 0 ? [1] : [-1, 1]) {
+      const t = (-b + sg * Math.sqrt(disc)) / (2 * a), p = [A.p[0] + d[0] * t, A.p[1] + d[1] * t];
+      if (okT(A.k, t) && noArco(C, p)) out.push(p);
+    }
+    return out;
+  }
+  const dx = B.c[0] - A.c[0], dy = B.c[1] - A.c[1], D = Math.hypot(dx, dy);  // circunferência × circunferência
+  if (D < 1e-9 || D > A.r + B.r + 1e-6 || D < Math.abs(A.r - B.r) - 1e-6) return [];
+  const a = (A.r * A.r - B.r * B.r + D * D) / (2 * D), h = Math.sqrt(Math.max(0, A.r * A.r - a * a));
+  const mx = A.c[0] + dx * a / D, my = A.c[1] + dy * a / D;
+  return [[mx + h * dy / D, my - h * dx / D], [mx - h * dy / D, my + h * dx / D]].filter(p => noArco(A, p) && noArco(B, p));
+}
+function intersecaoEm(x, y) {
+  const raio = 30 / V.z, perto = [];
+  lista().forEach((o, i) => primitivas(o).forEach(P => { if (distPrim(x, y, P) < raio) perto.push({ i, o, P }); }));
+  let melhor = null, dm = 26 / V.z;
+  for (let a = 0; a < perto.length; a++) for (let b = a + 1; b < perto.length; b++) {
+    if (perto[a].i === perto[b].i) continue;
+    for (const p of cruzar(perto[a].P, perto[b].P)) {
+      const d = Math.hypot(p[0] - x, p[1] - y);
+      if (d < dm) { dm = d; melhor = { m: p, a: refDe(perto[a].o.t, 0).id, b: refDe(perto[b].o.t, 0).id }; }
+    }
+  }
+  return melhor;
+}
+function criarIntersecao(x, y) {
+  const r = intersecaoEm(x, y);
+  if (!r) { aviso('Não encontrei duas linhas a cruzar-se aí. Toca mais perto do cruzamento.'); setTimeout(fimAviso, 3000); return; }
+  const pt = derivado({ cor, w: Math.max(5, largura * 2.6), tr: false, forma: 'ponto', ancoras: [r.m], pts: [r.m] }, { tipo: 'inter', a: r.a, b: r.b });
+  tracos.push(pt); refazer = []; lista(); gravarAuto(); desenhar(); perguntarLetra(pt);
+}
+function medioDoSegmentoEm(x, y) { const s = segmentoEm(x, y); return s ? [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2] : null; }
+function segmentoEm(x, y) {     // segmento (ou lado) mais próximo do toque: [P, Q], com .refs
+  let melhor = null, dm = 16 / V.z;
+  for (const o of lista()) {
+    const t = o.t; if (t.borracha || t.fill || t.forma === 'marca' || t.forma === 'ponto') continue;
+    if (t.forma === 'circ' || t.arco) continue;
+    const an = t._anc || [];
+    let pares = [];
+    if (t.forma === 'reta' || t.forma === 'semirreta') pares = [[0, 1]];
+    else if (t.fechado) { const off = t.forma === 'regular' ? 1 : 0, nv = an.length - off; for (let i = 0; i < nv; i++) pares.push([i + off, (i + 1) % nv + off]); }
+    else if (t.pts.length === 2) pares = [[0, 1]];
+    for (const [i, j] of pares) {
+      const P = an[i], Q = an[j]; if (!P || !Q) continue;
+      const d = (t.forma === 'reta' || t.forma === 'semirreta') ? distSeg(x, y, ...extremosVisiveis(t, o)) : distSeg(x, y, P, Q);
+      if (d < dm) { dm = d; melhor = [P, Q]; melhor.refs = [refDe(t, i), refDe(t, j)]; }
+    }
+  }
+  return melhor;
+}
+function extremosVisiveis(t, o) { const p = t.pts; return [[p[0][0] + o.dx, p[0][1] + o.dy], [p[p.length - 1][0] + o.dx, p[p.length - 1][1] + o.dy]]; }
+// vira a normal n para o lado da figura (o do ponto notável mais próximo que não está na reta PQ)
+function paraDentro(m, n, P, Q) {
+  const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+  let melhor = null, dm = Infinity;
+  for (const c of pontosNotaveis()) {
+    const dLinha = Math.abs((c[0] - P[0]) * (Q[1] - P[1]) - (c[1] - P[1]) * (Q[0] - P[0])) / L;
+    if (dLinha < 3 / V.z) continue;
+    const d = Math.hypot(c[0] - m[0], c[1] - m[1]); if (d < dm) { dm = d; melhor = c; }
+  }
+  if (melhor && (melhor[0] - m[0]) * n[0] + (melhor[1] - m[1]) * n[1] < 0) return [-n[0], -n[1]];
+  return n;
+}
+function marcaAnguloReto(H, u, n, c, q = 18 / V.z) {     // o «quadradinho» do ângulo reto
+  q = Math.max(q, 8 / V.z);
+  const a1 = [H[0] + u[0] * q, H[1] + u[1] * q], a2 = [a1[0] + n[0] * q, a1[1] + n[1] * q], a3 = [H[0] + n[0] * q, H[1] + n[1] * q];
+  return { cor: c, w: Math.max(1, largura), tr: false, forma: 'marca', ancoras: [H], pts: [a1, a2, a3] };
+}
+function criarBissetriz(refs) {
+  const t = derivado({ cor, w: largura, tr: tracejado, forma: 'semirreta' }, { tipo: 'bissetriz', refs, K: 60 / V.z });
+  tracos.push(t); lista();
+  if (t.oculto) { tracos.pop(); aviso('Os três pontos têm de ser diferentes.'); setTimeout(fimAviso, 3000); return; }
+  refazer = []; gravarAuto();
+}
+function colarLinha(x, y) {          // cola o toque a um ponto notável; se não houver, ao lado (ou reta) mais próximo
+  const c = colar(x, y); if (ultRef) return c;
+  let melhor = null, dm = 16 / V.z;
+  for (const o of lista()) for (const P of primitivas(o)) {
+    if (P.k === 'circ') continue;
+    const d = distPrim(x, y, P); if (d >= dm) continue;
+    const vx = P.q[0] - P.p[0], vy = P.q[1] - P.p[1], L2 = vx * vx + vy * vy || 1;
+    let t = ((x - P.p[0]) * vx + (y - P.p[1]) * vy) / L2;
+    if (P.k === 'seg') t = Math.max(0, Math.min(1, t)); else if (P.k === 'semi') t = Math.max(0, t);
+    dm = d; melhor = [P.p[0] + vx * t, P.p[1] + vy * t];
+  }
+  ultRef = null;
+  return melhor || c;
+}
+function verticeEm(x, y) {          // vértice perto do toque, com os dois lados que formam o ângulo onde se tocou
+  const cand = [];
+  const junta = (Vp, rV, Nb, rN) => {
+    let c = cand.find(c => Math.hypot(c.V[0] - Vp[0], c.V[1] - Vp[1]) < 6 / V.z);
+    if (!c) { c = { V: Vp, rV, viz: [] }; cand.push(c); }
+    c.viz.push({ p: Nb, r: rN });
+  };
+  for (const o of lista()) {
+    const t = o.t; if (t.borracha || t.fill) continue;
+    const an = t._anc || [];
+    if (t.fechado) {
+      const off = t.forma === 'regular' ? 1 : 0, v = an.slice(off), nv = v.length;
+      v.forEach((p, i) => {
+        const iP = (i + nv - 1) % nv, iN = (i + 1) % nv;
+        junta(p, refDe(t, i + off), v[iP], refDe(t, iP + off)); junta(p, refDe(t, i + off), v[iN], refDe(t, iN + off));
+      });
+    } else if ((t.forma === 'segmento' || (!t.forma && t.pts.length === 2)) && an.length >= 2) {
+      junta(an[0], refDe(t, 0), an[1], refDe(t, 1)); junta(an[1], refDe(t, 1), an[0], refDe(t, 0));
+    } else if (t.forma === 'semirreta' && an.length >= 2) junta(an[0], refDe(t, 0), an[1], refDe(t, 1));
+  }
+  let melhor = null, dm = 45 / V.z;
+  for (const c of cand) {
+    if (c.viz.length < 2) continue;
+    const dd = Math.hypot(x - c.V[0], y - c.V[1]); if (dd > dm || dd < 1e-6) continue;
+    const aT = Math.atan2(y - c.V[1], x - c.V[0]);
+    const angs = c.viz.map(q => ({ q, a: Math.atan2(q.p[1] - c.V[1], q.p[0] - c.V[0]) }));
+    let par = null, menor = Infinity;
+    for (let i = 0; i < angs.length; i++) for (let j = 0; j < angs.length; j++) {
+      if (i === j) continue;
+      let ab = angs[j].a - angs[i].a; while (ab <= 0) ab += 2 * Math.PI;
+      let at = aT - angs[i].a; while (at < 0) at += 2 * Math.PI;
+      if (at <= ab && ab < menor && ab < Math.PI + 1e-6) { menor = ab; par = [angs[i].q, angs[j].q]; }
+    }
+    if (par) { dm = dd; melhor = { refs: [par[0].r, c.rV, par[1].r] }; }
+  }
+  return melhor;
+}
+function construirPerp(tipo, p, [P, Q], refs) {
+  const vx = Q[0] - P[0], vy = Q[1] - P[1], L = Math.hypot(vx, vy);
+  if (L < 1e-9) return;
+  const t = ((p[0] - P[0]) * vx + (p[1] - P[1]) * vy) / (L * L), H = [P[0] + vx * t, P[1] + vy * t];
+  const K = 60 / V.z, q = 18 / V.z, novos = [];
+  const d = (obj, dep) => novos.push(derivado(obj, Object.assign({ refs, K, q }, dep)));
+  if (tipo === 'paralela') d({ cor, w: largura, tr: tracejado, forma: 'reta' }, { tipo: 'paralela' });
+  else if (tipo === 'perpendicular') {
+    d({ cor, w: largura, tr: tracejado, forma: 'reta' }, { tipo: 'perp', parte: 'reta' });
+    d({ cor, w: Math.max(1, largura), tr: false, forma: 'marca' }, { tipo: 'perp', parte: 'marca' });
+  } else {
+    if (Math.hypot(p[0] - H[0], p[1] - H[1]) < 1e-6) { aviso('O vértice está em cima do lado: escolhe o lado oposto.'); setTimeout(fimAviso, 3000); return; }
+    d({ cor, w: largura, tr: tracejado, forma: 'segmento' }, { tipo: 'altura', parte: 'seg' });
+    d({ cor, w: Math.max(0.7, largura * 0.8), tr: true, forma: 'segmento' }, { tipo: 'altura', parte: 'prol' });   // prolongamento (só aparece se o pé cair fora do lado)
+    d({ cor, w: Math.max(1, largura), tr: false, forma: 'marca' }, { tipo: 'altura', parte: 'marca' });
+    d({ cor, w: Math.max(5, largura * 2.6), tr: false, forma: 'ponto', estilo: estiloPonto }, { tipo: 'altura', parte: 'pe' });
+  }
+  tracos.push(novos.length === 1 ? novos[0] : { add: novos }); refazer = []; lista(); gravarAuto();
+}
+function fecharPoli() {
+  if (poli && poli.ancoras.length >= 3) {
+    const v = poli.ancoras.map(p => [p[0], p[1]]);
+    tracos.push(tornarLivre({ cor: poli.cor, w: poli.w, tr: poli.tr, forma: 'poligono', fechado: true, ancoras: v, pts: v.concat([v[0]]) }, poli.refs));
+    refazer = []; gravarAuto();
+  }
+  poli = null; desenhar();
+}
+
+// ---------- letras dos pontos ----------
+let estiloPonto = 'ponto';     // marca dos pontos novos: 'ponto' ou 'cruz'
+try { if (localStorage.getItem('estiloPonto') === 'cruz') estiloPonto = 'cruz'; } catch (_) {}
+let tamLetra = 24;          // tamanho das letras no ecrã (px); lembra a última escolha
+try { const v = parseFloat(localStorage.getItem('tamLetra')); if (v >= 10 && v <= 80) tamLetra = v; } catch (_) {}
+function rotuloEm(x, y) {           // letra de um ponto debaixo do toque
+  const L = lista();
+  for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i], t = o.t; if (!t.rotulo) continue;
+    const fs = t.fs || 20, off = t.rotOff || (t.estilo === 'cruz' ? [0.62 * fs, -0.62 * fs] : [0.45 * fs, -0.45 * fs]);
+    const cx = t.pts[0][0] + o.dx + off[0], cy = t.pts[0][1] + o.dy + off[1];
+    const mx = Math.max(0.35 * fs * t.rotulo.length, 6 / V.z) + 8 / V.z, my = 0.55 * fs + 8 / V.z;
+    if (Math.abs(x - cx) < mx && Math.abs(y - cy) < my) return o;
+  }
+  return null;
+}
+// ---------- pontos notáveis do triângulo ----------
+function dentroTri(p, [A, B, C]) {
+  const s = (P, Q, R) => (Q[0] - P[0]) * (R[1] - P[1]) - (Q[1] - P[1]) * (R[0] - P[0]);
+  const d1 = s(A, B, p), d2 = s(B, C, p), d3 = s(C, A, p);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+const areaTri = ([A, B, C]) => Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])) / 2;
+function trianguloEm(x, y) {
+  const p = [x, y], tris = [], nos = [], arestas = new Set();
+  const no = (q, r) => { let i = nos.findIndex(n => Math.hypot(n.p[0] - q[0], n.p[1] - q[1]) < 6 / V.z); if (i < 0) { nos.push({ p: q, r }); i = nos.length - 1; } return i; };
+  for (const o of lista()) {
+    const t = o.t; if (t.borracha || t.fill) continue;
+    const an = t._anc || [];
+    if (t.fechado) {
+      const off = t.forma === 'regular' ? 1 : 0, v = an.slice(off);
+      const ids = v.map((q, i) => no(q, refDe(t, i + off)));
+      if (v.length === 3) { const T = v.slice(); T.refs = [0, 1, 2].map(i => refDe(t, i + off)); tris.push(T); }
+      ids.forEach((a, i) => { const b = ids[(i + 1) % ids.length]; arestas.add(Math.min(a, b) + '-' + Math.max(a, b)); });
+    } else if ((t.forma === 'segmento' || (!t.forma && t.pts.length === 2)) && an.length >= 2) {
+      const a = no(an[0], refDe(t, 0)), b = no(an[1], refDe(t, 1)); if (a !== b) arestas.add(Math.min(a, b) + '-' + Math.max(a, b));
+    }
+  }
+  const lig = (a, b) => arestas.has(Math.min(a, b) + '-' + Math.max(a, b));
+  for (let i = 0; i < nos.length; i++) for (let j = i + 1; j < nos.length; j++) if (lig(i, j))
+    for (let k = j + 1; k < nos.length; k++) if (lig(j, k) && lig(i, k)) { const T = [nos[i].p, nos[j].p, nos[k].p]; T.refs = [nos[i].r, nos[j].r, nos[k].r]; tris.push(T); }
+  const bons = tris.filter(T => areaTri(T) > 1e-6 && dentroTri(p, T)).sort((a, b) => areaTri(a) - areaTri(b));
+  return bons[0] || null;
+}
+function pontoNotavel(tipo, x, y) {
+  const T = trianguloEm(x, y);
+  if (!T) { aviso('Toca dentro de um triângulo (feito com o ⬠ Polígono ou com três segmentos ligados).'); setTimeout(fimAviso, 4000); return; }
+  const qual = { incentro: 'I', inscrita: 'I', circuncentro: 'O', circunscrita: 'O', baricentro: 'G', ortocentro: 'H' }[tipo];
+  const refs = T.refs;
+  const pt = derivado({ cor, w: Math.max(5, largura * 2.6), tr: false, forma: 'ponto' }, { tipo: 'notavel', parte: 'ponto', qual, refs });
+  const novos = [pt];
+  if (tipo === 'inscrita') novos.unshift(derivado({ cor, w: largura, tr: tracejado, forma: 'circ' }, { tipo: 'notavel', parte: 'circIn', refs }));
+  if (tipo === 'circunscrita') novos.unshift(derivado({ cor, w: largura, tr: tracejado, forma: 'circ' }, { tipo: 'notavel', parte: 'circOut', refs }));
+  tracos.push(novos.length === 1 ? pt : { add: novos }); refazer = []; lista(); gravarAuto(); desenhar();
+  if (tipo === 'ortocentro' && !dentroTri(pt.pts[0], T)) { aviso('O ortocentro fica fora do triângulo (triângulo obtusângulo).'); setTimeout(fimAviso, 4000); }
+  perguntarLetra(pt, false, lista().some(o => o.t.rotulo === qual) ? null : qual);
+}
+function proximaLetra() {
+  const usadas = new Set(lista().map(o => o.t.rotulo).filter(Boolean));
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (!usadas.has(c)) return c;
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (!usadas.has(c + '′')) return c + '′';
+  return 'P';
+}
+function perguntarLetra(pt, mudar, sugestao) {
+  document.getElementById('painelLetra')?.remove();
+  const sug = mudar && pt.rotulo ? pt.rotulo : (sugestao || proximaLetra());
+  const r = stage.getBoundingClientRect(), p = pt.pts[0];
+  const X = p[0] * V.z + V.ox + r.left, Y = p[1] * V.z + V.oy + r.top;
+  const d = document.createElement('div'); d.id = 'painelLetra';
+  d.style.cssText = 'position:fixed;z-index:9;background:#5d4f70;padding:6px;border-radius:10px;box-shadow:0 4px 14px #0004;display:flex;flex-direction:column;gap:5px;font-family:system-ui,sans-serif';
+  const linha = document.createElement('div'); linha.style.cssText = 'display:flex;gap:5px';
+  const btn = (txt, fn, estilo = '') => {
+    const b = document.createElement('button'); b.textContent = txt;
+    b.style.cssText = 'height:40px;min-width:40px;border:0;border-radius:8px;background:#efeaf4;font-size:18px;padding:0 10px;' + estilo;
+    b.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); fn(); };
+    return b;
+  };
+  if (!pt.fs) pt.fs = tamLetra / V.z;
+  if (!pt.estilo) { pt.estilo = estiloPonto; cacheTr = null; desenhar(); }
+  const por = l => { pt.rotulo = l || undefined; d.remove(); cacheTr = null; desenhar(); gravarAuto(); };
+  const tam = f => {                       // aumentar / diminuir a letra (vê-se logo no ponto)
+    pt.fs = Math.max(10 / V.z, Math.min(80 / V.z, pt.fs * f)); tamLetra = pt.fs * V.z;
+    try { localStorage.setItem('tamLetra', tamLetra); } catch (_) {}
+    if (!pt.rotulo) pt.rotulo = sug, pt._prov = true;
+    cacheTr = null; desenhar(); gravarAuto();
+  };
+  linha.appendChild(btn(sug, () => por(sug), 'background:#ffd84d;font:italic 22px "Times New Roman",serif;min-width:56px'));
+  linha.appendChild(btn('Outra…', () => { grelha.style.display = grelha.style.display === 'grid' ? 'none' : 'grid'; }, 'font-size:15px'));
+  linha.appendChild(btn(mudar ? 'Tirar' : 'Sem letra', () => por(null), 'font-size:15px'));
+  d.appendChild(linha);
+  const linha2 = document.createElement('div'); linha2.style.cssText = 'display:flex;gap:5px;align-items:center';
+  const rot = document.createElement('span'); rot.textContent = 'Tamanho:'; rot.style.cssText = 'color:#fff;font-size:14px;margin:0 4px';
+  linha2.appendChild(rot);
+  linha2.appendChild(btn('A−', () => tam(1 / 1.15), 'font:italic 15px "Times New Roman",serif'));
+  linha2.appendChild(btn('A+', () => tam(1.15), 'font:italic 22px "Times New Roman",serif'));
+  d.appendChild(linha2);
+  const linha3 = document.createElement('div'); linha3.style.cssText = 'display:flex;gap:8px;align-items:center';
+  const rot3 = document.createElement('span'); rot3.textContent = 'Posição:'; rot3.style.cssText = 'color:#fff;font-size:14px;margin:0 4px';
+  linha3.appendChild(rot3);
+  const rosa = document.createElement('div'); rosa.style.cssText = 'display:grid;grid-template-columns:repeat(3,34px);gap:3px';
+  const dirs = [[-1, -1, '↖'], [0, -1, '↑'], [1, -1, '↗'], [-1, 0, '←'], [0, 0, '·'], [1, 0, '→'], [-1, 1, '↙'], [0, 1, '↓'], [1, 1, '↘']];
+  for (const [dx, dy, ic] of dirs) {
+    const b = btn(ic, () => {
+      if (!dx && !dy) return;
+      const f = pt.fs, k = dx && dy ? 0.5 : 0.7;
+      pt.rotOff = [dx * f * k, dy * f * k];
+      if (!pt.rotulo) pt.rotulo = sug;
+      cacheTr = null; desenhar(); gravarAuto();
+    }, 'height:30px;min-width:34px;padding:0;font-size:16px' + (!dx && !dy ? ';visibility:hidden' : ''));
+    rosa.appendChild(b);
+  }
+  linha3.appendChild(rosa);
+  d.appendChild(linha3);
+  const linha4 = document.createElement('div'); linha4.style.cssText = 'display:flex;gap:5px;align-items:center';
+  const rot4 = document.createElement('span'); rot4.textContent = 'Marca:'; rot4.style.cssText = 'color:#fff;font-size:14px;margin:0 4px';
+  linha4.appendChild(rot4);
+  const bEst = {};
+  const marca = e => {
+    pt.estilo = e; estiloPonto = e; try { localStorage.setItem('estiloPonto', e); } catch (_) {}
+    for (const k in bEst) bEst[k].style.background = k === e ? '#ffd84d' : '#efeaf4';
+    cacheTr = null; desenhar(); gravarAuto();
+  };
+  bEst.ponto = btn('•', () => marca('ponto'), 'font-size:24px;min-width:44px;padding:0');
+  bEst.cruz = btn('×', () => marca('cruz'), 'font-size:24px;min-width:44px;padding:0');
+  for (const k in bEst) { bEst[k].style.background = k === pt.estilo ? '#ffd84d' : '#efeaf4'; linha4.appendChild(bEst[k]); }
+  d.appendChild(linha4);
+  const grelha = document.createElement('div'); grelha.style.cssText = 'display:none;grid-template-columns:repeat(7,40px);gap:4px';
+  let linhaPrima = false;
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') grelha.appendChild(btn(c, () => por(c + (linhaPrima ? '′' : '')), 'font:italic 19px "Times New Roman",serif;padding:0'));
+  const bP = btn('′', () => { linhaPrima = !linhaPrima; bP.style.background = linhaPrima ? '#ffd84d' : '#efeaf4'; }, 'padding:0'); grelha.appendChild(bP);
+  d.appendChild(grelha);
+  document.body.appendChild(d);
+  d.style.left = Math.max(r.left + 4, Math.min(window.innerWidth - d.offsetWidth - 6, X + 14)) + 'px';
+  d.style.top = Math.max(6, Math.min(window.innerHeight - d.offsetHeight - 6, Y - 60)) + 'px';
+  // tocar noutro sítio fecha o painel (o ponto fica sem letra)
+  setTimeout(() => document.addEventListener('pointerdown', function fora(ev) {
+    if (!d.contains(ev.target)) { d.remove(); document.removeEventListener('pointerdown', fora, true); }
+  }, true), 0);
+}
+
+// ---------- seleção ----------
+function dentro(p, poli) {
+  let c = false;
+  for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+    const [xi, yi] = poli[i], [xj, yj] = poli[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function fazerSelecao(laco) {
+  const L = lista().filter(o => !o.t.borracha);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  laco.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  if (Math.max(x1 - x0, y1 - y0) < 8 / V.z) {          // um toque: escolher o traço mais próximo
+    const [x, y] = laco[0]; let melhor = null, dm = 16 / V.z;
+    for (const o of L) {
+      const p = o.t.pts.map(q => [q[0] + o.dx, q[1] + o.dy]);
+      for (let i = 0; i < p.length; i++) {
+        const d = i ? distSeg(x, y, p[i - 1], p[i]) : Math.hypot(x - p[0][0], y - p[0][1]);
+        if (d < dm) { dm = d; melhor = o.t; }
+      }
+    }
+    if (!melhor) for (const o of L.slice().reverse()) {
+      if (!o.t.fill) continue; const f = o.t.fill;
+      if (x >= f.x + o.dx && x <= f.x + o.dx + f.w && y >= f.y + o.dy && y <= f.y + o.dy + f.h && pixelPintado(o, x, y)) { melhor = o.t; break; }
+    }
+    sel = melhor ? [melhor] : [];
+  } else {
+    sel = L.filter(o => {
+      const p = o.t.pts; let n = 0;
+      for (const q of p) if (dentro([q[0] + o.dx, q[1] + o.dy], laco)) n++;
+      return n >= Math.max(1, p.length * 0.6);
+    }).map(o => o.t);
+  }
+  desenhar();
+}
+function caixaSel() {
+  if (!sel.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const o of lista()) if (sel.includes(o.t)) for (const [x, y] of o.t.pts) {
+    const w = o.t.w / 2 + 6 / V.z;
+    x0 = Math.min(x0, x + o.dx - w); x1 = Math.max(x1, x + o.dx + w); y0 = Math.min(y0, y + o.dy - w); y1 = Math.max(y1, y + o.dy + w);
+  }
+  return x0 < Infinity ? [x0, y0, x1, y1] : null;
+}
+function posicionarSelBar() {
+  const b = document.getElementById('selBar'), cx = caixaSel();
+  if (!cx || (atual && atual.mover)) { b.style.display = 'none'; return; }
+  const r = stage.getBoundingClientRect();
+  const X = cx[0] * V.z + V.ox + r.left, Y = cx[1] * V.z + V.oy + r.top;
+  b.style.display = 'flex';
+  b.style.left = Math.max(4, Math.min(window.innerWidth - 170, X)) + 'px';
+  b.style.top = Math.max(r.top + 4, Y - 56) + 'px'; b.style.left = Math.max(r.left + 4, parseFloat(b.style.left)) + 'px';
+}
+function escolherSelecao(on) {
+  modoSel = on; sel = []; selD = [0, 0];
+  if (on && forma) escolherForma('');
+  $('selecionar').classList.toggle('on', on);
+  if (on) { borracha = null; $('borracha').classList.remove('on'); $('borracha').textContent = '🧽'; document.getElementById('cursorB').style.display = 'none';
+    document.querySelectorAll('.cor').forEach(o => o.classList.remove('on')); }
+  else document.querySelectorAll('.cor').forEach(o => o.classList.toggle('on', o.dataset.cor === cor));
+  desenhar();
+}
+document.getElementById('selBar').addEventListener('pointerdown', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  if (a === 'apagar') { tracos.push({ remove: sel.slice() }); refazer = []; sel = []; }
+  else if (a === 'duplicar') {
+    const L = lista().filter(o => sel.includes(o.t)), d = 20 / V.z;
+    const sh = ([x, y, ...r], o) => [x + o.dx + d, y + o.dy + d, ...r];
+    const novos = L.map(o => { const n = { cor: o.cor, w: o.t.w, tr: o.t.tr, pts: o.t.pts.map(q => sh(q, o)) };
+      if (o.t.forma) { n.forma = o.t.forma; n.ancoras = o.t.ancoras.map(q => sh(q, o)); }
+      if (o.t.fechado) n.fechado = true;
+      if (o.t.estilo) n.estilo = o.t.estilo;
+      if (o.t.rotulo) { n.rotulo = o.t.rotulo; n.fs = o.t.fs; n.rotOff = o.t.rotOff; }
+      if (o.t.fill) n.fill = { ...o.t.fill, x: o.t.fill.x + o.dx + d, y: o.t.fill.y + o.dy + d };
+      if (o.t.arco) n.arco = { ...o.t.arco, c: sh(o.t.arco.c, o) };
+      return n; });
+    tracos.push({ add: novos }); refazer = []; sel = novos;
+  }
+  else if (a === 'letra') { const pt = sel.find(t => t.forma === 'ponto'); if (pt) perguntarLetra(pt, true); else { aviso('Seleciona um ponto para lhe dares uma letra.'); setTimeout(fimAviso, 3000); } }
+  else if (a === 'largar') sel = [];
+  desenhar(); gravarAuto();
+});
+
+// ---------- borracha ----------
+function distSeg(x, y, a, b) {
+  const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy;
+  let t = L2 ? ((x - a[0]) * vx + (y - a[1]) * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t);
+}
+function apagarTracosEm(x, y) {
+  const raio = 12 / V.z;
+  let mudou = false;
+  for (const o of lista()) {
+    const t = o.t; if (t.borracha || t.fill) continue;
+    const p = t.pts.map(q => [q[0] + o.dx, q[1] + o.dy]), lim = raio + t.w / 2;
+    let toca = p.length === 1 && Math.hypot(x - p[0][0], y - p[0][1]) < lim;
+    for (let i = 1; !toca && i < p.length; i++) toca = distSeg(x, y, p[i - 1], p[i]) < lim;
+    if (toca) { atual.remove.push(t); mudou = true; }
+  }
+  if (mudou) desenhar();
+}
+function cursorBorracha(x, y) {
+  const c = document.getElementById('cursorB');
+  c.style.display = borracha ? '' : 'none';
+  c.setAttribute('cx', x); c.setAttribute('cy', y);
+  c.setAttribute('r', (borracha === 'parte' ? 13 : 12) / V.z);
+  c.setAttribute('stroke-width', 1.5 / V.z);
+}
+function escolherBorracha(tipo) {
+  borracha = tipo;
+  if (tipo && forma) escolherForma('');
+  const b = $('borracha');
+  b.classList.toggle('on', !!tipo);
+  b.innerHTML = tipo === 'traco' ? '🧽<small>traço</small>' : tipo === 'parte' ? '🧽<small>parte</small>' : '🧽';
+  document.querySelectorAll('.cor').forEach(o => o.classList.toggle('on', !tipo && o.dataset.cor === cor));
+  if (!tipo) document.getElementById('cursorB').style.display = 'none';
+}
+
+// ---------- exportar PNG transparente ----------
+function corDominante(img) {        // a cor mais frequente da imagem (normalmente o papel)
+  const c = document.createElement('canvas'), n = 160;
+  c.width = n; c.height = Math.max(1, Math.round(n * img.height / img.width));
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, conta = new Map();
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const q = (d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4);
+    const v = conta.get(q) || [0, 0, 0, 0]; v[0]++; v[1] += d[i]; v[2] += d[i + 1]; v[3] += d[i + 2]; conta.set(q, v);
+  }
+  let m = null; for (const v of conta.values()) if (!m || v[0] > m[0]) m = v;
+  return m ? [m[1] / m[0], m[2] / m[0], m[3] / m[0]] : null;
+}
+function corParaTransparente(g, W, H, k) {
+  const im0 = g.getImageData(0, 0, W, H), d0 = im0.data;
+  const claro = Math.min(...k) > 170 && Math.max(...k) - Math.min(...k) < 40;
+  if (claro) {
+    // papel claro (branco, creme, fotografia de uma folha): tudo o que é tão claro como o papel
+    // fica transparente; o resto fica mais ou menos opaco conforme é mais escuro
+    const Lk = 0.299 * k[0] + 0.587 * k[1] + 0.114 * k[2];
+    const L0 = Lk - 28;                       // a partir daqui conta como papel
+    for (let i = 0; i < d0.length; i += 4) {
+      if (d0[i + 3] === 0) continue;
+      const L = 0.299 * d0[i] + 0.587 * d0[i + 1] + 0.114 * d0[i + 2];
+      const sat = Math.max(d0[i], d0[i + 1], d0[i + 2]) - Math.min(d0[i], d0[i + 1], d0[i + 2]);
+      let a = Math.max((L0 - L) / (L0 * 0.55), sat > 60 ? 1 : sat / 60 * 0.9);
+      if (L >= L0 && sat < 25) a = 0;
+      a = Math.max(0, Math.min(1, a));
+      if (a === 0) { d0[i + 3] = 0; continue; }
+      d0[i + 3] = d0[i + 3] * a;
+      if (a < 1) for (let j = 0; j < 3; j++) d0[i + j] = Math.max(0, Math.min(255, (d0[i + j] - 255 * (1 - a)) / a));
+    }
+    g.putImageData(im0, 0, 0); return;
+  }
+  corParaTransparenteExata(g, W, H, k, im0);
+}
+function corParaTransparenteExata(g, W, H, k, im) {
+  // «cor → alfa»: a cor de fundo da imagem desaparece; os traços antialiasados ficam suaves
+  const d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    let a = 0;
+    for (let j = 0; j < 3; j++) {
+      const c = d[i + j], kj = k[j];
+      const aj = c > kj ? (c - kj) / (255 - kj || 1) : c < kj ? (kj - c) / (kj || 1) : 0;
+      if (aj > a) a = aj;
+    }
+    if (a < 0.06) { d[i + 3] = 0; continue; }
+    for (let j = 0; j < 3; j++) d[i + j] = Math.max(0, Math.min(255, (d[i + j] - k[j]) / a + k[j]));
+    d[i + 3] = d[i + 3] * a;
+  }
+  g.putImageData(im, 0, 0);
+}
+async function exportar() {
+  // Exporta o que está no ecrã: imagem de fundo + traços + instrumentos visíveis.
+  // O fundo da página fica transparente e a imagem é recortada ao que tem conteúdo.
+  const r = stage.getBoundingClientRect(), W = r.width, H = r.height;
+  const k = Math.max(2, window.devicePixelRatio || 1);
+  const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext('2d');
+  g.setTransform(k * V.z, 0, 0, k * V.z, k * V.ox, k * V.oy);
+  if (fundo && fundoR) {
+    g.drawImage(fundo, fundoR.x, fundoR.y, fundoR.w, fundoR.h);
+    if (corChave) corParaTransparente(g, c.width, c.height, corChave);
+  }
+  // traços numa camada à parte (a borracha não pode apagar a imagem)
+  const ct = document.createElement('canvas'); ct.width = c.width; ct.height = c.height;
+  const gt = ct.getContext('2d');
+  gt.setTransform(k * V.z, 0, 0, k * V.z, k * V.ox, k * V.oy);
+  const antigo = ctx; ctx = gt;
+  for (const o of lista()) tracar(o.t, o.dx, o.dy, o.cor);
+  ctx = antigo;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+  g.drawImage(ct, 0, 0);
+  // instrumentos (SVG), sem pegas de rodar nem círculos de ajuda
+  const copia = svg.cloneNode(true);
+  copia.querySelectorAll('.ui').forEach(e => e.remove());
+  if (verLapis) {                       // lápis na ponta do último traço
+    const L = lista().filter(o => !o.t.borracha && o.t.pts.length);
+    const u = L[L.length - 1];
+    if (u) {
+      const p = u.t.pts[u.t.pts.length - 1];
+      const lap = document.getElementById('lapisG').cloneNode(true);
+      lap.removeAttribute('id'); lap.style.display = '';
+      lap.setAttribute('transform', `translate(${(p[0] + u.dx) * V.z + V.ox},${(p[1] + u.dy) * V.z + V.oy})`);
+      const mina = lap.querySelector('#lapisMina'); mina.removeAttribute('id'); mina.setAttribute('fill', u.cor);
+      copia.appendChild(lap);
+    }
+  }
+  copia.setAttribute('width', W); copia.setAttribute('height', H); copia.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  copia.removeAttribute('style'); copia.removeAttribute('id');
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copia)], { type: 'image/svg+xml' }));
+  await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0, c.width, c.height); res(); }; im.onerror = res; im.src = url; });
+  URL.revokeObjectURL(url);
+  // recortar à zona com conteúdo
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 8) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) { alert('Não há nada para guardar.'); return; }
+  const m = Math.round(6 * k);
+  x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(c.width - 1, x1 + m); y1 = Math.min(c.height - 1, y1 + m);
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(c, -x0, -y0);
+  const blob = await new Promise(res => o.toBlob(res, 'image/png'));
+  const agora = new Date(), dd = n => String(n).padStart(2, '0');
+  const nome = `construcao_${agora.getFullYear()}${dd(agora.getMonth() + 1)}${dd(agora.getDate())}_${dd(agora.getHours())}${dd(agora.getMinutes())}${dd(agora.getSeconds())}.png`;
+  janelaExportar(blob, nome);
+}
+// A imagem fica pronta numa janela; o toque no botão é que a guarda (o Chrome do Android
+// bloqueia transferências que não venham diretamente de um toque).
+function janelaExportar(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const fundoJ = document.createElement('div');
+  fundoJ.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:center;justify-content:center';
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'background:#fff;border-radius:14px;padding:14px;width:min(560px,92vw);font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px #0005';
+  const img = document.createElement('img');
+  img.src = url; img.className = 'previa';
+  img.style.cssText = 'max-width:100%;max-height:50vh;object-fit:contain;align-self:center;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px';
+  caixa.appendChild(img);
+  const legenda = document.createElement('div'); legenda.style.cssText = 'font-size:13px;color:#555;text-align:center'; legenda.textContent = nome;
+  caixa.appendChild(legenda);
+  const fechar = () => { fundoJ.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+  const botao = (txt, corB, fn) => {
+    const b = document.createElement('button'); b.textContent = txt;
+    b.style.cssText = 'height:50px;font-size:17px;border:0;border-radius:10px;background:' + corB;
+    b.onclick = fn; caixa.appendChild(b); return b;
+  };
+  botao('⬇️ Guardar nas Transferências', '#ffd84d', () => {
+    const a = document.createElement('a'); a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    legenda.textContent = '✔ Enviado para as Transferências: ' + nome + ' (vê no Chrome: menu ⋮ → Transferências)';
+  });
+  const f = new File([blob], nome, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    botao('📤 Partilhar (por ex. diretamente para o StarNote)', '#efeaf4', async () => {
+      try { await navigator.share({ files: [f], title: nome }); } catch (_) {}
+    });
+  }
+  botao('Fechar', '#eee', fechar);
+  fundoJ.onclick = e => { if (e.target === fundoJ) fechar(); };
+  fundoJ.appendChild(caixa); document.body.appendChild(fundoJ);
+}
+
+// ---------- escala ----------
+let avisoAtivo = false;
+function aviso(t) { avisoAtivo = true; info.textContent = t; info.style.display = ''; info.style.background = '#ffd84d'; }
+function fimAviso() { avisoAtivo = false; info.style.background = ''; mostrarInfo(); }
+function pontoEscala(x, y) {
+  calib.push([x, y]);
+  ctx.fillStyle = '#d0312d'; ctx.beginPath(); ctx.arc(x, y, 5 / V.z, 0, 7); ctx.fill();
+  if (calib.length === 1) { aviso('Agora toca no outro extremo do segmento'); return; }
+  const [[x1, y1], [x2, y2]] = calib; calib = null;
+  const d = Math.hypot(x2 - x1, y2 - y1);
+  pedirNumero('Quantos centímetros mede esse segmento?', cm => {
+    if (d > 5 && cm > 0) mudarEscala(d / (cm * 10));
+    $('escala').classList.remove('on'); fimAviso(); desenhar();
+  });
+}
+// janela com teclado numérico próprio (não depende do teclado do Android)
+function pedirNumero(pergunta, fim, unidade = ' cm') {
+  const fundoJ = document.createElement('div');
+  fundoJ.style.cssText = 'position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:center;justify-content:center;touch-action:none';
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'background:#fff;border-radius:14px;padding:16px;width:300px;font-family:system-ui,sans-serif;box-shadow:0 8px 30px #0004';
+  let valor = '';
+  caixa.innerHTML = `<div style="font-size:17px;margin-bottom:10px">${pergunta}</div>
+    <div id="visor" style="font-size:30px;text-align:right;padding:8px 12px;border:2px solid #5d4f70;border-radius:8px;min-height:50px;margin-bottom:12px"></div>
+    <div id="teclas" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>`;
+  const visor = caixa.querySelector('#visor'), teclas = caixa.querySelector('#teclas');
+  const mostrar = () => visor.textContent = (valor || '0') + unidade;
+  const fechar = v => { fundoJ.remove(); fim(v); };
+  for (const t of ['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0', '⌫', 'Cancelar', '', 'OK']) {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.style.cssText = 'height:54px;font-size:22px;border:0;border-radius:10px;background:' +
+      (t === 'OK' ? '#ffd84d' : t === 'Cancelar' ? '#eee' : '#efeaf4') + (t === 'Cancelar' ? ';font-size:15px' : '') + (t === '' ? ';visibility:hidden' : '');
+    b.onpointerdown = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (t === 'OK') fechar(parseFloat(valor.replace(',', '.')));
+      else if (t === 'Cancelar') fechar(NaN);
+      else if (t === '⌫') valor = valor.slice(0, -1);
+      else if (t === ',') { if (!valor.includes(',')) valor = (valor || '0') + ','; }
+      else if (valor.length < 6) valor += t;
+      mostrar();
+    };
+    teclas.appendChild(b);
+  }
+  mostrar();
+  fundoJ.appendChild(caixa); document.body.appendChild(fundoJ);
+}
+
+// ---------- barra ----------
+const $ = id => document.getElementById(id);
+$('ficheiro').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const leitor = new FileReader();
+  leitor.onload = () => carregarImagem(leitor.result);
+  leitor.readAsDataURL(f);
+  e.target.value = '';
+});
+$('btnImagem').onclick = () => $('ficheiro').click();
+function carregarImagem(src) {
+  const img = new Image();
+  img.onerror = () => { aviso('Não consegui abrir essa imagem (experimenta PNG ou JPG).'); setTimeout(fimAviso, 4000); };
+  img.onload = () => {
+    if (Math.max(img.width, img.height) > 2400) {          // imagens enormes (fotografias): reduzir
+      const k = 2400 / Math.max(img.width, img.height), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      carregarImagem(c.toDataURL('image/jpeg', 0.92)); return;
+    }
+    const r = stage.getBoundingClientRect();
+    const k = Math.min(r.width / img.width, r.height / img.height);
+    const w = img.width * k, h = img.height * k;
+    corDasMargens(img); corChave = corDominante(img);
+    fundo = img; fundoR = { x: ((r.width - w) / 2 - V.ox) / V.z, y: ((r.height - h) / 2 - V.oy) / V.z, w: w / V.z, h: h / V.z };
+    fundoSrc = src;
+    desenhar(); gravarAuto();
+  };
+  img.src = src;
+}
+$('semFundo').onclick = () => { fundo = null; fundoR = null; corChave = null; fundoSrc = null; mudarFundo('#fbf9f4'); desenhar(); };
+$('corFundo').addEventListener('input', e => mudarFundo(e.target.value));
+function mostrarCor(c) { $('amostraCor').style.background = c; }
+$('inputCor').addEventListener('change', e => {
+  const c = e.target.value; document.getElementById('menuCores').style.display = 'none';
+  if (modoSel && sel.length) { tracos.push({ recolor: sel.slice(), cor: c }); refazer = []; desenhar(); gravarAuto(); return; }
+  if (modoSel) escolherSelecao(false);
+  document.querySelectorAll('.cor').forEach(o => o.classList.remove('on'));
+  cor = c; mostrarCor(c); escolherBorracha(null);
+});
+$('btnInstr').onclick = () => {
+  const m = document.getElementById('menuInstr');
+  if (m.style.display === 'flex') { m.style.display = 'none'; return; }
+  ['menuCores', 'menuFormas', 'menuEsp'].forEach(id => { const x = document.getElementById(id); if (x) x.style.display = 'none'; });
+  const b = $('btnInstr').getBoundingClientRect();
+  m.style.display = 'flex'; m.style.left = (document.getElementById('bar').getBoundingClientRect().right + 8) + 'px';
+  m.style.top = Math.max(6, Math.min(b.top, window.innerHeight - m.offsetHeight - 6)) + 'px';
+};
+$('esconderInstr').onclick = () => {
+  A.vis = R.vis = C.vis = false;
+  $('btnAristo').classList.remove('on'); $('btnRegua').classList.remove('on'); $('btnCompasso').classList.remove('on');
+  atualizarAristo(); atualizarRegua(); atualizarCompasso(); mostrarInfo(); estadoInstr(); gravarAuto();
+  document.getElementById('menuInstr').style.display = 'none';
+};
+function estadoInstr() { $('btnInstr').classList.toggle('on', A.vis || R.vis || C.vis); }
+setInterval(estadoInstr, 500);
+$('btnCor').onclick = () => {
+  const m = document.getElementById('menuCores');
+  if (m.style.display === 'grid') { m.style.display = 'none'; return; }
+  document.getElementById('menuFormas').style.display = 'none';
+  const b = $('btnCor').getBoundingClientRect();
+  m.style.display = 'grid'; m.style.left = (document.getElementById('bar').getBoundingClientRect().right + 8) + 'px';
+  $('inputCor').value = cor; m.style.top = Math.max(6, Math.min(b.top, window.innerHeight - m.offsetHeight - 6)) + 'px';
+};
+document.querySelectorAll('.cor').forEach(b => b.addEventListener('click', () => { document.getElementById('menuCores').style.display = 'none'; if (!(modoSel && sel.length)) mostrarCor(b.dataset.cor); }));
+document.querySelectorAll('.cor').forEach(b => b.onclick = () => {
+  if (modoSel && sel.length) { tracos.push({ recolor: sel.slice(), cor: b.dataset.cor }); refazer = []; desenhar(); gravarAuto(); return; }
+  if (modoSel) escolherSelecao(false);
+  document.querySelectorAll('.cor').forEach(o => o.classList.remove('on'));
+  b.classList.add('on'); cor = b.dataset.cor; escolherBorracha(null);
+});
+$('selecionar').onclick = () => escolherSelecao(!modoSel);
+function lapisEm(e, ponto) {
+  const g = document.getElementById('lapisG');
+  const aDesenhar = atual && atual.pts && !atual.borracha;
+  const mostra = verLapis && e && e.pointerType !== 'touch' && aDesenhar && (!arrasto || arrasto.tipo === 'arco');
+  if (!mostra) { g.style.display = 'none'; return; }
+  const p = ponto || atual.pts[atual.pts.length - 1];
+  const X = p[0] * V.z + V.ox, Y = p[1] * V.z + V.oy;
+  g.style.display = ''; g.setAttribute('transform', `translate(${X},${Y})`);
+  document.getElementById('lapisMina').setAttribute('fill', atual.cor || cor);
+}
+function mudarLapis(on) { verLapis = on; $('lapis').classList.toggle('on', on); try { localStorage.setItem('verLapis', on ? '1' : '0'); } catch (_) {} }
+$('lapis').onclick = () => mudarLapis(!verLapis);
+try { if (localStorage.getItem('verLapis') === '1') mudarLapis(true); } catch (_) {}
+function mudarSoCaneta(on) { soCaneta = on; $('soCaneta').classList.toggle('on', on); try { localStorage.setItem('soCaneta', on ? '1' : '0'); } catch (_) {} }
+$('soCaneta').onclick = () => { mudarSoCaneta(!soCaneta); canetaVista = true; };
+try { if (localStorage.getItem('soCaneta') === '1') { mudarSoCaneta(true); canetaVista = true; } else if (localStorage.getItem('soCaneta') === '0') canetaVista = true; } catch (_) {}
+$('borracha').onclick = () => { if (modoSel) escolherSelecao(false); escolherBorracha(borracha === null ? 'traco' : borracha === 'traco' ? 'parte' : null); };
+$('tracejado').onclick = () => {
+  tracejado = !tracejado; escolherBorracha(null);
+  $('tracejado').textContent = tracejado ? '┅┅' : '━━';
+  $('tracejado').classList.toggle('on', tracejado);
+};
+// espessuras: menu com amostras (do muito fino ao grosso)
+const ESPESSURAS = [0.7, 1, 1.4, 1.9, 2.5, 4.5, 7];
+function mudarLargura(w) {
+  largura = w; $('espLinha').style.height = Math.max(1, Math.min(6, w * 0.85)) + 'px';
+  document.querySelectorAll('#menuEsp button').forEach(b => b.classList.toggle('on', +b.dataset.w === w));
+  try { localStorage.setItem('largura', w); } catch (_) {}
+}
+(() => {
+  const m = document.createElement('div'); m.id = 'menuEsp';
+  m.style.cssText = 'display:none;position:fixed;z-index:7;background:#5d4f70;padding:6px;border-radius:10px;box-shadow:0 4px 14px #0004;flex-direction:column;gap:5px';
+  for (const w of ESPESSURAS) {
+    const b = document.createElement('button'); b.dataset.w = w;
+    b.style.cssText = 'height:38px;width:120px;border:0;border-radius:8px;background:#efeaf4;display:flex;align-items:center;justify-content:center';
+    b.innerHTML = `<span style="display:block;width:84px;height:${Math.max(0.6, w)}px;background:#1d1d1f;border-radius:4px"></span>`;
+    b.onclick = () => { mudarLargura(w); m.style.display = 'none'; escolherBorracha(null); };
+    m.appendChild(b);
+  }
+  document.body.appendChild(m);
+  const css = document.createElement('style'); css.textContent = '#menuEsp button.on{outline:3px solid #ffd84d}'; document.head.appendChild(css);
+})();
+$('espessura').onclick = () => {
+  const m = document.getElementById('menuEsp');
+  if (m.style.display === 'flex') { m.style.display = 'none'; return; }
+  document.getElementById('menuCores').style.display = 'none'; document.getElementById('menuFormas').style.display = 'none';
+  const b = $('espessura').getBoundingClientRect();
+  m.style.display = 'flex'; m.style.left = (document.getElementById('bar').getBoundingClientRect().right + 8) + 'px';
+  m.style.top = Math.max(6, Math.min(b.top, window.innerHeight - m.offsetHeight - 6)) + 'px';
+};
+try { const w = parseFloat(localStorage.getItem('largura')); mudarLargura(ESPESSURAS.includes(w) ? w : 1.4); } catch (_) { mudarLargura(1.4); }
+$('exportar').onclick = exportar;
+$('desfazer').onclick = () => { if (pontoAlt) { pontoAlt = null; desenhar(); return; } if (bis) { bis.pop(); bisRefs.pop(); if (!bis.length) bis = null; desenhar(); return; } if (poli) { poli.ancoras.pop(); poli.refs.pop(); if (!poli.ancoras.length) poli = null; desenhar(); return; } sel = []; if (tracos.length) { refazer.push(tracos.pop()); desenhar(); gravarAuto(); } };
+$('refazer').onclick = () => { sel = []; if (refazer.length) { tracos.push(refazer.pop()); desenhar(); gravarAuto(); } };
+$('apagar').onclick = () => { if (tracos.length && confirmarApagar()) { refazer = tracos.slice().reverse(); tracos = []; desenhar(); gravarAuto(); } };
+function confirmarApagar() { return true; }   // pode-se recuperar com ↷
+$('btnAristo').onclick = () => { A.vis = !A.vis; $('btnAristo').classList.toggle('on', A.vis); atualizarAristo(); mostrarInfo(); };
+$('btnRegua').onclick = () => { R.vis = !R.vis; $('btnRegua').classList.toggle('on', R.vis); atualizarRegua(); mostrarInfo(); };
+function repetir(btn, fn) {       // carregar e manter = continua a aumentar/diminuir
+  let t1, t2;
+  const parar = () => { clearTimeout(t1); clearInterval(t2); };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); t1 = setTimeout(() => t2 = setInterval(fn, 40), 350); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, parar));
+}
+$('escala').onclick = () => {
+  if (calib) { calib = null; $('escala').classList.remove('on'); fimAviso(); desenhar(); return; }
+  calib = []; $('escala').classList.add('on'); document.getElementById('menuInstr').style.display = 'none'; aviso('Toca num extremo de um segmento com medida conhecida');
+};
+function mudarEscala(novo) {      // aristo, régua e compasso crescem juntos (o raio mantém-se em cm)
+  const k = novo / A.s;
+  C.px = C.nx + (C.px - C.nx) * k; C.py = C.ny + (C.py - C.ny) * k;
+  A.s = novo; atualizarAristo(); atualizarRegua(); atualizarCompasso();
+}
+function maior() { mudarEscala(Math.min(A.s * 1.02, 15)); }
+function menor() { mudarEscala(Math.max(A.s / 1.02, 1)); }
+$('btnCompasso').onclick = () => { C.vis = !C.vis; $('btnCompasso').classList.toggle('on', C.vis); atualizarCompasso(); };
+$('modo').onclick = () => {
+  C.tracar = !C.tracar;
+  $('modo').textContent = C.tracar ? '⌒  Compasso: traçar' : '↔️  Compasso: abrir';
+  $('modo').classList.toggle('on', C.tracar);
+};
+
+// ---------- início ----------
+// ---------- guardar e abrir ----------
+function estado() {
+  const id = new Map(); let n = 0;
+  const r1 = p => p[2] !== undefined ? [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 100) / 100] : [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  const dados = t => { id.set(t, n++); const d = { cor: t.cor, w: t.w, tr: !!t.tr, borracha: !!t.borracha, pts: t.pts.map(r1) };
+    if (t.forma) { d.forma = t.forma; d.ancoras = t.ancoras.map(r1); }
+    if (t.fechado) d.fechado = true;
+    if (t.fill) d.fill = t.fill;
+    if (t.estilo) d.estilo = t.estilo;
+    if (t.id) d.id = t.id; if (t.anc0) d.anc0 = t.anc0; if (t.liga) d.liga = t.liga; if (t.dep) d.dep = t.dep; if (t.lados) d.lados = t.lados;
+    if (t.rotulo) { d.rotulo = t.rotulo; d.fs = t.fs; if (t.rotOff) d.rotOff = t.rotOff; }
+    if (t.arco) d.arco = { c: t.arco.c, r: t.arco.r, min: t.arco.min, max: t.arco.max };
+    return d; };
+  const ids = a => a.map(x => id.get(x)).filter(i => i !== undefined);
+  const tr = tracos.map(t => t.pts ? { s: dados(t) } : t.add ? { add: t.add.map(dados) }
+    : t.remove ? { remove: ids(t.remove) } : t.move ? { move: ids(t.move), dx: t.dx, dy: t.dy } : t.arrasto ? { arrasto: t.arrasto, d: t.d } : { recolor: ids(t.recolor), cor: t.cor });
+  return { v: 2, tracos: tr, fundo: fundoSrc ? { src: fundoSrc, R: fundoR, chave: corChave } : null,
+    corPagina: $('corFundo').value,
+    A: { x: A.x, y: A.y, ang: A.ang, s: A.s, vis: A.vis }, R: { x: R.x, y: R.y, ang: R.ang, vis: R.vis },
+    C: { nx: C.nx, ny: C.ny, px: C.px, py: C.py, vis: C.vis }, V: { z: V.z, ox: V.ox, oy: V.oy } };
+}
+function repor(e) {
+  if (!e || (e.v !== 1 && e.v !== 2)) return false;
+  tracos = []; sel = [];
+  if (e.v === 1) for (const t of e.tracos) tracos.push(t.remove ? { remove: t.remove.map(i => tracos[i]).filter(Boolean) } : t);
+  else {
+    const obj = [];
+    const novo = d => { obj.push(d); return d; };
+    const refs = a => a.map(i => obj[i]).filter(Boolean);
+    for (const t of e.tracos) tracos.push(t.s ? novo(t.s) : t.add ? { add: t.add.map(novo) } : t.remove ? { remove: refs(t.remove) }
+      : t.move ? { move: refs(t.move), dx: t.dx, dy: t.dy } : t.arrasto ? { arrasto: t.arrasto, d: t.d } : { recolor: refs(t.recolor), cor: t.cor });
+  }
+  refazer = [];
+  Object.assign(A, e.A); Object.assign(R, e.R); Object.assign(C, e.C); Object.assign(V, e.V);
+  mudarFundo(e.corPagina || '#fbf9f4');
+  fundo = null; fundoR = null; corChave = null; fundoSrc = null;
+  if (e.fundo) {
+    const img = new Image();
+    img.onload = () => { fundo = img; fundoR = e.fundo.R; corChave = e.fundo.chave; fundoSrc = e.fundo.src; desenhar(); };
+    img.src = e.fundo.src;
+  }
+  $('btnAristo').classList.toggle('on', A.vis); $('btnRegua').classList.toggle('on', R.vis); $('btnCompasso').classList.toggle('on', C.vis);
+  atualizarAristo(); atualizarRegua(); aplicarVista();
+  return true;
+}
+// gravação automática no próprio tablet (IndexedDB)
+function bd() {
+  return new Promise((ok, erro) => {
+    const p = indexedDB.open('construcoes', 1);
+    p.onupgradeneeded = () => p.result.createObjectStore('estado');
+    p.onsuccess = () => ok(p.result); p.onerror = () => erro(p.error);
+  });
+}
+let tempoAuto = null;
+function gravarAuto() {
+  clearTimeout(tempoAuto);
+  tempoAuto = setTimeout(async () => {
+    try { const d = await bd(); d.transaction('estado', 'readwrite').objectStore('estado').put(estado(), 'ultimo'); } catch (_) {}
+  }, 800);
+}
+async function lerAuto() {
+  try {
+    const d = await bd();
+    return await new Promise(ok => { const q = d.transaction('estado').objectStore('estado').get('ultimo'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+  } catch (_) { return null; }
+}
+window.addEventListener('pointerup', () => gravarAuto());
+document.addEventListener('visibilitychange', () => { if (document.hidden) gravarAuto(); });
+
+function menuGuardar() {
+  const fundoJ = document.createElement('div');
+  fundoJ.style.cssText = 'position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:center;justify-content:center';
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'background:#fff;border-radius:14px;padding:16px;width:320px;font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px #0004';
+  caixa.innerHTML = '<div style="font-size:17px">Construção</div><div style="font-size:13px;color:#555">O que fazes fica guardado automaticamente neste tablet. Para teres várias construções, guarda cada uma num ficheiro.</div>';
+  const op = (txt, cor, fn) => {
+    const b = document.createElement('button'); b.textContent = txt;
+    b.style.cssText = 'height:50px;font-size:17px;border:0;border-radius:10px;background:' + cor;
+    b.onclick = () => { fundoJ.remove(); fn && fn(); }; caixa.appendChild(b);
+  };
+  op('💾 Guardar num ficheiro', '#ffd84d', guardarFicheiro);
+  op('📂 Abrir um ficheiro', '#efeaf4', () => $('abrirFich').click());
+  op('🆕 Nova construção', '#efeaf4', novaConstrucao);
+  op('Fechar', '#eee');
+  fundoJ.onclick = e => { if (e.target === fundoJ) fundoJ.remove(); };
+  fundoJ.appendChild(caixa); document.body.appendChild(fundoJ);
+}
+function guardarFicheiro() {
+  const blob = new Blob([JSON.stringify(estado())], { type: 'application/json' });
+  const nome = 'construcao_' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.json';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  aviso('Guardado nas Transferências: ' + nome); setTimeout(fimAviso, 3000);
+}
+$('abrirFich').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const l = new FileReader();
+  l.onload = () => {
+    let ok = false; try { ok = repor(JSON.parse(l.result)); } catch (_) {}
+    if (ok) { gravarAuto(); aviso('Construção aberta: ' + f.name); } else aviso('Este ficheiro não é uma construção desta página.');
+    setTimeout(fimAviso, 3000);
+  };
+  l.readAsText(f); e.target.value = '';
+});
+function novaConstrucao() {
+  sel = []; tracos = []; refazer = []; fundo = null; fundoR = null; corChave = null; fundoSrc = null;
+  mudarFundo('#fbf9f4'); V.z = 1; V.ox = 0; V.oy = 0;
+  A.ang = 0; R.ang = 0; A.vis = true; R.vis = false; C.vis = true;
+  posicoesIniciais();
+  $('btnAristo').classList.add('on'); $('btnRegua').classList.remove('on'); $('btnCompasso').classList.add('on');
+  atualizarAristo(); atualizarRegua(); aplicarVista(); gravarAuto();
+}
+$('guardar').onclick = menuGuardar;
+
+function posicoesIniciais() {
+  const r = stage.getBoundingClientRect();
+  A.s = Math.max(2.5, Math.min(5, r.width / 260));
+  A.x = r.width * 0.35; A.y = r.height * 0.85;
+  C.nx = r.width * 0.68; C.ny = r.height * 0.6; C.px = C.nx + 30 * A.s; C.py = C.ny;
+  R.x = r.width * 0.1; R.y = r.height * 0.15;
+}
+function inicio() {
+  posicoesIniciais();
+  construirAristo(); construirRegua(); construirCompasso();
+  atualizarAristo(); atualizarRegua(); atualizarCompasso();
+  dimensionar();
+  lerAuto().then(e => { if (e) repor(e); });
+}
+window.addEventListener('resize', dimensionar);
+document.addEventListener('contextmenu', e => { if (!e.target.classList.contains('previa')) e.preventDefault(); });
+document.addEventListener('pointerdown', e => {          // tocar fora fecha os menus
+  if (e.target.closest('#menuCores, #menuFormas, #menuEsp, #menuInstr, #btnCor, #formas, #espessura, #btnInstr')) return;
+  document.getElementById('menuCores').style.display = 'none';
+  document.getElementById('menuFormas').style.display = 'none';
+  const me = document.getElementById('menuEsp'); if (me) me.style.display = 'none';
+  document.getElementById('menuInstr').style.display = 'none';
+}, true);
+repetir($('maior'), maior); repetir($('menor'), menor);
+stage.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = posEcra(e); zoomEm(e.deltaY < 0 ? 1.1 : 1 / 1.1, x, y); }, { passive: false });
+function centro() { const r = stage.getBoundingClientRect(); return [r.width / 2, r.height / 2]; }
+$('zoomAjustar').onclick = () => { V.z = 1; V.ox = 0; V.oy = 0; aplicarVista(); };
+inicio();
+
+// ---------- funcionar sem internet (quando está no GitHub Pages) ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw-construcoes.js').catch(() => {});
+}
+</script>
+</body>
+</html>
