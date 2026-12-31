@@ -33,7 +33,15 @@ header button:disabled{opacity:.35;cursor:default}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #saveBtn{background:var(--acc);color:#111}}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:15px}
 .chk input{width:20px;height:20px}
-.sp{flex:1}
+.zm{display:flex;gap:6px}
+/* em ecrãs largos (tablet, computador): botões numa coluna à esquerda */
+@media (min-width:700px){
+  body{padding-left:220px}
+  header{position:fixed;left:0;top:0;bottom:0;width:220px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px;padding:16px 12px;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto}
+  header h1{margin:0 0 8px}
+  header button{justify-content:flex-start}
+  .zm button{flex:1;justify-content:center}
+}
 </style>
 <header>
   <h1>Links no PDF</h1>
@@ -41,8 +49,10 @@ header button:disabled{opacity:.35;cursor:default}
   <input type="file" id="file" accept="application/pdf,.pdf" hidden>
   <label class="chk"><input type="checkbox" id="finger"> Desenhar com o dedo</label>
   <label class="chk"><input type="checkbox" id="border"> Contorno azul visível</label>
+  <div class="zm">
   <button id="zOut" aria-label="Reduzir" title="Reduzir"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
   <button id="zIn" aria-label="Ampliar" title="Ampliar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
+  </div>
   <button id="saveBtn" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar PDF</button>
 </header>
 
