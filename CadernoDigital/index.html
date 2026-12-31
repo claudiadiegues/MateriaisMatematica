@@ -488,9 +488,10 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <ul class="nbl" id="nbList"></ul>
   <div class="acts" style="justify-content:flex-start">
     <button class="pri" id="nbNew">Novo caderno</button>
+    <button id="nbOpen">Abrir ficheiro (PDF, .xopp, .note)</button>
     <button id="nbBackup">Guardar cópia (.json)</button>
     <button id="nbXopp">Guardar para o Xournal++ (.xopp)</button>
-    <button id="nbImport">Abrir cópia</button>
+    <button id="nbImport">Abrir cópia (.json)</button>
     <input type="file" id="nbFile" accept=".json,application/json" hidden>
   </div>
   <section id="syncBox"><b>Levar todos os cadernos (pen ou outra pasta)</b><p id="syncInfo" role="status"></p>
@@ -2716,7 +2717,7 @@ async function getPdfjs(){
   await loadScript(B+'pdf.min.js');await loadScript(B+'pdf.worker.min.js');
   window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';return window.pdfjsLib;
 }
-$('openPdf').addEventListener('click',()=>$('pdfFile').click());
+$('openPdf').addEventListener('click',()=>$('pdfFile').click());$('nbOpen').addEventListener('click',()=>{$('dNb').close();$('pdfFile').click()});
 /* ---------- gravar em .xopp ----------
    Cada página leva as camadas Fundo (só se houver PDF por baixo), Enunciado e Resolução. As figuras e as tabelas vão como traços. */
 async function gz(t){return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).blob()}
