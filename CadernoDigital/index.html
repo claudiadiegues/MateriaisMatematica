@@ -514,7 +514,7 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 </dialog>
 <dialog id="dPen" aria-labelledby="penH">
   <h2 id="penH">Botão da caneta</h2>
-  <p>1. Mantenha o botão carregado e risque dentro da caixa.<br>2. Se nada mudar, carregue só no botão, com a caneta no ar.</p>
+  <p>1. Risque na caixa com o botão <b>carregado</b>.<br>2. Com a caneta no ar, por cima da caixa, carregue no botão uma vez, duas vezes e com um toque longo.</p>
   <div id="penBox" style="height:150px;border:2px dashed #8a8f86;border-radius:12px;touch-action:none;background:#fff;user-select:none"></div>
   <p id="penOut" role="status" style="font-weight:600"></p><p class="note" id="penRaw"></p>
   <div class="acts" style="justify-content:flex-start"><button class="pri" id="penUse" hidden>Usar este botão</button><button id="penNo" hidden>Deixar de usar a tecla</button><button id="penX">Fechar</button></div>
@@ -1439,7 +1439,7 @@ sc.addEventListener('pointerdown',e=>{
     const [x,y]=pagePt(page,e);
     if(tool==='fita'){ftNew(e,page,pi,x,y);return}
     // botão lateral ou ponta de trás da caneta = borracha
-    if(tool==='er'||(e.pointerType==='pen'&&(e.buttons&34))){erasing={pi,page,id:e.pointerId,snapped:false,x,y};if(tool!=='er')toolShow('er');ring(e);eraseAt(x,y);return}
+    if(tool==='er'||penEr(e)){erasing={pi,page,id:e.pointerId,snapped:false,x,y};if(tool!=='er')toolShow('er');ring(e);eraseAt(x,y);return}
     layReady(pi);strokePi=pi;stroke={t:tool,c:tool==='hl'?hlColor:color,w:tool==='hl'?size*6+6:size,k:kind,ds:tool==='pen'?dash:'',sim:!(e.pointerType==='pen'&&e.pressure>0&&e.pressure!==0.5),p:[[r2(x),r2(y),r2(pressure(e))]],page,rect:page.getBoundingClientRect(),sb:stab,id:e.pointerId};
     liveStart();
     return;
@@ -1512,6 +1512,21 @@ sc.addEventListener('pointerrawupdate',e=>{if(stroke&&e.pointerId===stroke.id&&!
 
 /* Botão lateral da caneta: enquanto está carregado apaga; ao largar volta a ferramenta que estava.
    Se o tablet o enviar como tecla (penKey), um toque troca para a borracha e outro volta atrás. */
+// Há tablets (o TCL, por exemplo) que só mostram o botão com a caneta no ar e o calam ao tocar: guarda-se o que se viu logo antes
+let penAir=false,penAirT=-1e9;
+function penEr(e){return e.pointerType==='pen'&&(!!(e.buttons&34)||(penAir&&e.timeStamp-penAirT<900))}
+function penHover(e){if(e.pointerType!=='pen'||(e.buttons&1)||e.pressure>0||stroke||erasing||e.type==='pointerdown')return;
+  const b=!!(e.buttons&34);penAirT=e.timeStamp;if(b!==penAir){penAir=b;if(['pen','hl','er'].includes(tool))toolShow(b?'er':tool)}}
+for(const t of ['pointermove','pointerover'])document.addEventListener(t,penHover,{capture:true,passive:true});
+/* toque com dois dedos: passa à borracha e, da outra vez, volta à ferramenta que estava */
+const tap2=new Map();let tap2T=0,tap2Ok=false;
+sc.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;
+  if(!tap2.size){tap2T=e.timeStamp;tap2Ok=true}
+  tap2.set(e.pointerId,[e.clientX,e.clientY]);if(penDown||e.timeStamp-lastPen<500||e.width*e.height>2000||tap2.size>2||e.timeStamp-tap2T>300||e.target.closest('.ins,.hd,.lkb,.gb'))tap2Ok=false;
+  if(tap2.size===2&&tap2Ok)ftT=null},{passive:true,capture:true});
+sc.addEventListener('pointermove',e=>{const q=tap2.get(e.pointerId);if(q&&Math.hypot(e.clientX-q[0],e.clientY-q[1])>14)tap2Ok=false},{passive:true,capture:true});
+for(const t of ['pointerup','pointercancel'])sc.addEventListener(t,e=>{if(!tap2.has(e.pointerId))return;const n=tap2.size;if(t==='pointercancel')tap2Ok=false;if(n===2)tap2.two=1;tap2.delete(e.pointerId);
+  if(!tap2.size){const ok=tap2.two&&tap2Ok&&e.timeStamp-tap2T<450;tap2.two=0;if(ok)setTimeout(()=>{select(null);clearG();penTog();toast(tool==='er'?'Borracha. Dois dedos para voltar.':({pen:'Caneta',hl:'Marcador',las:'Laser',fita:'Fita',txt:'Texto',sel:'Selecionar'}[tool]||'')+'.',1500)})}},{passive:true});
 function toolShow(t){document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))}
 function penToEr(e){
   const s=stroke,{page}=s,pi=strokePi,[x,y]=pagePt(page,e);
@@ -1519,25 +1534,29 @@ function penToEr(e){
   penDown=true;flushInk();erasing={pi,page,id:e.pointerId,snapped:false,x,y};toolShow('er');ring(e);eraseAt(x,y)}
 let penKey='',penBack='pen',penT=0;try{penKey=localStorage.getItem('cd.penKey')||''}catch(_){}
 const keyId=e=>e.code&&e.code!=='Unidentified'?e.code:e.key&&e.key!=='Unidentified'?e.key:e.keyCode?'#'+e.keyCode:'';
-const penTog=()=>{if(tool==='er')setTool(penBack);else{penBack=tool==='hl'?'hl':'pen';setTool('er')}};
+const penTog=()=>{if(tool==='er')setTool(penBack);else{penBack=tool;setTool('er')}};
 addEventListener('keydown',e=>{if(!penKey||keyId(e)!==penKey||$('dPen').open)return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;penT=e.timeStamp;penTog()},{capture:true});
 addEventListener('keyup',e=>{if(!penKey||keyId(e)!==penKey||$('dPen').open)return;e.preventDefault();e.stopImmediatePropagation();if(e.timeStamp-penT>450&&tool==='er')penTog()},{capture:true}); // ficou carregado: ao largar, volta
 sc.addEventListener('contextmenu',e=>{if(e.pointerType==='pen'||performance.now()-lastPen<1200)e.preventDefault()});
 /* teste: mostra o que o tablet envia quando se carrega no botão */
 let penSeen='';
 function penMsg(t,k){$('penOut').textContent=t;penSeen=k||'';$('penUse').hidden=!k;$('penNo').hidden=!penKey}
-function penPtr(e){if(e.pointerType==='touch')return;const b=e.buttons,ok=(b&34)||e.button===2||e.button===5,box=$('penBox');
+let penLog=new Map(); // sinais diferentes, com o número de vezes: é o que interessa ver numa captura
+function penAdd(k){penLog.set(k,(penLog.get(k)||0)+1);$('penRaw').innerHTML='Sinais: '+[...penLog].map(([a,n])=>esc(a)+' ×'+n).join('<br>')}
+function penPtr(e){penAdd([e.pointerType||'?',e.type.replace('pointer',''),'b'+e.button,'bs'+e.buttons,e.pressure>0?'toca':'ar',e.width>40?'largo':''].join(' ').trim());if(e.pointerType==='touch')return;const b=e.buttons,ok=(b&34)||e.button===2||e.button===5,box=$('penBox');
   if(e.type==='pointerdown')box.setPointerCapture?.(e.pointerId);
   if(ok){box._ok=1;penMsg('O botão funciona. Com ele carregado, a caneta apaga; ao largar, volta a escrever. Não precisa de ativar nada.')}
-  else if(!box._ok&&e.type==='pointerdown')penMsg('Senti a caneta'+(e.pointerType==='pen'?'':' (o tablet diz que é «'+e.pointerType+'»)')+', mas sem o botão. Mantenha-o carregado e toque outra vez.');
-  $('penRaw').textContent='Dados: '+e.pointerType+' · '+e.type.replace('pointer','')+' · botão '+e.button+' · botões '+b+' · pressão '+(+e.pressure).toFixed(2)}
+  else if(!box._ok&&e.type==='pointerdown')penMsg('Senti a caneta'+(e.pointerType==='pen'?'':' (o tablet diz que é «'+e.pointerType+'»)')+', mas sem o botão. Mantenha-o carregado e toque outra vez.');}
 for(const t of ['pointerdown','pointermove','pointerup','pointercancel'])$('penBox').addEventListener(t,penPtr);
-$('penBox').addEventListener('contextmenu',e=>e.preventDefault());
-$('dPen').addEventListener('keydown',e=>{const k=keyId(e);if(!k||/^(Tab|Enter|Space|Escape|Shift|Control|Alt|Meta)/.test(k))return;e.preventDefault();penMsg('O botão envia uma tecla ('+k+'). Se foi mesmo o botão da caneta, toque em «Usar este botão».',k);$('penRaw').textContent='Dados: tecla '+[e.key,e.code,e.keyCode].join(' · ')});
+$('penBox').addEventListener('contextmenu',e=>{e.preventDefault();penAdd('menu')});
+for(const t of ['auxclick','click','wheel'])$('penBox').addEventListener(t,e=>penAdd(t+' b'+e.button),{passive:true});
+for(const t of ['blur','focus'])addEventListener(t,()=>{if($('dPen').open)penAdd('janela '+t)});
+document.addEventListener('visibilitychange',()=>{if($('dPen').open)penAdd('página '+document.visibilityState)});
+$('dPen').addEventListener('keydown',e=>{const k=keyId(e);if(!e.repeat)penAdd('tecla '+[e.key,e.code,e.keyCode].join('/'));if(!k||/^(Tab|Enter|Space|Escape|Shift|Control|Alt|Meta)/.test(k))return;e.preventDefault();penMsg('O botão envia uma tecla ('+k+'). Se foi mesmo o botão da caneta, toque em «Usar este botão».',k);});
 $('penUse').addEventListener('click',()=>{penKey=penSeen;keep('penKey',penKey);$('dPen').close();toast('Pronto: um toque no botão passa à borracha e outro volta à caneta.',4000)});
 $('penNo').addEventListener('click',()=>{penKey='';try{localStorage.removeItem('cd.penKey')}catch(_){}penMsg('O botão deixou de estar ligado a esta tecla.')});
 $('penX').addEventListener('click',()=>$('dPen').close());
-$('penTest').addEventListener('click',()=>{$('dNb').close();$('penBox')._ok=0;$('penRaw').textContent='';penMsg('À espera da caneta…');$('dPen').showModal()});
+$('penTest').addEventListener('click',()=>{$('dNb').close();$('penBox')._ok=0;penLog.clear();$('penRaw').textContent='';penMsg('À espera da caneta…');$('dPen').showModal()});
 function endPtr(e){
   if(segA&&e.pointerId===segA.id){segUp(e);return}
   ftUp(e);
@@ -1743,7 +1762,7 @@ function insDown(e){
   const pi=+page.dataset.pi,rect=page.getBoundingClientRect(),[x,y]=pagePt(page,e,rect),base={id:e.pointerId,pi,page,rect,x,y,cx:e.clientX,cy:e.clientY};
   const go=a=>{e.preventDefault();noMouse=true;IA={...base,...a};sc.setPointerCapture(e.pointerId);if(e.pointerType==='pen'){penDown=true;lastPen=e.timeStamp}touches.clear();if(document.activeElement?.isContentEditable)document.activeElement.blur();return true};
   const knobHit=part&&part!=='body';
-  if(!knobHit&&(tool==='pen'||tool==='hl')&&wantsDraw(e)&&!(e.pointerType==='pen'&&(e.buttons&34))){
+  if(!knobHit&&(tool==='pen'||tool==='hl')&&wantsDraw(e)&&!penEr(e)){
     const g=nearGuide(pi,x,y);
     if(g){clearG();select(null);flushInk();layReady(pi);go({m:'edge',g,t0:g.t,t1:g.t,s:newShape()});shapeLive();tip(e,g.tip(g.t,g.t,g.t));return true}}
   if(!el)return false;
