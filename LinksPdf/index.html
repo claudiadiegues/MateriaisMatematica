@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a56db">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Links no PDF</title>
+<meta name="claude:search" content="Ferramenta para acrescentar links clicáveis a um PDF já feito. Abre-se o PDF, desenha-se um retângulo no sítio pretendido e cola-se o endereço, por exemplo de um vídeo de resolução. O PDF original mantém-se e ganha zonas clicáveis. Semelhante às ferramentas de inserir hiperligações de editores de PDF.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d8d8d4,#1a1a19);--bar:light-dark(#fff,#262624);--ink:light-dark(#111,#eee);--mut:light-dark(#5c5c58,#aaa);--acc:#ffe600;--line:light-dark(#c4c4bf,#3d3d39);--hov:light-dark(#efefec,#33332f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px}
+header h1{font-size:20px;margin:0 8px 0 0;line-height:1}
+header button{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+header button:hover{background:var(--hov)}
+header button:disabled{opacity:.35;cursor:default}
+#saveBtn{background:#111;color:#fff;border-color:#111}
+:root[data-theme=dark] #saveBtn{background:var(--acc);color:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #saveBtn{background:var(--acc);color:#111}}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.chk input{width:20px;height:20px}
+.sp{flex:1}
+</style>
+<header>
+  <h1>Links no PDF</h1>
+  <button id="openBtn"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 17v-7M9 13l3-3 3 3"/></svg>Abrir PDF</button>
+  <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  <label class="chk"><input type="checkbox" id="finger"> Desenhar com o dedo</label>
+  <label class="chk"><input type="checkbox" id="border"> Contorno azul visível</label>
+  <span class="sp"></span>
+  <button id="zOut" aria-label="Reduzir" title="Reduzir"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
+  <button id="zIn" aria-label="Ampliar" title="Ampliar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
+  <button id="saveBtn" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar PDF</button>
+</header>
+
+<style>
+#empty{max-width:720px;margin:7vh auto;padding:0 16px}
+#empty .drop{background:var(--bar);border:2px dashed var(--line);border-radius:16px;padding:36px 24px;text-align:center}
+#empty h2{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 12px}
+#empty p{color:var(--mut);margin:0 auto 20px;max-width:52ch}
+#empty .big{height:52px;padding:0 22px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:700;cursor:pointer}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:22px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--bar);border-radius:12px;padding:14px 16px;border-top:4px solid var(--acc)}
+.steps b{display:block}
+.steps span{color:var(--mut);font-size:15px}
+</style>
+<section id="empty">
+  <div class="drop">
+    <h2>Pôr links num PDF já feito</h2>
+    <p>Abra o PDF exportado do StarNote (ou de outro sítio), desenhe uma zona por cima de onde quer o link e cole o endereço do vídeo ou da página. O PDF fica igual, com zonas clicáveis.</p>
+    <button class="big" id="openBig">Abrir PDF</button>
+  </div>
+  <ol class="steps">
+    <li><b>1. Abrir</b><span>Escolha o PDF no tablet ou no computador.</span></li>
+    <li><b>2. Desenhar a zona</b><span>Com a caneta ou o rato, arraste um retângulo. O dedo desloca a página.</span></li>
+    <li><b>3. Colar o endereço</b><span>Um vídeo no YouTube ou no Drive partilhado com «qualquer pessoa com o link».</span></li>
+    <li><b>4. Guardar</b><span>O novo PDF fica com o nome terminado em «com links».</span></li>
+  </ol>
+</section>
+
+<style>
+#view{display:none;padding:18px 10px 40px}
+#pages{display:flex;flex-direction:column;align-items:center;gap:18px}
+.pg{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.08)}
+.pg canvas{display:block}
+.ov{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.lr{position:absolute;border:2px solid #1a56db;background:rgba(26,86,219,.15);border-radius:3px;cursor:pointer}
+.lr span{position:absolute;left:-2px;bottom:100%;margin-bottom:2px;background:#1a56db;color:#fff;font-size:12px;line-height:1;padding:3px 6px;border-radius:4px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.lr.tmp{border-style:dashed}
+.pn{position:absolute;right:8px;bottom:6px;font-size:12px;color:#888}
+#list{max-width:900px;margin:28px auto 0;background:var(--bar);border-radius:14px;padding:16px 18px}
+#list h2{margin:0 0 8px;font-size:20px}
+#list ul{list-style:none;margin:0;padding:0}
+#list li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+#list li .u{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list li .u small{color:var(--mut);display:block}
+#list li button{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+#list .none{color:var(--mut);margin:0}
+</style>
+<section id="view">
+  <div id="pages"></div>
+  <div id="list"><h2>Links neste PDF</h2><ul id="ul"></ul><p class="none" id="none">Ainda não há links. Desenhe uma zona por cima do PDF.</p></div>
+</section>
+
+<style>
+dialog{border:0;border-radius:14px;padding:20px;width:min(460px,92vw);background:var(--bar);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 10px;font-size:22px;line-height:1.1}
+dialog label{display:block;margin:10px 0 4px;font-weight:500}
+dialog input[type=text]{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:var(--bg)}
+.acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.acts button{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer}
+.acts .pri{background:#111;color:#fff;border-color:#111}
+.acts .sp{flex:1}
+#err{color:#c0262d;min-height:1.4em;margin:6px 0 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+</style>
+<dialog id="dlg">
+  <h2 id="dT">Novo link</h2>
+  <label for="url">Endereço</label>
+  <input type="text" id="url" placeholder="https://youtu.be/..." inputmode="url" autocapitalize="off" autocomplete="off">
+  <label for="note">Nota para si (opcional, não aparece no PDF)</label>
+  <input type="text" id="note" placeholder="Ex.: resolução do exercício 3">
+  <p id="err"></p>
+  <div class="acts"><button id="dDel" hidden>Apagar link</button><span class="sp"></span><button id="dNo">Cancelar</button><button class="pri" id="dOk">Guardar</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m,ms=2800){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
+let bytes=null,fileName='documento',pdf=null,info=[],links=[],zoom=1,fingerDraw=false;
+try{fingerDraw=localStorage.getItem('lp.finger')==='1';$('finger').checked=fingerDraw;$('border').checked=localStorage.getItem('lp.border')==='1'}catch(_){}
+$('finger').addEventListener('change',e=>{fingerDraw=e.target.checked;try{localStorage.setItem('lp.finger',fingerDraw?'1':'0')}catch(_){}});
+$('border').addEventListener('change',e=>{try{localStorage.setItem('lp.border',e.target.checked?'1':'0')}catch(_){}});
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* abrir */
+const pick=()=>$('file').click();
+$('openBtn').addEventListener('click',pick);$('openBig').addEventListener('click',pick);
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(f)});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)openFile(f)});
+async function openFile(f){
+  if(links.length&&!confirmLeave())return;
+  try{
+    if(!window.pdfjsLib||!window.PDFLib)throw new Error('lib');
+    toast('A abrir o PDF…',15000);
+    bytes=new Uint8Array(await f.arrayBuffer());fileName=f.name.replace(/\.pdf$/i,'')||'documento';
+    pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
+    info=[];links=[];
+    for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);info.push({p,vp1:p.getViewport({scale:1})})}
+    $('empty').style.display='none';$('view').style.display='block';$('saveBtn').disabled=false;
+    zoom=1;await renderAll();renderList();toast('Desenhe uma zona por cima do sítio onde quer o link.',3500);
+  }catch(err){toast(err&&err.message==='lib'?'As bibliotecas ainda não carregaram. Verifique a internet.':'Não consegui abrir este PDF (pode ter palavra-passe).',5000)}
+}
+function confirmLeave(){return true}
+
+/* desenhar páginas */
+function baseWidth(){return Math.min(900,document.documentElement.clientWidth-20)}
+async function renderAll(){
+  const box=$('pages');box.innerHTML='';const dpr=Math.min(2,window.devicePixelRatio||1);
+  for(let i=0;i<info.length;i++){
+    const {p,vp1}=info[i],s=baseWidth()/vp1.width*zoom,vp=p.getViewport({scale:s});info[i].s=s;
+    const d=document.createElement('div');d.className='pg';d.style.width=vp.width+'px';d.style.height=vp.height+'px';
+    d.innerHTML='<canvas></canvas><div class="ov" data-i="'+i+'"></div><span class="pn">'+(i+1)+'/'+info.length+'</span>';
+    box.appendChild(d);
+    const c=d.querySelector('canvas');c.width=Math.round(vp.width*dpr);c.height=Math.round(vp.height*dpr);c.style.width=vp.width+'px';c.style.height=vp.height+'px';
+    await p.render({canvasContext:c.getContext('2d'),viewport:p.getViewport({scale:s*dpr})}).promise;
+    drawRects(i);
+  }
+}
+function drawRects(i){
+  const ov=document.querySelector('.ov[data-i="'+i+'"]');if(!ov)return;const W=ov.clientWidth,H=ov.clientHeight;
+  ov.innerHTML=links.map((l,k)=>l.i!==i?'':'<div class="lr" data-k="'+k+'" style="left:'+l.fx*W+'px;top:'+l.fy*H+'px;width:'+l.fw*W+'px;height:'+l.fh*H+'px"><span>'+esc(l.note||l.url)+'</span></div>').join('');
+}
+function renderList(){
+  $('none').hidden=links.length>0;
+  $('ul').innerHTML=links.map((l,k)=>'<li><span class="u">'+esc(l.url)+'<small>Página '+(l.i+1)+(l.note?' · '+esc(l.note):'')+'</small></span><button data-e="'+k+'">Editar</button><button data-d="'+k+'">Apagar</button></li>').join('');
+}
+$('ul').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e)openDlg(+b.dataset.e);else{const l=links[+b.dataset.d];links.splice(+b.dataset.d,1);drawRects(l.i);renderList()}});
+$('zIn').addEventListener('click',async()=>{if(!pdf)return;keepScroll(async()=>{zoom=Math.min(3,zoom*1.2);await renderAll()})});
+$('zOut').addEventListener('click',async()=>{if(!pdf)return;keepScroll(async()=>{zoom=Math.max(.4,zoom/1.2);await renderAll()})});
+async function keepScroll(fn){const r=window.scrollY/Math.max(1,document.body.scrollHeight);await fn();window.scrollTo(0,r*document.body.scrollHeight)}
+
+/* desenhar zonas: caneta e rato desenham; o dedo desloca (a não ser que a opção esteja ligada) */
+let drag=null,tmp=null,touch=null;
+$('pages').addEventListener('pointerdown',e=>{
+  const ov=e.target.closest('.ov');if(!ov)return;
+  const r=e.target.closest('.lr');
+  if(e.pointerType==='touch'&&!fingerDraw){touch={id:e.pointerId,y:e.clientY,x:e.clientX,sy:e.clientY,sx:e.clientX,moved:false,r};return}
+  if(r){e.preventDefault();openDlg(+r.dataset.k);return}
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  e.preventDefault();ov.setPointerCapture(e.pointerId);
+  const b=ov.getBoundingClientRect();drag={ov,id:e.pointerId,b,x0:e.clientX-b.left,y0:e.clientY-b.top,x1:e.clientX-b.left,y1:e.clientY-b.top};
+  tmp=document.createElement('div');tmp.className='lr tmp';ov.appendChild(tmp);place();
+});
+$('pages').addEventListener('pointermove',e=>{
+  if(drag&&e.pointerId===drag.id){drag.x1=Math.max(0,Math.min(drag.b.width,e.clientX-drag.b.left));drag.y1=Math.max(0,Math.min(drag.b.height,e.clientY-drag.b.top));place();return}
+  if(touch&&e.pointerId===touch.id){const dy=e.clientY-touch.y,dx=e.clientX-touch.x;touch.y=e.clientY;touch.x=e.clientX;if(Math.hypot(e.clientX-touch.sx,e.clientY-touch.sy)>8)touch.moved=true;if(touch.moved)window.scrollBy(-dx,-dy)}
+});
+function place(){const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1);tmp.style.left=x+'px';tmp.style.top=y+'px';tmp.style.width=Math.abs(drag.x1-drag.x0)+'px';tmp.style.height=Math.abs(drag.y1-drag.y0)+'px'}
+function endPtr(e){
+  if(touch&&e.pointerId===touch.id){const t=touch;touch=null;if(!t.moved&&t.r&&e.type==='pointerup')openDlg(+t.r.dataset.k);return}
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const w=Math.abs(d.x1-d.x0),h=Math.abs(d.y1-d.y0);
+  if(w<10||h<8||e.type==='pointercancel'){tmp.remove();tmp=null;if(e.type==='pointerup')toast('Arraste para desenhar um retângulo.');return}
+  const W=d.b.width,H=d.b.height;
+  pending={i:+d.ov.dataset.i,fx:Math.min(d.x0,d.x1)/W,fy:Math.min(d.y0,d.y1)/H,fw:w/W,fh:h/H};openDlg(-1);
+}
+$('pages').addEventListener('pointerup',endPtr);$('pages').addEventListener('pointercancel',endPtr);
+
+/* diálogo */
+let pending=null,editing=-1;
+function openDlg(k){
+  editing=k;const l=k>=0?links[k]:null;
+  $('dT').textContent=l?'Editar link':'Novo link';$('url').value=l?l.url:'';$('note').value=l?l.note||'':'';$('err').textContent='';$('dDel').hidden=!l;
+  $('dlg').showModal();setTimeout(()=>$('url').focus(),30);
+}
+function closeDlg(){$('dlg').close();if(tmp){tmp.remove();tmp=null}pending=null}
+$('dNo').addEventListener('click',closeDlg);$('dlg').addEventListener('cancel',e=>{e.preventDefault();closeDlg()});
+$('dDel').addEventListener('click',()=>{const l=links[editing];links.splice(editing,1);closeDlg();drawRects(l.i);renderList()});
+$('dOk').addEventListener('click',()=>{
+  let u=$('url').value.trim();if(!u){$('err').textContent='Escreva ou cole o endereço.';return}
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;
+  if(!/^(https?:|mailto:)/i.test(u)){$('err').textContent='O endereço tem de começar por https://';return}
+  const note=$('note').value.trim();
+  if(editing>=0){links[editing].url=u;links[editing].note=note;const i=links[editing].i;closeDlg();drawRects(i)}
+  else if(pending){const p=pending;links.push({...p,url:u,note});closeDlg();drawRects(p.i)}
+  renderList();
+});
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter')$('dOk').click()});
+$('note').addEventListener('keydown',e=>{if(e.key==='Enter')$('dOk').click()});
+
+/* guardar */
+let DL=null;try{window.claude?.use?.('downloads').then(d=>DL=d).catch(()=>{})}catch(_){}
+async function saveFile(name,blob){
+  if(DL){try{await DL.save({filename:name,data:blob});toast('PDF guardado.');return}catch(err){
+    if(err&&err.code==='declined')return;
+    if(err&&err.code==='host_unavailable'){toast('Esta app não consegue guardar ficheiros. Abra a página no browser.',5000);return}
+  }}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+}
+$('saveBtn').addEventListener('click',async()=>{
+  if(!bytes)return;if(!links.length){toast('Ainda não pôs nenhum link.');return}
+  try{
+    const {PDFDocument,PDFString,rgb}=PDFLib;
+    const doc=await PDFDocument.load(bytes,{ignoreEncryption:true});const show=$('border').checked;
+    for(const l of links){
+      const {vp1}=info[l.i],page=doc.getPage(l.i);
+      const a=vp1.convertToPdfPoint(l.fx*vp1.width,l.fy*vp1.height),b=vp1.convertToPdfPoint((l.fx+l.fw)*vp1.width,(l.fy+l.fh)*vp1.height);
+      const x1=Math.min(a[0],b[0]),y1=Math.min(a[1],b[1]),x2=Math.max(a[0],b[0]),y2=Math.max(a[1],b[1]);
+      const annot=doc.context.obj({Type:'Annot',Subtype:'Link',Rect:[x1,y1,x2,y2],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(l.url)}});
+      page.node.addAnnot(doc.context.register(annot));
+      if(show)page.drawRectangle({x:x1,y:y1,width:x2-x1,height:y2-y1,borderColor:rgb(.1,.34,.86),borderWidth:1.2});
+    }
+    const out=await doc.save();
+    await saveFile(fileName.replace(/[\\/:*?"<>|#&']/g,'')+' com links.pdf',new Blob([out],{type:'application/pdf'}));
+  }catch(err){toast('Não consegui guardar o PDF: '+(err&&err.message||'erro'),5000)}
+});
+window.addEventListener('beforeunload',e=>{if(links.length){e.preventDefault();e.returnValue=''}});
+let rzT;window.addEventListener('resize',()=>{if(!pdf)return;clearTimeout(rzT);rzT=setTimeout(()=>keepScroll(renderAll),300)});
+/* aplicação instalável: funciona sem internet e recebe PDFs partilhados de outras apps */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(/[?&]shared=1/.test(location.search)&&window.caches){
+  caches.open('links-share').then(c=>c.match('shared-pdf').then(async r=>{
+    if(!r)return;const name=decodeURIComponent(r.headers.get('X-Name')||'documento.pdf');
+    const f=new File([await r.blob()],name,{type:'application/pdf'});await c.delete('shared-pdf');
+    history.replaceState(null,'',location.pathname);openFile(f);
+  })).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
