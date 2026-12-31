@@ -1,0 +1,25 @@
+{
+ "id": "./formulas.html",
+ "name": "Fórmulas em imagem",
+ "short_name": "Fórmulas",
+ "lang": "pt-PT",
+ "start_url": "./formulas.html",
+ "scope": "./formulas.html",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#1f3fc4",
+ "icons": [
+  {
+   "src": "formulas-icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "formulas-icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
