@@ -2921,6 +2921,12 @@ async function buildSn(zip,root,name,note){
           const walk=(q,cl)=>{if(!Array.isArray(q)||!q.length)return;if(typeof q[0][0]==='number'){let Q=q.map(v=>X(v[0],v[1]));if(cl&&H2(Q[0],Q[Q.length-1])>.5)Q.push(Q[0]);if(Q.length<2)return;if(fl&&cl)straight(Q,.1,snCol(a.fillAttr.color),0,fl);straight(Q,wd,snCol(sa.color??o.lo[4]),ds);n++}else q.forEach(v=>walk(v,cl))};
           if(/LineString|Polygon/.test(g.type||''))walk(g.coordinates,/Polygon/.test(g.type))}
         if(!n)bad.el++}
+      else if((t===39||/KEY_TAPE_/.test(o[24]||''))&&P&&P.length>1){ // fita: subtipo 1 é retângulo; com dois pontos, tira direita; com mais, traço livre
+        const g=makeFig('fita'),K=snJ(o[24])?.a||{},st=String(K.KEY_TAPE_FILL_STYLE||''),wd=Math.max(4,(o[5]||70)*k*z),two=P.length===2;g.c=c;g.pd=/BIAS|STRIP|SLASH/i.test(st)?'r':/DOT|POINT/i.test(st)?'p':/GRID|CHECK|CROSS/i.test(st)?'g':st?'s':'r';
+        if(two&&K.KEY_NEW_SUB_SHAPE_TYPE===1){const [a,e]=P,W0=Math.abs(e[0]-a[0])*Math.hypot(m[0],m[3])*k,H0=Math.abs(e[1]-a[1])*Math.hypot(m[1],m[4])*k,C=X((a[0]+e[0])/2,(a[1]+e[1])/2),r=((Math.round(Math.atan2(m[3],m[0])/RADG*10)/10)+360)%360;Object.assign(g,{x:r2(C[0]-W0/2),y:r2(C[1]-H0/2),w:r2(W0),h:r2(H0)});if(r)g.rot=r}
+        else if(two){const a=X(...P[0]),e=X(...P[1]),L=H2(a,e),r=((Math.atan2(e[1]-a[1],e[0]-a[0])/RADG)+360)%360;Object.assign(g,{x:r2((a[0]+e[0])/2-L/2),y:r2((a[1]+e[1])/2-wd/2),w:r2(L),h:r2(wd)});if(r)g.rot=r2(r)}
+        else{const Q=P.map(q=>X(q[0],q[1])),A=Q.map(q=>q[0]),D=Q.map(q=>q[1]),x0=Math.min(...A),y0=Math.min(...D),w1=Math.max(...A)-x0,h1=Math.max(...D)-y0;Object.assign(g,{x:r2(x0-wd/2),y:r2(y0-wd/2),w:r2(w1+wd),h:r2(h1+wd),tw:r2(wd),fp:Q.slice(0,4000).map(q=>[w1?+((q[0]-x0)/w1).toFixed(4):0,h1?+((q[1]-y0)/h1).toFixed(4):0])})}
+        pg.objs.push(g)}
       else if(P&&P.length){
         if(P.length===2&&(t===0||t===1||t===7)){const [a,e]=P,wd=(o[5]||4)*k*z;
           straight(t===7?[X(a[0],a[1]),X(e[0],e[1])]:t===1?[[a[0],a[1]],[e[0],a[1]],[e[0],e[1]],[a[0],e[1]],[a[0],a[1]]].map(q=>X(...q)):Array.from({length:49},(_,j)=>X((a[0]+e[0])/2+(e[0]-a[0])/2*Math.cos(j*Math.PI/24),(a[1]+e[1])/2+(e[1]-a[1])/2*Math.sin(j*Math.PI/24))),wd,c,snJ(o[17])?.lineStyle?.type>0);continue}
