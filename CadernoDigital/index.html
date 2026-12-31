@@ -40,10 +40,11 @@ button[aria-pressed=true] .sw{box-shadow:0 0 0 2px #111}
 header select{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bar);padding:0 6px;font-size:16px}
 header input[type=range]{width:84px;accent-color:#111}
 body.side{flex-direction:row}
-body.side header{width:102px;padding:6px;flex:none;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow:hidden auto;border-bottom:0;border-right:1px solid var(--line);gap:6px;touch-action:pan-y;overscroll-behavior:contain}
-body.side .grp{flex-wrap:wrap;flex:none;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px}
+body.side header{width:102px;padding:6px;flex:none;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow:hidden auto;border-bottom:0;border-right:1px solid var(--line);gap:6px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}body.side.c3 header{width:147px}
+body.side .grp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-items:stretch;flex:none;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px}
 body.side .grp:last-child{border:0}
-body.side .grp{gap:2px}body.side .grp button,body.side .grp a.btn{width:43px;min-width:0;padding:0}
+body.side.c3 .grp{grid-template-columns:repeat(3,minmax(0,1fr))}body.side.c3 .grp:has(#sideBtn){grid-template-columns:repeat(4,minmax(0,1fr))}body.side .grp{gap:2px}body.side .grp button,body.side .grp a.btn{width:auto;min-width:0;padding:0}body.side .grp select,body.side .grp input[type=range],body.side .grp .er{grid-column:1/-1}
+@media (pointer:fine){body.side header{gap:4px}body.side .grp{padding-bottom:4px;gap:1px 2px}body.side .grp button,body.side .grp a.btn{height:37px}body.side header select{height:32px}}
 body.side .grp .w{font-size:0;gap:0;max-width:none}
 body.side #nbName{display:none}body.side #nbBtn{max-width:none}
 body.side header select{width:100%;font-size:13px;padding:0 2px;height:36px}
@@ -1714,9 +1715,10 @@ async function insUp(e){
   else if(a.m==='rad'){const v=await ask('Abertura do compasso','Raio em centímetros (entre 0,3 e 20):',cm(a.I.r).slice(0,-3)),n=parseFloat(String(v).replace(',','.'));if(isFinite(n)&&INS[a.k]){a.I.r=Math.max(.3,Math.min(20,n))*CM;insDraw(a.k)}}}
 
 /* ---------- posição da barra ---------- */
-function setSide(on,fit){document.body.classList.toggle('side',on);$('sideBtn').title=on?'Pôr a barra em cima':'Pôr a barra à esquerda';$('sideIc').setAttribute('d',on?'M3 9h18':'M9 4v16');insMenuClose();popClose();if(fit&&nb)fitZoom()}
-$('sideBtn').addEventListener('click',()=>{const on=!document.body.classList.contains('side');setSide(on,true);try{localStorage.setItem('cd.side',on?'1':'0')}catch(_){}});
-try{if(localStorage.getItem('cd.side')==='1')setSide(true)}catch(_){}
+// on: 0 em cima, 1 à esquerda com duas colunas, 2 à esquerda com três. O botão passa de uma para a seguinte
+function setSide(on,fit){on=+on;const b=document.body.classList;b.toggle('side',on>0);b.toggle('c3',on===2);$('sideBtn').title=['Pôr a barra à esquerda, em duas colunas','Pôr a barra em três colunas, mais curta','Pôr a barra em cima'][on];$('sideIc').setAttribute('d',['M9 4v16','M8 4v16M12.5 4v16','M3 9h18'][on]);insMenuClose();popClose();if(fit&&nb)fitZoom()}
+$('sideBtn').addEventListener('click',()=>{const b=document.body.classList,on=b.contains('c3')?0:b.contains('side')?2:1;setSide(on,true);toast(['Barra em cima.','Barra à esquerda, em duas colunas. Outro toque: três colunas.','Três colunas. Outro toque: barra em cima.'][on],2500);try{localStorage.setItem('cd.side',on)}catch(_){}});
+try{const v=localStorage.getItem('cd.side');if(v==='1'||v==='2')setSide(v)}catch(_){}
 
 /* ---------- selecionar escrita e objetos (caneta, mesa digitalizadora ou rato) ----------
    Toque: escolhe. Arrastar em cima de algo: move. Arrastar no vazio: retângulo de seleção. Shift: junta à seleção. */
