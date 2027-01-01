@@ -179,6 +179,10 @@ table.t.head tr:first-child td:focus{background:#fff3a8}
 #endAdd{--p:0%;display:flex;align-items:center;justify-content:center;gap:8px;height:60px;margin:22px auto 0;border:2px dashed #8a8f86;border-radius:12px;background:linear-gradient(var(--acc),var(--acc)) left/var(--p) 100% no-repeat;color:#4a4f47;font:inherit;cursor:pointer;touch-action:none}#endAdd:hover{border-color:#333}#endAdd.go{color:#111;border:2px solid #111;font-weight:700}
 #fsBar{display:none}
 body.full header{display:none}
+/* apresentação: só a folha atual; as vizinhas ficam já desenhadas mas invisíveis, para a troca ser imediata */
+body.full main{padding-bottom:84px;scrollbar-width:none}body.full main::-webkit-scrollbar{display:none}
+body.full .pw{display:none}body.full .pw.on{display:block;z-index:1}body.full .pw.nx{display:block;position:fixed;top:0;left:0;opacity:.001;z-index:0}
+body.full #endAdd{display:none}body.full #endAdd.pull{display:flex;position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:6;width:min(420px,90vw)!important;margin:0;background-color:#fff}
 body.full #fsBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;background:var(--bar);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none}
 #fsBar button{min-width:44px;height:44px;padding:0 8px;border:0;border-radius:10px;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 #fsBar button:hover{background:var(--hov)}#fsBar button[aria-pressed=true]{background:var(--acc);color:#111}
@@ -710,10 +714,10 @@ function wantScale(){return Math.min(zoom*DPR(),Math.sqrt(6e6/(W*H)))}
 function inkCtx(pi){const c=pagesEl.children[pi]?.querySelector('canvas');if(!c||!c._s)return null;const ctx=c.getContext('2d');ctx.setTransform(c.width/PW(pi),0,0,c.height/PH(pi),0,0);return ctx}
 let hideS=null; // traços a serem arrastados: desenhados à parte
 function drawInk(pi){flushInk();const ctx=inkCtx(pi);if(!ctx)return;ctx.clearRect(0,0,PW(pi),PH(pi));for(const s of nb.pages[pi].strokes)if(vis(nb.pages[pi],s)&&(!hideS||!hideS.has(s)))drawStroke(ctx,s)}
-function syncInk(){
+function syncInk(one){ // one: desenha já só a folha atual
   if(!nb||stroke||IA)return;flushInk();const k=wantScale(),a=sc.scrollTop-sc.clientHeight*.6,b=sc.scrollTop+sc.clientHeight*1.6;
   [...pagesEl.children].forEach((pw,i)=>{
-    const c=pw.querySelector('canvas'),on=pw.offsetTop<b&&pw.offsetTop+pw.offsetHeight>a;
+    const c=pw.querySelector('canvas'),F=isFull(),on=F?Math.abs(i-cur)<2:pw.offsetTop<b&&pw.offsetTop+pw.offsetHeight>a;if(one===1&&i!==cur)return;
     if(!on){if(c._s){c.width=c.height=0;c._s=0}return}
     if(c._s!==k){c.width=Math.round(PW(i)*k);c.height=Math.round(PH(i)*k);c._s=k;drawInk(i)}
   });
@@ -1314,10 +1318,13 @@ let zFix=0;try{const v=+localStorage.getItem('cd.zfix');if(v>=.3&&v<=3)zFix=v}ca
 function zUI(){const b=$('zLk'),t=zFix?'Zoom fixo em '+Math.round(zFix*100)+'%. Toque para o soltar':'Fixar o zoom';b.setAttribute('aria-pressed',!!zFix);b.title=t;b.setAttribute('aria-label',t);document.querySelector('.zlT').textContent=zFix?'Soltar o zoom':'Fixar o zoom'}
 function zStep(k){setZoom(zoom*k);if(zFix){zFix=zoom;keep('zfix',zFix);zUI()}}
 function fitZoom(){if(zFix){setZoom(zFix,false);return}setZoom(Math.min(1.6,(sc.clientWidth-24)/PW(cur)),false)}
+const isFull=()=>document.body.classList.contains('full');
+function oneUI(){const f=isFull();[...pagesEl.children].forEach((pw,i)=>{const d=Math.abs(i-cur);pw.classList.toggle('on',f&&!d);pw.classList.toggle('nx',f&&d===1);pw.inert=f&&d>0})}
 function updCur(){
-  const mid=sc.scrollTop+sc.clientHeight*0.35;let c=0;
+  if(isFull()){cur=Math.max(0,Math.min(cur,nb.pages.length-1));oneUI()}
+  else{const mid=sc.scrollTop+sc.clientHeight*0.35;let c=0;
   [...pagesEl.children].forEach((pw,i)=>{if(pw.offsetTop<=mid)c=i});
-  cur=Math.min(c,nb.pages.length-1);
+  cur=Math.min(c,nb.pages.length-1)}
   $('pgInfo').textContent=$('fsPg').textContent=(cur+1)+'/'+nb.pages.length;
   {const l=!!nb.pages[cur].land,b=$('landBtn');b.setAttribute('aria-pressed',l);b.title=l?'Pôr esta folha ao alto':'Deitar esta folha'}
   bgUI();layUI();
@@ -1469,7 +1476,7 @@ sc.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){
     if(e.pointerType==='touch'&&e.width*e.height>2000)return; // palma
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false});
-    if(touches.size===2){for(const q of touches.values())q.over=0;pullUI(0);newPinch()}
+    if(touches.size===2){for(const q of touches.values())q.over=q.up=0;pullUI(0);newPinch()}
   }
 },{capture:true});
 
@@ -1494,11 +1501,12 @@ sc.addEventListener('pointermove',e=>{
   const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
   if(Math.hypot(t.x-t.sx,t.y-t.sy)>8)t.moved=true;
   if(touches.size>=2&&pinch){if(!pinch.raf)pinch.raf=requestAnimationFrame(pinchStep);return}
-  if(t.moved){sc.scrollLeft-=dx;
+  if(t.moved){sc.scrollLeft-=dx;const f=isFull();
     // no fundo do caderno, continuar a puxar para cima acrescenta uma página ao largar
     let d=dy;if(t.over>0&&d>0){const u=Math.min(t.over,d);t.over-=u;d-=u}
     const a=sc.scrollTop;sc.scrollTop=a-d;if(d<0&&sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2)t.over=(t.over||0)+Math.max(0,-d-(sc.scrollTop-a));
-    pullUI(t.over||0)}
+    if(f&&!(t.over>0)&&cur>0){if(dy<0&&t.up>0)t.up=Math.max(0,t.up+dy);else if(dy>0&&a<=0)t.up=(t.up||0)+dy} // na apresentação, puxar para baixo no cimo da folha mostra a anterior
+    t.over>0||!(t.up>0)?pullUI(t.over||0):pullUI(t.up,1)}
 },{capture:true});
 
 /* Estabilizador: a tinta segue a caneta com um pequeno atraso em distância (não em tempo), por duas etapas,
@@ -1594,7 +1602,8 @@ function endPtr(e){
   if(e.pointerType==='pen')penDown=false;
   const t=touches.get(e.pointerId);
   if(t){touches.delete(e.pointerId);if(touches.size<2)pinch=null;
-    if(t.over>0){pullUI(0);if(t.over>=PULL&&e.type==='pointerup'&&!touches.size){addLast();return}}
+    if(t.up>0&&!(t.over>0)){pullUI(0);if(t.up>=PULL&&e.type==='pointerup'&&!touches.size){goPage(cur-1);return}}
+    if(t.over>0){pullUI(0);if(isFull()&&cur<nb.pages.length-1){if(t.over>=PULL&&e.type==='pointerup'&&!touches.size){goPage(cur+1);return}}else if(t.over>=PULL&&e.type==='pointerup'&&!touches.size){addLast();return}}
     if(tool==='sel'&&!t.moved&&e.type==='pointerup'&&!e.target.closest('.obj,.hd,.gb')){const pg=e.target.closest('.page');if(pg){const pi=+pg.dataset.pi,s=hitStroke(pi,...pagePt(pg,e));if(s)setG(pi,[s],[]);else if(clearG(),lkAsk(pi,...pagePt(pg,e)));else{if(backTool&&!e.target.closest('.obj')){const b=backTool;backTool=null;setTool(b)}}}}}
 }
 sc.addEventListener('pointerup',endPtr,{capture:true});
@@ -2359,9 +2368,10 @@ $('papC').addEventListener('change',e=>{if(e.target.type==='color')setPaper(e.ta
 $('papAll').addEventListener('click',()=>{const a=nb.pages[cur];snap(null);for(const p of nb.pages)if(p.bg!=='img'){p.bg=a.bg;if(a.pc)p.pc=a.pc;else delete p.pc}nb.pages.forEach((_,i)=>renderPage(i));popClose();save();toast('Todas as páginas ficaram com este papel'+(nb.pages.some(p=>p.bg==='img')?', menos as que vieram de um PDF.':'.'),2500)});
 $('askIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('askYes').click()}});
 $('bg').addEventListener('change',e=>{snap(cur);nb.pages[cur].bg=e.target.value;renderPage(cur);save()});
-$('addPage').addEventListener('click',()=>{snap(null);const at=cur+1;nb.pages.splice(at,0,newPage(nb.pages[cur].bg==='img'?'grid':nb.pages[cur].bg,nb.pages[cur].land,nb.pages[cur].pc));renderAll();sc.scrollTop=pagesEl.children[at].offsetTop-10;updCur();save()});
+$('addPage').addEventListener('click',()=>{snap(null);const at=cur+1;nb.pages.splice(at,0,newPage(nb.pages[cur].bg==='img'?'grid':nb.pages[cur].bg,nb.pages[cur].land,nb.pages[cur].pc));renderAll();if(isFull()){goPage(at);save();return}sc.scrollTop=pagesEl.children[at].offsetTop-10;updCur();save()});
 const PULL=90;
-function pullUI(v){const b=$('endAdd'),go=v>=PULL;b.style.setProperty('--p',Math.min(100,v/PULL*100)+'%');b.classList.toggle('go',go);b.lastChild.textContent=go?'Largue para acrescentar a página':v>0?'Puxe mais para acrescentar uma página':'Nova página'}
+function pullUI(v,up){if(up||isFull()&&cur<nb.pages.length-1)v=0; // na apresentação, mudar de folha não mostra nada
+  const b=$('endAdd'),go=v>=PULL;b.classList.toggle('pull',v>0);b.style.setProperty('--p',Math.min(100,v/PULL*100)+'%');b.classList.toggle('go',go);b.lastChild.textContent=go?'Largue para acrescentar a página':v>0?'Puxe mais para acrescentar uma página':'Nova página'}
 function addLast(){snap(null);const l=nb.pages[nb.pages.length-1];nb.pages.push(newPage(l.bg==='img'?'grid':l.bg,l.land,l.pc));renderAll();goPage(nb.pages.length-1);save()}
 $('endAdd').addEventListener('click',e=>{if(e.pointerType==='touch'&&(penDown||e.timeStamp-lastPen<800))return;addLast()}); // a mão pousada não conta
 $('delPage').addEventListener('click',()=>delPg(cur));
@@ -2379,9 +2389,11 @@ $('landBtn').addEventListener('click',async()=>{
   renderPage(pi);fitZoom();goPage(pi);save();
 });
 $('numBtn').addEventListener('click',()=>{nb.num=nb.num?0:1;pagesEl.classList.toggle('num',!!nb.num);$('numBtn').setAttribute('aria-pressed',!!nb.num);save()});
-function goPage(i){i=Math.max(0,Math.min(nb.pages.length-1,i));if(document.body.classList.contains('full')&&PW(i)!==PW(cur)){cur=i;fitZoom()}sc.scrollTop=pagesEl.children[i].offsetTop-10;updCur()}
+function goPage(i){i=Math.max(0,Math.min(nb.pages.length-1,i));
+  if(isFull()){if(stroke||erasing)return;const w=PW(i)!==PW(cur);if(i!==cur){clearG();select(null)}flushInk();cur=i;if(w)fitZoom();oneUI();syncInk(1);for(const k in INS)INS[k].pi=i;insMount();sc.scrollTop=0;updCur();syncSoon(60);return}
+  sc.scrollTop=pagesEl.children[i].offsetTop-10;updCur()}
 $('pgInfo').addEventListener('click',async()=>{const v=parseInt(await ask('Ir para a página','Número da página, de 1 a '+nb.pages.length+':',String(cur+1)));if(v)goPage(v-1)});
-document.addEventListener('keydown',e=>{if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;if(e.key==='PageDown'){e.preventDefault();goPage(cur+1)}else if(e.key==='PageUp'){e.preventDefault();goPage(cur-1)}});
+document.addEventListener('keydown',e=>{if(e.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;if(e.key==='PageDown'){e.preventDefault();goPage(cur+1)}else if(e.key==='PageUp'){e.preventDefault();goPage(cur-1)}else if(isFull()&&!selId&&!G&&!segK&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();goPage(cur+(e.key==='ArrowRight'?1:-1))}});
 $('zIn').addEventListener('click',()=>zStep(1.15));
 $('zOut').addEventListener('click',()=>zStep(1/1.15));
 $('zLk').addEventListener('click',()=>{zFix=zFix?0:zoom;keep('zfix',zFix);zUI();toast(zFix?'Zoom fixo em '+Math.round(zFix*100)+'%. Os botões + e − ainda o mudam.':'Zoom solto.',2500)});zUI();
@@ -2711,7 +2723,7 @@ function cleanFig(o){
 function loadNb(n){flushInk();flushSave();nb=n;
   if(n.fonts){const u=new Set(n.pages.flatMap(p=>p.objs.map(o=>o.ff)));for(const k in n.fonts)if(u.has(k))regFont(k,n.fonts[k].n,n.fonts[k].d).then(()=>{if(nb===n)nb.pages.forEach((p,i)=>p.objs.some(o=>o.ff===k)&&renderPage(i))}).catch(()=>{});else delete n.fonts[k]}
   if(n.imgs){const u=new Set(n.pages.flatMap(p=>p.objs.map(o=>o.im)));for(const k in n.imgs)if(!u.has(k))delete n.imgs[k]} // imagens que já não se usam
-  U=[];RD=[];selId=null;lay=0;updUndo();renderAll();sc.scrollTop=0;updCur();try{localStorage.setItem('cd.last',n.id)}catch(_){}}
+  U=[];RD=[];selId=null;lay=0;cur=0;updUndo();renderAll();sc.scrollTop=0;updCur();try{localStorage.setItem('cd.last',n.id)}catch(_){}}
 
 /* ---------- ficheiros ---------- */
 let DL=null;try{window.claude?.use?.('downloads').then(d=>DL=d).catch(()=>{})}catch(_){}
@@ -3560,7 +3572,7 @@ let fsZ=0;
 function keepPos(f){const i=cur,e=pagesEl.children[i],u=(sc.scrollTop-e.offsetTop)/e.offsetHeight;f();const g=pagesEl.children[i];sc.scrollTop=g.offsetTop+u*g.offsetHeight;updCur()}
 function setFull(on){
   const B=document.body.classList;if(!nb||B.contains('full')===on)return;popClose();insMenuClose();
-  if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);on?fitZoom():setZoom(z,false)});
+  if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);oneUI();on?fitZoom():setZoom(z,false)});syncSoon(0);
   if(on)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); // sem esta função no browser, ficam só as barras escondidas
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false);else setTimeout(()=>{if(document.body.classList.contains('full'))keepPos(fitZoom)},150)});
