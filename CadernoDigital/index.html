@@ -339,11 +339,14 @@ dialog input[type=text],dialog input[type=url],dialog input[type=number]{width:1
 .acts button,.nb button{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer}
 .acts button:disabled{opacity:.4}
 .acts .pri{background:#111;color:#fff;border-color:#111}
-.nbl{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;border-top:1px solid var(--line)}
+.nbl{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
 .nb{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .nb .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb .nm small{display:block;color:var(--mut)}
 .nb.cur .nm{font-weight:700}
+.nb{flex-wrap:wrap}.nb .nm{cursor:pointer;min-width:120px;padding-left:4px}.nb .mais{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.nb .mais[hidden]{display:none}.nb button.pt{width:44px;padding:0;font-size:20px;line-height:1}
+.nb.in{padding-left:22px}.nb.dir{background:var(--hov);padding:4px 6px}.nb.dir .tg{display:flex;align-items:center;gap:8px;border:0;font-weight:600;padding:0 8px 0 4px;max-width:calc(100% - 52px);text-align:left}.nb.dir .tg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nb.dir .tg small{font-weight:400;color:var(--mut)}.nb.dir .tg .ar{transition:transform .15s;flex:none}.nb.dir.op .tg .ar{transform:rotate(90deg)}
+#dirL{max-height:52vh;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0}#dirL label{display:flex;align-items:center;gap:12px;margin:0;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:400;cursor:pointer}#dirL label:last-child{border:0}#dirL input{width:22px;height:22px;flex:none}#dirL small{display:block;color:var(--mut)}
 .nb button{padding:0 10px}
 .note{color:var(--mut);font-size:13px;margin:12px 0 0}
 #syncBox{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px}#syncInfo{margin:4px 0 0;font-size:14px;color:var(--mut)}#dNb{max-height:94vh;overflow:auto}.acts [hidden]{display:none}
@@ -496,6 +499,7 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <ul class="nbl" id="nbList"></ul>
   <div class="acts" style="justify-content:flex-start">
     <button class="pri" id="nbNew">Novo caderno</button>
+    <button id="dirNew">Nova pasta</button>
     <button id="nbOpen">Abrir ficheiro (PDF, .xopp, .note)</button>
     <button id="nbBackup">Guardar cópia (.json)</button>
     <button id="nbXopp">Guardar para o Xournal++ (.xopp)</button>
@@ -512,6 +516,7 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <p class="note" id="storeNote">Os cadernos ficam guardados neste browser, neste aparelho. Faça cópias (.json) de vez em quando.</p>
   <div class="acts"><button id="nbClose">Fechar</button></div>
 </dialog>
+<dialog id="dDir" aria-labelledby="dirT"><h2 id="dirT"></h2><div id="dirL"></div><div class="acts" style="justify-content:flex-start"><button class="pri" id="dirOk">Guardar</button><button id="dirAdd" hidden>Nova pasta</button><button id="dirX">Cancelar</button></div></dialog>
 <dialog id="dPen" aria-labelledby="penH">
   <h2 id="penH">Botão da caneta</h2>
   <p>1. Risque na caixa com o botão <b>carregado</b>.<br>2. Com a caneta no ar, por cima da caixa, carregue no botão uma vez, duas vezes e com um toque longo.</p>
@@ -563,7 +568,7 @@ async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{co
 let saveW=700; // espera antes de gravar: curta nos cadernos leves, até 2,5 s nos pesados, para não prender a caneta
 let dbh=null;
 let saveT=null,storeOk=true,dirty=null;
-function save(){if(!nb)return;nb.updated=Date.now();if(dirty&&dirty!==nb)flushSave();dirty=nb;clearTimeout(saveT);saveT=setTimeout(flushSave,saveW)}
+function save(){if(!nb)return;nb.updated=Date.now();delete nb.at;if(dirty&&dirty!==nb)flushSave();dirty=nb;clearTimeout(saveT);saveT=setTimeout(flushSave,saveW)}
 async function flushSave(){
   clearTimeout(saveT);if(!dirty)return;
   if(stroke){saveT=setTimeout(flushSave,600);return} // nunca gravar a meio de um traço
@@ -2539,11 +2544,41 @@ function ask(t,p,input){return new Promise(res=>{const d=$('dAsk');$('askT').tex
   const done=v=>{d.close();$('askYes').onclick=$('askNo').onclick=null;res(v)};
   $('askYes').onclick=()=>done(input!=null?inp.value.trim():true);$('askNo').onclick=()=>done(input!=null?null:false);d.oncancel=()=>done(input!=null?null:false);d.showModal();if(input!=null)setTimeout(()=>inp.select(),30)})}
 
-async function openNbDialog(){await fillNbList();$('fingerDraw').checked=fingerDraw;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
+/* pastas: cada caderno sabe a sua (n.dir); a lista guardada serve para as que ainda estão vazias */
+const dirGet=()=>{try{const a=JSON.parse(localStorage.getItem('cd.dirs')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[]}catch(_){return []}},dirPut=a=>keep('dirs',JSON.stringify([...new Set(a)].slice(0,200))),
+  dirsOf=all=>[...new Set([...dirGet(),...all.map(n=>n.dir).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})),dirOpen=new Set(),dirName=v=>v.trim().replace(/\s+/g,' ').slice(0,80);
+async function setDir(ids,d){ // mudar de pasta não conta como edição: a data que se vê fica a mesma (at)
+  await flushSave();for(const id of ids){const n=id===nb.id?nb:await getNb(id);if(!n||(n.dir||'')===(d||''))continue;n.at??=n.updated;n.updated=Date.now();if(d)n.dir=d;else delete n.dir;try{await idb('readwrite',st=>st.put(n))}catch(_){toast('Não consegui guardar a mudança de pasta.',4000)}}}
+async function dirAsk(){ // aceita várias, separadas por vírgulas; devolve a última
+  const v=await ask('Nova pasta','Nome da pasta. Para criar várias, separe-as com vírgulas: 10.º H, 10.º Q, 10.º S','');const N=(v||'').split(/[,;]/).map(dirName).filter(Boolean);if(N.length)dirPut([...dirGet(),...N]);return N.pop()||''}
+let dirEnd=null;
+async function dirFor(id){const n=id===nb.id?nb:await getNb(id);if(!n)return;const D=dirsOf(await listNbs());if(!D.length){const d=await dirAsk();if(d){await setDir([id],d);dirOpen.add(d)}openNbDialog();return}
+  $('dirT').textContent='Pasta de «'+n.name+'»';$('dirL').innerHTML=['',...D].map(d=>'<label><input type="radio" name="dirR" value="'+esc(d)+'"'+((n.dir||'')===d?' checked':'')+'><span>'+(d?esc(d):'Sem pasta')+'</span></label>').join('');$('dirAdd').hidden=false;
+  dirEnd=async ok=>{if(ok==='new'){const d=await dirAsk();if(d){await setDir([id],d);dirOpen.add(d)}}else if(ok){const d=$('dirL').querySelector('input:checked')?.value||'';await setDir([id],d);if(d)dirOpen.add(d)}openNbDialog()};$('dDir').showModal()}
+async function dirPick(d){const all=(await listNbs()).sort((a,b)=>(b.at||b.updated)-(a.at||a.updated));
+  $('dirT').textContent='Cadernos da pasta «'+d+'»';$('dirL').innerHTML=all.map(n=>'<label><input type="checkbox" value="'+esc(n.id)+'"'+(n.dir===d?' checked':'')+'><span>'+esc(n.name)+(n.dir&&n.dir!==d?'<small>agora em '+esc(n.dir)+'</small>':'')+'</span></label>').join('');$('dirAdd').hidden=true;
+  dirEnd=async ok=>{if(ok){const I=[...$('dirL').querySelectorAll('input')];await setDir(I.filter(i=>i.checked).map(i=>i.value),d);await setDir(I.filter(i=>!i.checked&&all.find(n=>n.id===i.value)?.dir===d).map(i=>i.value),'');dirPut([...dirGet(),d]);dirOpen.add(d)}openNbDialog()};$('dDir').showModal()}
+const dirDone=v=>{const f=dirEnd;dirEnd=null;$('dDir').close();f&&f(v)};
+$('dirOk').addEventListener('click',()=>dirDone(true));$('dirX').addEventListener('click',()=>dirDone(false));$('dirAdd').addEventListener('click',()=>dirDone('new'));$('dDir').addEventListener('cancel',e=>{e.preventDefault();dirDone(false)});
+$('dirNew').addEventListener('click',async()=>{$('dNb').close();await dirAsk();openNbDialog()});
+async function dirAct(x,d){
+  if(x==='tog'){dirOpen.has(d)?dirOpen.delete(d):dirOpen.add(d);const t=$('nbList').scrollTop;await fillNbList();$('nbList').scrollTop=t;return}
+  $('dNb').close();
+  if(x==='dnew'){const v=await ask('Novo caderno em '+d,'Nome do caderno:','Caderno '+((await listNbs()).length+1));if(!v){openNbDialog();return}const n=newNb(v);n.dir=d;loadNb(n);save();return}
+  if(x==='dpick'){dirPick(d);return}
+  const ids=(await listNbs()).filter(n=>n.dir===d).map(n=>n.id);
+  if(x==='dren'){const v=dirName(await ask('Mudar o nome da pasta','Novo nome:',d)||'');if(v&&v!==d){await setDir(ids,v);dirPut([...dirGet().filter(q=>q!==d),v]);if(dirOpen.delete(d))dirOpen.add(v)}}
+  if(x==='ddel'&&await ask('Apagar pasta','Apagar a pasta «'+d+'»? '+(ids.length?'Os cadernos não se apagam: ficam fora das pastas.':'Está vazia.'))){await setDir(ids,'');dirPut(dirGet().filter(q=>q!==d));dirOpen.delete(d)}
+  openNbDialog()}
+async function openNbDialog(){if(nb.dir)dirOpen.add(nb.dir);await fillNbList();$('fingerDraw').checked=fingerDraw;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
 async function fillNbList(){
   await flushSave();
-  const all=await listNbs();
-  $('nbList').innerHTML=all.map(n=>'<li class="nb'+(n.id===nb.id?' cur':'')+'" data-id="'+esc(n.id)+'"><span class="nm">'+esc(n.name)+'<small>'+n.pages.length+' pág. · '+new Date(n.updated).toLocaleDateString('pt-PT')+'</small></span><button data-x="open">Abrir</button><button data-x="ren">Nome</button><button data-x="del" aria-label="Apagar caderno">Apagar</button></li>').join('');
+  const all=(await listNbs()).sort((a,b)=>(b.at||b.updated)-(a.at||a.updated)),D=dirsOf(all);
+  const row=(n,d)=>'<li class="nb'+(n.id===nb.id?' cur':'')+(d?' in':'')+'" data-id="'+esc(n.id)+'"><button data-x="open">Abrir</button><button class="pt" data-x="more" aria-label="Mais opções" title="Nome, pasta e apagar">⋯</button><span class="nm" data-x="open">'+esc(n.name)+'<small>'+n.pages.length+' pág. · '+new Date(n.at||n.updated).toLocaleDateString('pt-PT')+'</small></span><div class="mais" hidden><button data-x="ren">Nome</button><button data-x="dir">Pasta</button><button data-x="del" aria-label="Apagar caderno">Apagar</button></div></li>';
+  $('nbList').innerHTML=D.map(d=>{const L=all.filter(n=>n.dir===d),op=dirOpen.has(d);
+    return '<li class="nb dir'+(op?' op':'')+'" data-dir="'+esc(d)+'"><button class="tg" data-x="tog" aria-expanded="'+op+'"><svg class="i ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>'+esc(d)+'</span><small>'+L.length+'</small></button><button class="pt" data-x="more" aria-label="Opções da pasta" title="Opções da pasta">⋯</button><div class="mais" hidden><button data-x="dnew">Novo caderno aqui</button><button data-x="dpick">Escolher cadernos</button><button data-x="dren">Nome</button><button data-x="ddel">Apagar pasta</button></div></li>'
+      +(op?L.length?L.map(n=>row(n,1)).join(''):'<li class="nb in"><span class="nm" style="cursor:default;color:var(--mut)">Pasta vazia</span><button data-x="dpick" data-d="'+esc(d)+'">Escolher cadernos</button></li>':'')}).join('')
+    +all.filter(n=>!n.dir).map(n=>row(n)).join('');
 }
 $('nbBtn').addEventListener('click',openNbDialog);
 $('nbClose').addEventListener('click',()=>$('dNb').close());
@@ -2551,7 +2586,10 @@ $('fingerDraw').addEventListener('change',e=>{fingerDraw=e.target.checked;try{lo
 {let on=false;try{on=localStorage.getItem('cd.light')==='1'}catch(_){}const old=document.documentElement.getAttribute('data-theme'),set=v=>{if(v)document.documentElement.setAttribute('data-theme','light');else if(old)document.documentElement.setAttribute('data-theme',old);else document.documentElement.removeAttribute('data-theme')};if(on)set(true);$('lightUi').checked=on;$('lightUi').addEventListener('change',e=>{set(e.target.checked);keep('light',e.target.checked?'1':'0')})}
 $('fastInk').addEventListener('change',e=>{fastInk=e.target.checked;try{localStorage.setItem(tabletLike?'cd.fast2':'cd.fast',fastInk?'1':'0')}catch(_){}makeLive()});
 $('nbList').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id;
+  const b=e.target.closest('[data-x]');if(!b)return;const li=b.closest('li'),id=li.dataset.id,x=b.dataset.x;
+  if(x==='more'){const m=li.querySelector('.mais');m.hidden=!m.hidden;return}
+  if(li.dataset.dir!=null||b.dataset.d){dirAct(x,li.dataset.dir??b.dataset.d);return}
+  if(x==='dir'){$('dNb').close();dirFor(id);return}
   if(b.dataset.x==='open'){const n=await getNb(id);if(n)loadNb(n);$('dNb').close()}
   else if(b.dataset.x==='ren'){const n=id===nb.id?nb:await getNb(id);if(!n)return;$('dNb').close();const v=await ask('Mudar o nome','Novo nome do caderno:',n.name);if(v){n.name=v;if(n===nb){$('nbName').textContent=v;save()}else{n.updated=Date.now();try{await idb('readwrite',st=>st.put(n))}catch(_){}}}openNbDialog()}
   else if(b.dataset.x==='del'){const n=await getNb(id);$('dNb').close();if(await ask('Apagar caderno','Apagar «'+(n?n.name:'')+'» definitivamente? Não dá para desfazer.')){if(dirty&&dirty.id===id)dirty=null;await delNb(id);if(id===nb.id){const all=await listNbs();loadNb(all[0]||newNb('Caderno 1'));save()}}openNbDialog()}
@@ -2560,7 +2598,7 @@ $('nbNew').addEventListener('click',async()=>{$('dNb').close();const all=await l
 $('nbBackup').addEventListener('click',()=>saveFile(fname(nb.name)+'.json',new Blob([JSON.stringify(nb)],{type:'application/json'})));
 $('nbImport').addEventListener('click',()=>$('nbFile').click());
 function cleanNb(n){ // valida e limpa um caderno vindo de um ficheiro
-  if(!n||!Array.isArray(n.pages)||!n.pages.length)throw 0;n.name=String(n.name||'Caderno importado').slice(0,200);n.num=n.num?1:0;
+  if(!n||!Array.isArray(n.pages)||!n.pages.length)throw 0;n.name=String(n.name||'Caderno importado').slice(0,200);n.num=n.num?1:0;if(typeof n.dir==='string'&&n.dir.trim())n.dir=n.dir.trim().slice(0,80);else delete n.dir;if(!(+n.at>0))delete n.at;
     {const m={};for(const k in n.imgs||{})if(/^\w+$/.test(k)&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(n.imgs[k]))m[k]=n.imgs[k];n.imgs=m;const z={};for(const k in n.fonts||{}){const f=n.fonts[k];if(/^\w+$/.test(k)&&f&&/^[A-Za-z0-9+/=]+$/.test(f.d))z[k]={n:String(f.n).slice(0,80),d:f.d}}n.fonts=z}
     n.pages=n.pages.map(p=>({bg:['grid','lines','dots','plain'].includes(p.bg)||(p.bg==='img'&&/^data:image\/(jpeg|png);/.test(p.img||''))?p.bg:'grid',img:p.bg==='img'?p.img:undefined,iw:+p.iw||W,ih:+p.ih||H,pc:/^#[0-9a-f]{6}$/i.test(p.pc)?p.pc.toLowerCase():undefined,land:p.land?1:0,hr:p.hr?1:0,strokes:Array.isArray(p.strokes)?p.strokes:[],objs:Array.isArray(p.objs)?p.objs.filter(o=>o&&(o.type==='table'&&Array.isArray(o.rows)&&o.rows.length||o.type==='link'||o.type==='text'||o.type==='fig'&&Object.hasOwn(FIGS,o.k))).map(o=>o.type==='fig'?{...cleanFig(o),...(o.rs?{rs:1}:{})}:({...o,...(o.type==='text'?{text:String(o.text||''),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#111111',ff:String(o.ff||'sans').replace(/\W/g,''),al:/^[crj]$/.test(o.al)?o.al:'',ls:String(o.ls||'').replace(/[^-un]/g,'-'),b:o.b?1:0,i:o.i?1:0,...(o.lh>=.4&&o.lh<=3?{lh:+o.lh}:{})}:{}),id:uid(),x:+o.x||0,y:+o.y||0,w:+o.w||180,h:+o.h||50,fs:+o.fs||16,url:/^https?:/i.test(o.url||'')?o.url:''})):[]}));
     for(const p of n.pages){for(const o of p.objs)if(o.k==='fn')o.rid=p.objs.find(q=>q._o&&q._o===o._r)?.id;for(const o of p.objs){delete o._o;delete o._r}}
@@ -2577,6 +2615,7 @@ const setH=async h=>{syncH=h;try{await hdb('readwrite',s=>h?s.put(h,'f'):s.delet
 const emptyNb=n=>n.pages.every(p=>!p.strokes.length&&!p.objs.length&&p.bg!=='img');
 async function mergeAll(D){
   if(!D||D.tipo!==ALLT||!Array.isArray(D.nbs))throw Error('formato');await flushSave();
+  if(Array.isArray(D.dirs))dirPut([...dirGet(),...D.dirs.filter(x=>typeof x==='string').map(dirName).filter(Boolean)]);
   const R={add:0,upd:0,two:0,cur:null,last:null},put=n=>idb('readwrite',s=>s.put(n)),L=await idb('readonly',s=>s.getAll())||[],blank=L.filter(n=>emptyNb(n)&&!(n.vs||[]).length);
   for(const raw of D.nbs){
     let n;const id=raw?.id,up=+raw?.updated||1,vs=(Array.isArray(raw?.vs)?raw.vs:[]).map(Number).filter(isFinite).slice(-40);
@@ -2605,7 +2644,7 @@ async function packAll(){
   for(const n of L){if(!(n.vs||[]).includes(n.updated)){n.vs=[...(n.vs||[]),n.updated].slice(-40);await idb('readwrite',s=>s.put(n))}if(n.id===nb.id)nb.vs=n.vs}
   let fonts=[];try{fonts=await fdb('readonly',s=>s.getAll())||[]}catch(_){}
   let imgs=[],mods=[];try{imgs=await imAll();mods=await mdAll()}catch(_){}
-  return {n:L.length,s:JSON.stringify({tipo:ALLT,v:1,data:Date.now(),nbs:L,pens,fonts,imgs,mods,imgsDel:imGone()})}}
+  return {n:L.length,s:JSON.stringify({tipo:ALLT,v:1,data:Date.now(),nbs:L,pens,fonts,imgs,mods,dirs:dirGet(),imgsDel:imGone()})}}
 const stamp=()=>{const d=new Date();keep('all',d.toLocaleDateString('pt-PT',{day:'numeric',month:'long'})+' às '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}))};
 function syncShow(){
   let l='';try{l=localStorage.getItem('cd.all')||''}catch(_){}const h=syncH;
