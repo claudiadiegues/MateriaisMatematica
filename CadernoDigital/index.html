@@ -515,6 +515,7 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
     <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="pri" id="syncNow" hidden>Sincronizar</button><button id="syncNew">Criar ficheiro</button><button id="syncOpen">Já tenho o ficheiro</button><button id="syncOff" hidden>Mudar de ficheiro</button><input type="file" id="syncFile" accept=".json,application/json" hidden></div>
   </section>
   <label class="chk"><input type="checkbox" id="fingerDraw"> Escrever também com o dedo (dois dedos deslocam e ampliam)</label>
+  <label class="chk"><input type="checkbox" id="twoMv"> Mover a folha só com dois dedos (a mão pousada não a mexe)</label>
   <label class="chk"><input type="checkbox" id="fastInk"> Tinta rápida (desligue se o traço piscar ou a folha ficar preta)</label>
   <label class="chk"><input type="checkbox" id="lightUi"> Aspeto sempre claro, mesmo com o aparelho em modo escuro</label>
   <div class="acts" style="justify-content:flex-start"><button id="penTest">Botão da caneta (borracha)</button></div>
@@ -1409,6 +1410,11 @@ $('kind').value=kind;$('kind').addEventListener('change',e=>{kind=e.target.value
 /* ---------- entrada: caneta, dedo, rato ---------- */
 /* escrever com o dedo: um dedo escreve; se o segundo chegar logo a seguir, o risco começado é anulado e os dois deslocam e ampliam */
 let fd=null;
+/* A mão pousada e um dedo são iguais para o tablet. Por isso, onde há caneta, a folha só anda com dois dedos;
+   sem escolha feita nas definições, isto liga-se sozinho da primeira vez que se usa uma caneta. */
+let twoMv=false,penSeenT=false,twoHint=0;try{const v=localStorage.getItem('cd.two');penSeenT=localStorage.getItem('cd.pen')==='1';twoMv=v===null?penSeenT:v==='1';twoHint=+localStorage.getItem('cd.twoHint')||0}catch(_){}
+function penSeenNow(){if(penSeenT)return;penSeenT=true;keep('pen','1');let v=null;try{v=localStorage.getItem('cd.two')}catch(_){}if(v===null)twoMv=true}
+const PALM=1200; // ms depois de a caneta se afastar em que os toques ainda são tidos como da mão
 const newPinch=()=>{const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom,on:false,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,raf:0}};
 function dropFinger(){
   if(las){LZ.pop();las=null;lzDraw()}
@@ -1426,11 +1432,19 @@ function twoFingers(e){ // devolve true se este toque faz parte de um gesto de d
 function pinchStep(){ // o ponto da folha entre os dois dedos acompanha-os
   const p=pinch;if(!p)return;p.raf=0;if(touches.size<2)return;
   const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-  let el=null,m=1e9,r;for(const w of pagesEl.children){const q=w.getBoundingClientRect(),k=Math.max(q.top-p.my,p.my-q.bottom,0);if(k<m){m=k;el=w;r=q}}
+  if(twoMv&&!fingerDraw&&!p.go){ // só começa quando os dois dedos andam mesmo; a mão pousada mal se mexe
+    if(!(Math.hypot(a.x-a.sx,a.y-a.sy)>12&&Math.hypot(b.x-b.sx,b.y-b.sy)>12)&&!(Math.abs(d-p.d)>Math.max(24,p.d*.12)))return;
+    p.go=true;p.mx=mx;p.my=my;p.d=d;return}
+  let el=null,m=1e9,r;for(const w of pagesEl.children){if(!w.offsetWidth||w.inert)continue;const q=w.getBoundingClientRect(),k=Math.max(q.top-p.my,p.my-q.bottom,0);if(k<m){m=k;el=w;r=q}}
   if(!el)return;const fx=(p.mx-r.left)/r.width,fy=(p.my-r.top)/r.height;
   if(!zFix&&!p.on&&p.d>0&&Math.abs(d/p.d-1)>.07){p.on=true;p.d=d}
   if(p.on&&p.d>0)setZoom(p.z*d/p.d,false);
-  const q=el.getBoundingClientRect();sc.scrollLeft+=q.left+fx*q.width-mx;sc.scrollTop+=q.top+fy*q.height-my;p.mx=mx;p.my=my}
+  const q=el.getBoundingClientRect();sc.scrollLeft+=q.left+fx*q.width-mx;
+  let v=q.top+fy*q.height-my;if(!p.on){ // puxar além do fundo ou do cimo, como com um dedo
+    if(v<0&&p.over>0){const u=Math.min(p.over,-v);p.over-=u;v+=u}else if(v>0&&p.up>0){const u=Math.min(p.up,v);p.up-=u;v-=u}}
+  const y=sc.scrollTop;sc.scrollTop=y+v;const l=v-(sc.scrollTop-y);
+  if(!p.on){if(l>1&&sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2)p.over=(p.over||0)+l;else if(l<-1&&isFull()&&cur>0&&sc.scrollTop<=0)p.up=(p.up||0)-l;p.over>0||!(p.up>0)?pullUI(p.over||0):pullUI(p.up,1)}
+  p.mx=mx;p.my=my}
 const touches=new Map();let pinch=null,penDown=false,stroke=null,strokePi=-1,erasing=null,drag=null,lastPen=-1e9;
 function pagePt(page,e,r=page.getBoundingClientRect()){return [ (e.clientX-r.left)/zoom, (e.clientY-r.top)/zoom ]}
 function isDrawTool(){return tool==='fita'||tool==='las'||tool==='pen'||tool==='hl'||tool==='er'}
@@ -1448,9 +1462,9 @@ sc.addEventListener('pointerdown',e=>{
   if(segDown(e))return;
   if(ftDown(e))return;
   const page=e.target.closest('.page');
-  if(e.pointerType==='pen'){lastPen=e.timeStamp;touches.clear();pinch=null}
+  if(e.pointerType==='pen'){lastPen=e.timeStamp;touches.clear();pinch=null;pullUI(0);penSeenNow()}
   // a mão pousada enquanto se escreve não desloca nem risca a página
-  if(e.pointerType==='touch'&&(penDown||e.timeStamp-lastPen<500))return;
+  if(e.pointerType==='touch'&&(penDown||e.timeStamp-lastPen<(twoMv?PALM:500)))return;
   if(page&&wantsDraw(e)){
     if(e.pointerType==='touch'){if(twoFingers(e))return;if(e.width*e.height>2000)return;fd={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp,far:0}}
     if(stroke||erasing||las||IA||ftN)return;
@@ -1477,6 +1491,7 @@ sc.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch'&&e.width*e.height>2000)return; // palma
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false});
     if(touches.size===2){for(const q of touches.values())q.over=q.up=0;pullUI(0);newPinch()}
+    if(twoMv&&touches.size>2&&!pinch?.go){pinch=null} // três ou mais contactos: é a mão
   }
 },{capture:true});
 
@@ -1501,6 +1516,7 @@ sc.addEventListener('pointermove',e=>{
   const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
   if(Math.hypot(t.x-t.sx,t.y-t.sy)>8)t.moved=true;
   if(touches.size>=2&&pinch){if(!pinch.raf)pinch.raf=requestAnimationFrame(pinchStep);return}
+  if(twoMv&&!fingerDraw){if(twoHint<3&&!t.hint&&Math.hypot(t.x-t.sx,t.y-t.sy)>90&&e.timeStamp-lastPen>4000){t.hint=1;keep('twoHint',++twoHint);toast('Para mover a folha, use dois dedos.',2500)}return}
   if(t.moved){sc.scrollLeft-=dx;const f=isFull();
     // no fundo do caderno, continuar a puxar para cima acrescenta uma página ao largar
     let d=dy;if(t.over>0&&d>0){const u=Math.min(t.over,d);t.over-=u;d-=u}
@@ -1601,7 +1617,8 @@ function endPtr(e){
   if(erasing&&e.pointerId===erasing.id){if(erasing.snapped)save();erasing=null;toolShow(tool);if(tool!=='er'||e.pointerType==='touch')$('erRing').hidden=true}
   if(e.pointerType==='pen')penDown=false;
   const t=touches.get(e.pointerId);
-  if(t){touches.delete(e.pointerId);if(touches.size<2)pinch=null;
+  if(t){touches.delete(e.pointerId);
+    if(touches.size<2&&pinch){const p=pinch;pinch=null;if(p.over>0||p.up>0){pullUI(0);for(const q of touches.values())q.moved=false;if(e.type==='pointerup'){if(p.up>=PULL){goPage(cur-1);return}if(p.over>=PULL){isFull()&&cur<nb.pages.length-1?goPage(cur+1):addLast();return}}}}
     if(t.up>0&&!(t.over>0)){pullUI(0);if(t.up>=PULL&&e.type==='pointerup'&&!touches.size){goPage(cur-1);return}}
     if(t.over>0){pullUI(0);if(isFull()&&cur<nb.pages.length-1){if(t.over>=PULL&&e.type==='pointerup'&&!touches.size){goPage(cur+1);return}}else if(t.over>=PULL&&e.type==='pointerup'&&!touches.size){addLast();return}}
     if(tool==='sel'&&!t.moved&&e.type==='pointerup'&&!e.target.closest('.obj,.hd,.gb')){const pg=e.target.closest('.page');if(pg){const pi=+pg.dataset.pi,s=hitStroke(pi,...pagePt(pg,e));if(s)setG(pi,[s],[]);else if(clearG(),lkAsk(pi,...pagePt(pg,e)));else{if(backTool&&!e.target.closest('.obj')){const b=backTool;backTool=null;setTool(b)}}}}}
@@ -2605,7 +2622,7 @@ async function dirAct(x,d){
   if(x==='dren'){const v=dirName(await ask('Mudar o nome da pasta','Novo nome:',d)||'');if(v&&v!==d){await setDir(ids,v);dirPut([...dirGet().filter(q=>q!==d),v]);if(dirOpen.delete(d))dirOpen.add(v)}}
   if(x==='ddel'&&await ask('Apagar pasta','Apagar a pasta «'+d+'»? '+(ids.length?'Os cadernos não se apagam: ficam fora das pastas.':'Está vazia.'))){await setDir(ids,'');dirPut(dirGet().filter(q=>q!==d));dirOpen.delete(d)}
   openNbDialog()}
-async function openNbDialog(){if(nb.dir)dirOpen.add(nb.dir);await fillNbList();$('fingerDraw').checked=fingerDraw;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
+async function openNbDialog(){if(nb.dir)dirOpen.add(nb.dir);await fillNbList();$('fingerDraw').checked=fingerDraw;$('twoMv').checked=twoMv;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
 async function fillNbList(){
   await flushSave();
   const all=(await listNbs()).sort((a,b)=>(b.at||b.updated)-(a.at||a.updated)),D=dirsOf(all);
@@ -2617,6 +2634,7 @@ async function fillNbList(){
 }
 $('nbBtn').addEventListener('click',openNbDialog);
 $('nbClose').addEventListener('click',()=>$('dNb').close());
+$('twoMv').addEventListener('change',e=>{twoMv=e.target.checked;keep('two',twoMv?'1':'0')});
 $('fingerDraw').addEventListener('change',e=>{fingerDraw=e.target.checked;try{localStorage.setItem('cd.finger',fingerDraw?'1':'0')}catch(_){}});
 {let on=false;try{on=localStorage.getItem('cd.light')==='1'}catch(_){}const old=document.documentElement.getAttribute('data-theme'),set=v=>{if(v)document.documentElement.setAttribute('data-theme','light');else if(old)document.documentElement.setAttribute('data-theme',old);else document.documentElement.removeAttribute('data-theme')};if(on)set(true);$('lightUi').checked=on;$('lightUi').addEventListener('change',e=>{set(e.target.checked);keep('light',e.target.checked?'1':'0')})}
 $('fastInk').addEventListener('change',e=>{fastInk=e.target.checked;try{localStorage.setItem(tabletLike?'cd.fast2':'cd.fast',fastInk?'1':'0')}catch(_){}makeLive()});
