@@ -78,7 +78,7 @@ body.side header input[type=range]{width:100%;height:30px}
     <button class="w" id="insBtn" title="Régua, aristo, transferidor e compasso" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 18L18 3l3 3L6 21zM7 14l2 2M10 11l1.5 1.5M13 8l2 2"/></svg>Instrumentos</button>
     <button class="w" id="insOff" title="Tirar todos os instrumentos da folha" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Tirar</button>
     <button class="w" id="calcBtn" title="Calculadora" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>Calculadora</button>
-    <button class="w" id="cgLink" title="Calculadora gráfica Casio fx-CG50 (precisa de net)" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M7.5 5.5h9v6h-9z"/><path d="M8.5 10c1.5-4 2.5-4 3.5-1.5s2 2 3.5-2M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>CG50</button>
+    <button class="w" id="cgLink" title="Calculadora gráfica Casio fx-CG50 (abre à parte; precisa de net)"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M7.5 5.5h9v6h-9z"/><path d="M8.5 10c1.5-4 2.5-4 3.5-1.5s2 2 3.5-2M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>CG50</button>
   </div>
   <div class="grp">
     <button class="w" id="layBtn" title="Camadas: escrever no enunciado ou na resolução" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/></svg><span class="lyN">Enunciado</span></button>
@@ -415,16 +415,7 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 <div id="mTip" hidden></div>
 <style>
 #calc{position:fixed;right:16px;bottom:16px;width:min(324px,calc(100vw - 16px));background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);z-index:10;padding:8px;user-select:none;-webkit-user-select:none}
-#calc[hidden],#cg[hidden]{display:none}
-#cg{position:fixed;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);z-index:10;padding:6px;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column}
-#cgTop{display:flex;align-items:center;gap:6px;cursor:grab;touch-action:none;font-weight:700;padding-bottom:6px;flex:none}
-#cgTop span{flex:1;text-align:center;overflow:hidden}
-#cgTop button,#cgTop a{height:44px;min-width:44px;border:0;border-radius:8px;background:var(--hov);color:inherit;cursor:pointer;font-size:16px;padding:0;touch-action:manipulation}
-#cgTop a{display:inline-flex;align-items:center;padding:0 10px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
-#cgBox{flex:1;min-height:0;overflow:hidden;border-radius:8px;background:#fff}
-#cgBox iframe{border:0;display:block;transform-origin:0 0}
-#cg.mv iframe{pointer-events:none}
-#cgRz{position:absolute;right:0;bottom:0;width:36px;height:36px;cursor:nwse-resize;touch-action:none;border-radius:0 0 14px 0;background:linear-gradient(135deg,transparent 62%,var(--line) 62%)}
+#calc[hidden]{display:none}
 #cTop{display:flex;align-items:center;gap:6px;cursor:grab;touch-action:none;font-weight:700;padding-left:6px}
 #cTop span{flex:1}
 #calc button{height:44px;border:0;border-radius:8px;background:var(--hov);cursor:pointer;font-size:16px;padding:0}
@@ -441,10 +432,6 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 #calc #cKeys .eq{background:#111;color:#fff;font-size:21px}
 :root[data-theme=dark] #calc #cKeys .eq{background:var(--acc);color:#111}
 </style>
-<section id="cg" aria-label="Calculadora gráfica CG50" hidden>
-  <div id="cgTop"><a id="cgOut" href="https://classwiz-emulator.casio.com/WebApp/cg/cg50/index.html?language=pt" target="_blank" rel="noopener noreferrer" title="Abrir noutro separador, se aqui ficar em branco">Abrir à parte ↗</a><button id="cgM" aria-label="Diminuir a calculadora">−</button><button id="cgP" aria-label="Aumentar a calculadora">+</button><span>CG50</span><button id="cgX" aria-label="Fechar calculadora gráfica">✕</button></div>
-  <div id="cgBox"></div><div id="cgRz" title="Arrastar para mudar o tamanho da janela"></div>
-</section>
 <section id="calc" aria-label="Calculadora" hidden>
   <div id="cTop"><span>Calculadora</span><button id="cDeg" title="Graus ou radianos">Graus</button><button id="cX" aria-label="Fechar calculadora">✕</button></div>
   <div id="cHist"></div>
@@ -2621,25 +2608,16 @@ $('cHist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 function cMode(){$('cDeg').textContent=cDeg?'Graus':'Radianos';$('cDeg').style.minWidth='82px'}cMode();
 $('cDeg').addEventListener('click',()=>{cDeg=!cDeg;try{localStorage.setItem('cd.rad',cDeg?'0':'1')}catch(_){}cMode();if(!cDone)cShow()});
 function cToggle(on){$('calc').hidden=!on;$('calcBtn').setAttribute('aria-pressed',on);if(on){cPlace();if(matchMedia('(hover:hover)').matches)$('cIn').focus()}}
-/* ---- calculadora gráfica da Casio, numa janela por cima da folha ---- */
-let cgG={w:400,h:640,z:1},cgD=null;try{const v=JSON.parse(localStorage.getItem('cd.cg'));if(v&&v.w>0&&v.h>0&&v.z>0)cgG=v}catch(_){}
-function cgPlace(){const c=$('cg'),W=innerWidth,H=innerHeight,w=Math.max(290,Math.min(cgG.w,W-8)),h=Math.max(240,Math.min(cgG.h,H-8));
-  const x=Math.max(4,Math.min(cgG.x??W-w-12,W-w-4)),y=Math.max(4,Math.min(cgG.y??H-h-12,H-h-4));
-  Object.assign(c.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  const f=$('cgBox').firstChild;if(f){f.style.width=f.style.height=100/cgG.z+'%';f.style.transform='scale('+cgG.z+')'}}
-function cgShow(on){$('cg').hidden=!on;$('cgLink').setAttribute('aria-pressed',on);if(!on)return;
-  // fica carregada ao fechar, para se voltar ao mesmo ponto
-  if(!$('cgBox').firstChild){const f=document.createElement('iframe');f.title='Calculadora gráfica Casio fx-CG50';f.src=$('cgOut').href;$('cgBox').append(f)}
-  cgPlace()}
-const cgKeep=()=>keep('cg',JSON.stringify(cgG));
-$('cgLink').addEventListener('click',()=>{const on=$('cg').hidden;if(on&&!navigator.onLine&&!$('cgBox').firstChild){toast('A CG50 precisa de net.');return}cgShow(on)});
-$('cgX').addEventListener('click',()=>cgShow(false));
-for(const [b,k] of [['cgM',1/1.1],['cgP',1.1]])$(b).addEventListener('click',()=>{cgG.z=Math.max(.3,Math.min(2.5,+(cgG.z*k).toFixed(3)));cgPlace();cgKeep()});
-for(const [el,rz] of [['cgTop',0],['cgRz',1]]){
-  $(el).addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;e.preventDefault();const r=$('cg').getBoundingClientRect();cgD={id:e.pointerId,x:e.clientX,y:e.clientY,r};$('cg').classList.add('mv');$(el).setPointerCapture(e.pointerId)});
-  $(el).addEventListener('pointermove',e=>{if(!cgD||e.pointerId!==cgD.id)return;const dx=e.clientX-cgD.x,dy=e.clientY-cgD.y,r=cgD.r;cgG.x=r.left+(rz?0:dx);cgG.y=r.top+(rz?0:dy);if(rz){cgG.w=Math.max(290,Math.min(innerWidth-r.left-4,r.width+dx));cgG.h=Math.max(240,Math.min(innerHeight-r.top-4,r.height+dy))}cgPlace()});
-  for(const x of ['pointerup','pointercancel'])$(el).addEventListener(x,()=>{if(cgD){cgD=null;$('cg').classList.remove('mv');cgKeep()}})}
-window.addEventListener('resize',()=>{if(!$('cg').hidden)cgPlace()});
+/* ---- calculadora gráfica da Casio: o site não deixa abrir-se dentro de outra página.
+   No computador abre numa janela pequena ao lado; no tablet, à parte ---- */
+const CGU='https://classwiz-emulator.casio.com/WebApp/cg/cg50/index.html?language=pt';let cgW=null;try{localStorage.removeItem('cd.cg')}catch(_){}
+$('cgLink').addEventListener('click',()=>{
+  if(!navigator.onLine){toast('A CG50 precisa de net.');return}
+  if(tabletLike){window.open(CGU,'_blank','noopener');return}
+  if(cgW&&!cgW.closed){cgW.focus();return}
+  const w=440,h=Math.min(820,screen.availHeight-80);cgW=window.open('','_blank','popup,width='+w+',height='+h+',left='+((screen.availLeft||0)+screen.availWidth-w-20)+',top='+((screen.availTop||0)+40));
+  if(!cgW){window.open(CGU,'_blank','noopener');return}
+  cgW.opener=null;cgW.location.href=CGU});
 $('calcBtn').addEventListener('click',()=>cToggle($('calc').hidden));$('cX').addEventListener('click',()=>cToggle(false));
 let cDrag=null;
 function cPlace(x,y){const c=$('calc'),r=c.getBoundingClientRect();if(x==null){if(!c.style.left)return;x=r.left;y=r.top}
