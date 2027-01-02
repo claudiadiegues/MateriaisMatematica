@@ -279,7 +279,7 @@ body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
   <div class="seg" id="imT2" role="group" aria-label="O que mostrar"><button data-k="i">Imagens</button><button data-k="m">Modelos</button></div>
   <ul id="imL"></ul>
   <p class="note" id="imN"></p>
-  <div class="acts"><button id="imOrg" aria-pressed="false" style="margin-right:auto">Organizar</button><button id="imAdd">Juntar à coleção…</button><button id="imNo">Fechar</button><button class="pri" id="imDev">Do aparelho…</button></div>
+  <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button class="pri" id="imDev">Do aparelho…</button><button class="pri" id="imPaste">Colar</button><button id="imAdd">Juntar à coleção…</button><button id="imOrg" aria-pressed="false">Organizar</button><button id="imNo">Fechar</button></div>
   <input type="file" id="imFile" accept="image/*" multiple hidden>
 </dialog>
 <dialog id="dPts" aria-labelledby="ptT">
@@ -2173,7 +2173,7 @@ async function imSave(n,s,w,h){ // devolve false se já lá estava
   const L=await imAll();if(L.some(i=>i.s===s))return false;await gdb('readwrite',t=>t.put({id:uid()+uid(),n:String(n||'Imagem').slice(0,60),s,w:Math.round(w),h:Math.round(h),at:Date.now()}));return true}
 let imKind='i';
 async function imShow(){
-  let ok=true;const md=imKind==='m';try{imLib=await(md?mdAll():imAll())}catch(_){imLib=[];ok=false}const org=$('imOrg').getAttribute('aria-pressed')==='true'&&imLib.length>0;$('imL').classList.toggle('org',org);$('imOrg').hidden=!imLib.length;$('imAdd').hidden=$('imDev').hidden=md;
+  let ok=true;const md=imKind==='m';try{imLib=await(md?mdAll():imAll())}catch(_){imLib=[];ok=false}const org=$('imOrg').getAttribute('aria-pressed')==='true'&&imLib.length>0;$('imL').classList.toggle('org',org);$('imOrg').hidden=!imLib.length;$('imAdd').hidden=$('imDev').hidden=$('imPaste').hidden=md;
   for(const b of $('imT2').children)b.setAttribute('aria-pressed',b.dataset.k===imKind);
   $('imL').innerHTML=imLib.map(i=>'<li><button class="im" data-i="'+i.id+'" title="'+esc(i.n)+'">'+(md?'<div class="mt" inert></div>':'<img alt="" src="'+i.s+'">')+'<span>'+esc(i.n)+'</span></button><button class="rmi" data-r="'+i.id+'" aria-label="Apagar '+esc(i.n)+' da coleção">×</button></li>').join('');
   if(md)[...$('imL').children].forEach((li,k)=>{try{mdThumb(li.querySelector('.mt'),imLib[k])}catch(_){}});
@@ -2181,6 +2181,11 @@ async function imShow(){
   $('imN').textContent=!ok?'Este browser não deixa guardar a coleção.':org?'Toque para mudar o nome, ou no × para apagar da coleção. O que já está nos cadernos fica.':imLib.length?'Toque para pôr na folha. A coleção fica guardada neste aparelho.':md?'Ainda não tem modelos. Selecione na folha uma figura, uma tabela ou escrita e toque no marcador de livro (ou em «Guardar»).':'Ainda não tem imagens guardadas. Junte-as aqui, ou selecione uma imagem na folha e toque em «Guardar».'}
 async function imOpen(k){imKind=k;$('imOrg').setAttribute('aria-pressed','false');$('dImg').showModal();await imShow()}
 $('addImg').addEventListener('click',()=>imOpen('i'));
+// colar sem teclado: no tablet não há Ctrl+V
+$('imPaste').addEventListener('click',async()=>{let f=null,no=false;
+  try{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>/^image\//.test(t));if(t){f=new File([await i.getType(t)],'colada.'+(t.split('/')[1]||'png'),{type:t});break}}}catch(e){no=e?.name==='NotAllowedError'||!navigator.clipboard?.read}
+  $('dImg').close();
+  if(f)addImages([f]);else toast(no?'O browser não deixou ler o que foi copiado. Use «Do aparelho…».':'Não há nenhuma imagem copiada. Copie-a primeiro, ou use «Do aparelho…».',4500)});
 $('imT2').addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){imKind=k;$('imOrg').setAttribute('aria-pressed','false');imShow()}});
 /* modelos: um conjunto de traços e objetos, {id,n,k:'m',p:{strokes,objs},imgs,fonts,b:[x0,y0,x1,y1]} */
 const mdFresh=i=>cleanNb(JSON.parse(JSON.stringify({name:'m',pages:[i.p],imgs:i.imgs||{},fonts:i.fonts||{}}))); // cópia validada, com identificadores novos
