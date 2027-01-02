@@ -137,6 +137,7 @@ svg .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
 svg .bx-lab { fill: var(--ink); font: 500 12.5px var(--font-mono); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 svg .bx-lab.me { fill: var(--pen); }
 @media (prefers-reduced-motion: no-preference) { .chart-card { animation: rise .25s ease-out; } @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } } }
+[hidden] { display: none !important; }
 .cd-btn { display: none; }
 .no-caderno .cd-btn { display: inline-block; }
 .no-caderno body { margin: 0; padding-block: 12px 24px; padding-inline: 12px; }
@@ -173,6 +174,15 @@ svg .bx-lab.me { fill: var(--pen); }
         </div>
       </div>
       <p class="hint" id="mode-hint"></p>
+      <details class="gen" id="gen" open>
+        <summary>Gerar classes automaticamente</summary>
+        <div class="gen-grid">
+          <label for="g-start">Limite inferior da 1.ª classe<input id="g-start" inputmode="decimal" value="150"></label>
+          <label for="g-amp">Amplitude<input id="g-amp" inputmode="decimal" value="5"></label>
+          <label for="g-k">N.º de classes<input id="g-k" inputmode="numeric" value="6"></label>
+        </div>
+        <button type="button" class="btn" id="g-go">Gerar classes</button>
+      </details>
       <div id="raw-wrap">
         <label for="raw" class="hint" style="display:block;margin-bottom:6px">Dados observados</label>
         <textarea id="raw" class="raw-in" spellcheck="false" placeholder="Ex.: 12 15 9 14 17 11 13"></textarea>
@@ -187,15 +197,6 @@ svg .bx-lab.me { fill: var(--pen); }
         <button type="button" class="btn" id="clear">Limpar</button>
         <button type="button" class="btn" id="example">Repor exemplo</button>
       </div>
-      <details class="gen" id="gen" open>
-        <summary>Gerar classes automaticamente</summary>
-        <div class="gen-grid">
-          <label for="g-start">Limite inferior da 1.ª classe<input id="g-start" inputmode="decimal" value="150"></label>
-          <label for="g-amp">Amplitude<input id="g-amp" inputmode="decimal" value="5"></label>
-          <label for="g-k">N.º de classes<input id="g-k" inputmode="numeric" value="6"></label>
-        </div>
-        <button type="button" class="btn" id="g-go">Gerar classes</button>
-      </details>
     </section>
 
     <section class="panel" aria-labelledby="t-tab">

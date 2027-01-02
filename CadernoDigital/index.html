@@ -430,7 +430,10 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
 #cTop{display:flex;align-items:center;gap:6px;cursor:grab;touch-action:none;font-weight:700;padding-left:6px}
 #cTop span{flex:1}
 #calc button{height:44px;border:0;border-radius:8px;background:var(--hov);cursor:pointer;font-size:16px;padding:0}
-#cTop button{min-width:52px;font-size:14px}
+#cTop button{min-width:52px;font-size:14px}#cTop #cNat{min-width:44px;display:grid;place-items:center}#cTop #cNat[aria-pressed=true]{background:var(--acc);color:#111}
+#cBox{height:88px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:6px;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;padding:0 6px;cursor:text;touch-action:pan-x;outline:none}#cBox[hidden],#cIn[hidden]{display:none}
+#cBox svg{flex:none;fill:currentColor}#cBox:focus-visible{border-color:var(--ink)}#cHist svg{vertical-align:middle;fill:currentColor}
+#calc.nat #cKeys button{height:40px}#calc.nat #cHist{max-height:64px}#calc.nat #cOut{min-height:70px}@media (max-height:780px){#calc.nat #cKeys button{height:38px}#calc.nat #cHist{max-height:44px}body.full #calc.nat #cKeys button{height:35px}body.full #calc.nat #cBox{height:78px}body.full #calc.nat #cOut{min-height:60px;font-size:21px}body.full #calc.nat #cHist{max-height:36px}}#calc #cKeys .ar{background:none;border:1px solid var(--line);font-size:15px}#calc #cKeys svg{display:block;margin:auto}
 #cHist{max-height:92px;overflow:auto;margin:6px 0 0;font-size:14px;color:var(--mut)}
 #cHist button{display:block;width:100%;height:auto;min-height:30px;background:none;text-align:right;padding:4px 6px;font-size:14px;overflow-wrap:anywhere}
 #cIn{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:20px;text-align:right;padding:0 10px;margin-top:6px;user-select:text;-webkit-user-select:text}
@@ -448,9 +451,10 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <div id="stBox"></div><div id="stRz" title="Arrastar para mudar o tamanho da janela"></div>
 </section>
 <section id="calc" aria-label="Calculadora" hidden>
-  <div id="cTop"><span>Calculadora</span><button id="cDeg" title="Graus ou radianos">Graus</button><button id="cX" aria-label="Fechar calculadora">✕</button></div>
+  <div id="cTop"><span>Calculadora</span><button id="cNat" title="Escrita natural (frações, raízes e potências como no papel) ou tudo numa linha" aria-label="Escrita natural" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="6.5" rx="1"/><path d="M5 12h14"/><rect x="8" y="14.5" width="8" height="6.5" rx="1"/></svg></button><button id="cDeg" title="Graus ou radianos">Graus</button><button id="cX" aria-label="Fechar calculadora">✕</button></div>
   <div id="cHist"></div>
   <input id="cIn" type="text" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Expressão">
+  <div id="cBox" tabindex="0" role="textbox" aria-label="Conta, em escrita natural" hidden></div>
   <div id="cOut" role="status"></div>
   <div id="cKeys"></div>
 </section>
@@ -2622,7 +2626,7 @@ function cFrac(v){ // fração irredutível, quando o valor é racional com deno
 }
 let cX=null,cTx='';
 function cShow(final){
-  const s=$('cIn').value.trim();if(!s){$('cOut').textContent='';return null}
+  let s;try{s=cNat?cfStr(CF.root):$('cIn').value.trim()}catch(e){$('cOut').innerHTML=final?'<small>'+esc(e.message)+'</small>':'';return null}if(!s){$('cOut').textContent='';return null}
   try{const run=calcCompile(s),v=run(),d=cFmt(v);let X=null,big=esc(d),sm='',tx=d;
     try{X=calcExact(run.T);if(Math.abs(xVal(X)-v)>1e-9*Math.max(1,Math.abs(v)))X=null}catch(e){X=null}
     if(X){
@@ -2636,8 +2640,60 @@ function cShow(final){
   catch(e){$('cOut').innerHTML=final?'<small>'+esc(e.message)+'</small>':'';return null}
 }
 const CKEYS=['sin','cos','tan','(',')','sin⁻¹','cos⁻¹','tan⁻¹','x²','^','√','∛','log','ln','π','7','8','9','DEL','AC','4','5','6','×','÷','1','2','3','+','−','0',',','n!','Ans','='];
-$('cKeys').innerHTML=CKEYS.map(k=>'<button data-c="'+k+'" class="'+(/^[\d,]$/.test(k)?'n':k==='='?'eq':'')+'"'+(k==='DEL'?' aria-label="Apagar um símbolo"':k==='AC'?' aria-label="Limpar tudo"':'')+'>'+(k==='DEL'?'⌫':k==='^'?'xʸ':k)+'</button>').join('');
+const cPad=()=>{$('cKeys').innerHTML=(cNat?CARR.map(([k,t,l])=>'<button data-c="'+k+'" class="'+(k==='fr'?'':'ar')+'" title="'+t+'" aria-label="'+t+'">'+l+'</button>').join(''):'')+CKEYS.map(k=>'<button data-c="'+k+'" class="'+(/^[\d,]$/.test(k)?'n':k==='='?'eq':'')+'"'+(k==='DEL'?' aria-label="Apagar um símbolo"':k==='AC'?' aria-label="Limpar tudo"':'')+'>'+(k==='DEL'?'⌫':k==='^'?'xʸ':k)+'</button>').join('')};
 let cDone=false;
+/* ---- escrita natural: usa o motor das fórmulas (FM) com uma conta própria (CF) ---- */
+const CARR=[['fr','Fração','<svg class="i" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="6.500" rx="1"/><path d="M5 12h14"/><rect x="8" y="15" width="8" height="6.500" rx="1"/></svg>'],['left','Para a esquerda','◀'],['up','Para cima','▲'],['down','Para baixo','▼'],['right','Para a direita, ou sair da fração','▶']];
+let cNat=true;try{cNat=localStorage.getItem('cd.cnat')!=='0'}catch(_){}
+const cfNew=R=>({root:R,row:R,i:R.length,un:[]});let CF=cfNew([]);
+function cfDo(f,keepU){const k=FM;FM=CF;try{if(!keepU)fmSnap();f()}finally{FM=k}}
+// passa a conta desenhada para a expressão em linha que a calculadora já sabe resolver
+function cfStr(R){let o='',at=0,sc=false;const fn=/(sin⁻¹|cos⁻¹|tan⁻¹|sen|sin|cos|tan|tg|log|ln|√|∛)$/;
+  for(const v of R){
+    if(typeof v==='string'){if(v===' ')continue;
+      if(v==='!'&&sc)o=o.slice(0,at)+'('+o.slice(at)+')';
+      if(/[\d.,]/.test(v)){if(!/[\d.,]$/.test(o))at=o.length}
+      else if(v===')'){let n=1,j=o.length;while(j>0&&n){j--;if(o[j]===')')n++;else if(o[j]==='(')n--}at=j-(fn.exec(o.slice(0,j))?.[0].length||0)}
+      else if(v!=='!')at=o.length;
+      o+=v==='⋅'?'×':v;sc=false;continue}
+    const r=v.r,q=i=>{const t=cfStr(r[i]);if(!t)throw Error('Falta preencher um espaço');return '('+t+')'};
+    if(v.t==='sc'&&r[0]&&!r[1]){if(!o||/[+−×÷(^|]$/.test(o)&&!(o.endsWith('|')&&R.indexOf(v)>1))throw Error('Falta a base da potência');if(sc)o=o.slice(0,at)+'('+o.slice(at)+')';o+='^'+q(0);sc=true;continue}
+    at=o.length;sc=false;
+    if(v.t==='fr')o+='('+q(0)+'/'+q(1)+')';
+    else if(v.t==='rt'){if(!v.i)o+='√'+q(0);else{const n=q(0);o+=n==='(3)'?'∛'+q(1):n==='(2)'?'√'+q(1):'('+q(1)+'^(1/'+n+'))'}}
+    else throw Error('Isto não dá para calcular')}
+  let n=0;for(const c of o)n+=c==='('?1:c===')'?-1:0;return n>0?o+')'.repeat(n):o}
+const cfFrom=t=>t.match(/sin⁻¹|cos⁻¹|tan⁻¹|sen|sin|cos|tan|log|ln|Ans|./gu)||[];
+function cfShow(){const Z=CF.Z=fmDraw(CF.root,.16),B=$('cBox'),k=CF.k=Math.max(17,Math.min(30,(B.clientHeight-4||80)/Z.h,Math.max(21,(B.clientWidth-16||280)/Z.w))),c=Z.C.find(q=>q.row===CF.row&&q.i===CF.i);
+  B.innerHTML=fmSvg(Z,k,Z.E.map(e=>'<rect x="'+e[0]+'" y="'+e[1]+'" width="'+e[2]+'" height="'+e[3]+'" fill="#2a6bd122" stroke="#2a6bd1" stroke-width=".04"/>').join('')+(c&&!cDone?'<rect x="'+(c.x-.03)+'" y="'+(c.y-.78*c.s)+'" width=".07" height="'+1.05*c.s+'" fill="#d62828"/>':''));
+  if(c){const x=c.x*k;if(x<B.scrollLeft+16||x>B.scrollLeft+B.clientWidth-28)B.scrollLeft=x-B.clientWidth/2}}
+function cfKey(k,kb){ // kb: veio do teclado
+  const arr=/^(left|right|up|down)$/.test(k);
+  if(cDone&&!arr&&k!=='DEL'&&k!=='='&&k!=='AC'){CF=cfNew(/^([+×÷−*^!]|x²|-|\/)$/.test(k)?['Ans']:[])}
+  if(k!=='=')cDone=false;
+  if(arr)cfDo(()=>fmMove(k),1);
+  else if(k==='AC')CF=cfNew([]);
+  else if(k==='DEL')cfDo(fmBack);
+  else if(kb)cfDo(()=>fmType(k));
+  else cfDo(()=>{const F=FM,put=(...a)=>{F.row.splice(F.i,0,...a);F.i+=a.length};
+    if(k==='fr')fmAct('fr');else if(k==='√')fmAct('rt');else if(k==='∛'){const n={t:'rt',i:1,r:[['3'],[]]};F.row.splice(F.i,0,n);fmGo(n.r[1],0)}
+    else if(k==='^')fmAct('pw');else if(k==='x²'){F.row[F.i-1]?.t==='sc'?fmAct('pw'):put({t:'sc',r:[['2'],null]})}
+    else if(k==='n!')put('!');else if(/^(sin|cos|tan|log|ln)/.test(k))put(k,'(');else put(k)});
+  cfShow();cShow()}
+function cfUndo(){const u=CF.un.pop();if(!u)return;cDone=false;const un=CF.un;CF=cfNew(JSON.parse(u[0]));CF.un=un;cfDo(()=>{const q=fmOrd()[u[1]]||fmOrd().at(-1);fmGo(...q)},1);cfShow();cShow()}
+function cfMode(on){ // muda de maneira de escrever sem perder a conta
+  if(on!=null&&on!==cNat){let t='';try{t=cNat?cfStr(CF.root):$('cIn').value}catch(_){}cNat=on;keep('cnat',on?'1':'0');cDone=false;if(on)CF=cfNew(cfFrom(t));else $('cIn').value=t}
+  $('calc').classList.toggle('nat',cNat);$('cBox').hidden=!cNat;$('cIn').hidden=cNat;$('cNat').setAttribute('aria-pressed',cNat);cPad();if(cNat)cfShow();cShow();if(!$('calc').hidden)cPlace()}
+$('cNat').addEventListener('click',()=>cfMode(!cNat));
+$('cBox').addEventListener('pointerup',e=>{const g=$('cBox').querySelector('svg');if(!g)return;const r=g.getBoundingClientRect(),x=(e.clientX-r.left)/CF.k,y=(e.clientY-r.top)/CF.k;let b=null,m=1e9;for(const c of CF.Z.C){const dy=Math.max(0,c.y-.8*c.s-y,y-c.y-.27*c.s),d=Math.hypot(x-c.x,dy*2);if(d<m){m=d;b=c}}if(b){cDone=false;CF.row=b.row;CF.i=b.i;cfShow()}});
+$('cBox').addEventListener('keydown',e=>{e.stopPropagation();const k=e.key,z={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Backspace:'DEL',Delete:'AC',Enter:'=','=':'='}[k];
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();cfUndo()}
+  else if(e.ctrlKey||e.metaKey||e.altKey&&k.length>1)return;
+  else if(k==='Escape')cToggle(false);
+  else if(z){e.preventDefault();cKey(z)}
+  else if(k==='Tab'&&!e.shiftKey){let p;cfDo(()=>{p=fmPar(FM.row)},1);if(p){e.preventDefault();cfDo(fmOut);cfShow();cShow()}}
+  else if(k==='Dead'){if(e.shiftKey&&/Backslash|Quote|BracketRight/.test(e.code)){e.preventDefault();cfKey('^',1)}} // no teclado português o ^ é uma tecla morta
+  else if(k.length===1){e.preventDefault();cfKey(k,1)}});
 function cType(x){
   const i=$('cIn');let a=i.selectionStart??i.value.length,b=i.selectionEnd??a;
   if(cDone){cDone=false;i.value=/^[+×÷^²!]/.test(x)||x==='−'?'Ans':'';a=b=i.value.length} // depois do =, continuar a partir do resultado
@@ -2645,14 +2701,15 @@ function cType(x){
 }
 function cKey(k){
   const i=$('cIn');
+  if(cNat&&k!=='='){cfKey(k);return}
   if(k==='AC'){i.value='';cDone=false;cShow()}
   else if(k==='DEL'){
     cDone=false;let a=i.selectionStart,b=i.selectionEnd;
     if(a===b&&a>0)a-=(/(sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|log\(|ln\(|√\(|∛\(|Ans)$/.exec(i.value.slice(0,a))||[' '])[0].length;
     i.setRangeText('',a,b,'end');cShow()}
   else if(k==='='){const v=cShow(true);if(v===null)return;
-    const h=document.createElement('button');h.textContent=i.value+' = '+cTx;h.dataset.e=i.value;h.title='Voltar a usar esta conta';$('cHist').append(h);while($('cHist').children.length>30)$('cHist').firstChild.remove();$('cHist').scrollTop=1e6;
-    cAns=v;cAnsX=cX;cDone=true}
+    const h=document.createElement('button');if(cNat){h.innerHTML=fmSvg(fmDraw(CF.root,.05),16)+' = ';h.append(cTx);h._t=JSON.stringify(CF.root);h.dataset.e=cfStr(CF.root)}else{h.textContent=i.value+' = '+cTx;h.dataset.e=i.value}h.title='Voltar a usar esta conta';$('cHist').append(h);while($('cHist').children.length>30)$('cHist').firstChild.remove();$('cHist').scrollTop=1e6;
+    cAns=v;cAnsX=cX;cDone=true;if(cNat)cfShow()}
   else cType(k==='x²'?'²':k==='n!'?'!':/^(sin|cos|tan|log|ln|√|∛)/.test(k)?k+'(':k);
 }
 $('cKeys').addEventListener('pointerdown',e=>e.preventDefault());
@@ -2663,10 +2720,10 @@ $('cIn').addEventListener('keydown',e=>{
   else if(e.key==='Escape')cToggle(false);
   else if(!e.ctrlKey&&!e.metaKey&&(e.key==='*'||e.key==='/'||e.key==='-'||(cDone&&e.key.length===1))){e.preventDefault();cType({'*':'×','/':'÷','-':'−'}[e.key]||e.key)}
 });
-$('cHist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('cIn').value=b.dataset.e;cDone=false;cShow()}});
+$('cHist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cDone=false;if(cNat){CF=cfNew(b._t?JSON.parse(b._t):cfFrom(b.dataset.e));cfShow()}else $('cIn').value=b.dataset.e;cShow()}});
 function cMode(){$('cDeg').textContent=cDeg?'Graus':'Radianos';$('cDeg').style.minWidth='82px'}cMode();
 $('cDeg').addEventListener('click',()=>{cDeg=!cDeg;try{localStorage.setItem('cd.rad',cDeg?'0':'1')}catch(_){}cMode();if(!cDone)cShow()});
-function cToggle(on){$('calc').hidden=!on;$('calcBtn').setAttribute('aria-pressed',on);if(on){cPlace();if(matchMedia('(hover:hover)').matches)$('cIn').focus()}}
+function cToggle(on){$('calc').hidden=!on;$('calcBtn').setAttribute('aria-pressed',on);if(on){cPlace();if(cNat)cfShow();if(matchMedia('(hover:hover)').matches)$(cNat?'cBox':'cIn').focus()}}
 /* ---- calculadora gráfica da Casio: o site não deixa abrir-se dentro de outra página.
    No computador abre numa janela pequena ao lado; no tablet, à parte ---- */
 $('cgNo').addEventListener('click',()=>$('dCg').close());$('cgGo').addEventListener('click',()=>{$('dCg').close();window.open(CGU,'_blank','noopener')});
@@ -3739,6 +3796,8 @@ $('fsCol').addEventListener('click',()=>{const b=$('fsCol'),o=popAt!==b;popClose
     const v=probe(el===sc?'--bg':'--bar');if(m.content!==v)m.content=v};
   new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change',set);set()}
+
+cfMode();
 
 /* ---------- arranque ---------- */
 window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(nb)updCur()},150)});
