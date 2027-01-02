@@ -533,6 +533,13 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <p id="penOut" role="status" style="font-weight:600"></p><p class="note" id="penRaw"></p>
   <div class="acts" style="justify-content:flex-start"><button class="pri" id="penUse" hidden>Usar este botão</button><button id="penNo" hidden>Deixar de usar a tecla</button><button id="penX">Fechar</button></div>
 </dialog>
+<dialog id="dCg" aria-labelledby="cgH">
+  <h2 id="cgH">Calculadora gráfica CG50</h2>
+  <p>Para a ter a flutuar por cima da folha:</p>
+  <ol style="margin:0;padding-left:22px;line-height:1.5"><li>Abra a calculadora pelo ícone dela no ecrã principal (o da Native Alpha).</li><li>Nas aplicações recentes, toque na seta ▼ da calculadora e em «Dividir ecrã». Escolha o Caderno para o outro lado.</li><li>Toque nos três pontos no topo da calculadora e escolha o segundo botão, o quadrado com um quadradinho dentro.</li></ol>
+  <p class="note" style="margin:8px 0 0">Se ainda não tem o ícone, pode abri-la aqui, mas fica por cima do caderno.</p>
+  <div class="acts" style="justify-content:flex-start"><button class="pri" id="cgNo">Fechar</button><button id="cgGo">Abrir aqui</button></div>
+</dialog>
 <dialog id="dFtr">
   <h2>Rodapé</h2>
   <label for="ftrT">Texto, à esquerda, em todas as páginas</label>
@@ -2610,10 +2617,11 @@ $('cDeg').addEventListener('click',()=>{cDeg=!cDeg;try{localStorage.setItem('cd.
 function cToggle(on){$('calc').hidden=!on;$('calcBtn').setAttribute('aria-pressed',on);if(on){cPlace();if(matchMedia('(hover:hover)').matches)$('cIn').focus()}}
 /* ---- calculadora gráfica da Casio: o site não deixa abrir-se dentro de outra página.
    No computador abre numa janela pequena ao lado; no tablet, à parte ---- */
+$('cgNo').addEventListener('click',()=>$('dCg').close());$('cgGo').addEventListener('click',()=>{$('dCg').close();window.open(CGU,'_blank','noopener')});
 const CGU='https://classwiz-emulator.casio.com/WebApp/cg/cg50/index.html?language=pt';let cgW=null;try{localStorage.removeItem('cd.cg')}catch(_){}
 $('cgLink').addEventListener('click',()=>{
   if(!navigator.onLine){toast('A CG50 precisa de net.');return}
-  if(tabletLike){window.open(CGU,'_blank','noopener');return}
+  if(tabletLike){$('dCg').showModal();return}
   if(cgW&&!cgW.closed){cgW.focus();return}
   const w=440,h=Math.min(820,screen.availHeight-80);cgW=window.open('','_blank','popup,width='+w+',height='+h+',left='+((screen.availLeft||0)+screen.availWidth-w-20)+',top='+((screen.availTop||0)+40));
   if(!cgW){window.open(CGU,'_blank','noopener');return}
@@ -3637,6 +3645,13 @@ $('fsBtn').addEventListener('click',()=>setFull(true));$('fsOff').addEventListen
 $('fsPrev').addEventListener('click',()=>goPage(cur-1));$('fsNext').addEventListener('click',()=>goPage(cur+1));
 $('fsUndo').addEventListener('click',()=>swap(U,RD));
 $('fsCol').addEventListener('click',()=>{const b=$('fsCol'),o=popAt!==b;popClose();if(o)openColors(b,tool==='hl'?hlColor:color,tool==='hl'?'hl':'pen',setColor)});
+
+/* a faixa do sistema por cima da app fica da cor do que está logo por baixo dela */
+{const m=document.createElement('meta');m.name='theme-color';document.head.append(m);
+  const set=()=>{const B=document.body.classList,el=B.contains('full')||B.contains('side')?sc:document.querySelector('header'),probe=c=>{const q=document.createElement('i');q.style.cssText='display:none;color:var('+c+')';document.body.append(q);const v=getComputedStyle(q).color;q.remove();return v};
+    const v=probe(el===sc?'--bg':'--bar');if(m.content!==v)m.content=v};
+  new MutationObserver(set).observe(document.body,{attributes:true,attributeFilter:['class']});new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',set);set()}
 
 /* ---------- arranque ---------- */
 window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(nb)updCur()},150)});
