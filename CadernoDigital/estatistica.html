@@ -680,7 +680,13 @@ var CD = (function () {
     var x0 = rows[0].a, x1 = rows[rows.length - 1].b, last = rows[rows.length - 1];
     var ampA = rows[0].b - rows[0].a, ampB = last.b - last.a;
     if (poly) { x0 -= ampA * 0.7; x1 += ampB * 0.7; } // espaço para fechar o polígono no eixo
-    var sx = function (v) { return M.l + (v - x0) / (x1 - x0) * PW; };
+    if (withOgive || onlyOgive) { x1 += ampB * 0.4; if (rows[0].a < 0) x0 -= ampA * 0.4; } // a função cumulativa prolonga-se para os lados
+    // o eixo começa no 0: se a 1.ª classe está perto, à escala; se está longe, com um ziguezague (zona comprimida)
+    var first = rows[0].a, brk = first > ampA * 1.5, G = brk ? 62 : 0, zero = first >= 0;
+    if (zero && !brk) x0 = Math.min(0, x0);
+    var sx = function (v) { return M.l + G + (v - x0) / (x1 - x0) * (PW - G); };
+    var yb = M.t + PH, zg = brk ? [[M.l + 17, yb], [M.l + 21, yb - 8], [M.l + 28, yb + 8], [M.l + 35, yb - 8], [M.l + 39, yb]] : [];
+    var xo = brk ? M.l : sx(0);
     var dens = !info.equalAmp;
     var s = "";
     if (!onlyOgive && !withOgive) {
@@ -721,7 +727,9 @@ var CD = (function () {
         ? '<text class="tick" transform="translate(' + (x + 4) + "," + (M.t + PH + 16) + ') rotate(-35)" text-anchor="end">' + fmtAx(v) + "</text>"
         : '<text class="tick" x="' + x + '" y="' + (M.t + PH + 20) + '" text-anchor="middle">' + fmtAx(v) + "</text>";
     });
-    s += xBase() + xTitle(poly === 2 ? "Marcas das classes (x′ᵢ)" : "Classes");
+    s += brk ? '<path class="axis" fill="none" stroke-linejoin="round" d="M' + [[M.l, yb]].concat(zg, [[M.l + PW, yb]]).map(function (q) { return q.join(" "); }).join("L") + '"/>' : xBase();
+    if (zero && first > 0) s += '<line class="axis" x1="' + xo + '" x2="' + xo + '" y1="' + yb + '" y2="' + (yb + 5) + '"/><text class="tick" x="' + xo + '" y="' + (yb + 20) + '" text-anchor="middle">0</text>';
+    s += xTitle(poly === 2 ? "Marcas das classes (x′ᵢ)" : "Classes");
 
     if (withOgive || onlyOgive) {
       var topR, tkR;
@@ -737,12 +745,12 @@ var CD = (function () {
       });
     }
     if (onlyOgive || (withOgive && state.showOgive)) {
-      var pts = [[x0, 0]];
+      var pts = [[first, 0]];
       rows.forEach(function (r, i) {
         if (i > 0 && r.a > rows[i - 1].b + 1e-9) pts.push([r.a, abs ? rows[i - 1].Ncum : rows[i - 1].Fcum]);
         pts.push([r.b, abs ? r.Ncum : r.Fcum]);
       });
-      s += '<polyline class="ogive" points="' + pts.map(function (p) { return sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(" ") + '"/>';
+      s += '<polyline class="ogive" points="' + [[zero ? xo : M.l, yb]].concat(zg, pts.map(function (p) { return [sx(p[0]), sy(p[1])]; }), [[M.l + PW, sy(pts[pts.length - 1][1])]]).map(function (q) { return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ") + '"/>';
       pts.forEach(function (p, i) {
         s += '<circle class="ogive-pt" cx="' + sx(p[0]) + '" cy="' + sy(p[1]) + '" r="4"/>';
         if (i > 0) s += '<text class="ogive-val" x="' + (sx(p[0]) - 6) + '" y="' + (sy(p[1]) - 8) + '" text-anchor="end">' + (abs ? fmtN(p[1]) : relVal(p[1])) + "</text>";
@@ -876,7 +884,7 @@ var CD = (function () {
       }
       else if (id === "hist" || id === "hist-ogive" || id === "ogive") {
         title = id === "hist" ? "Histograma" : id === "ogive" ? "Função cumulativa" : "Histograma de frequências " + (state.scale === "rel" ? "relativas " : "absolutas ") + "acumuladas";
-        sub = id === "hist" ? "Retângulos justapostos, com base em cada classe." + (state.showPoly ? " O polígono une os pontos médios dos lados superiores e fecha no eixo." : "") : id === "hist-ogive" ? "Cada retângulo tem a altura da frequência acumulada até ao fim da classe." + (state.showOgive ? " A função cumulativa (polígono) começa em 0 no limite inferior da 1.ª classe e passa no canto superior direito de cada retângulo." : "") : "Polígono das frequências acumuladas: começa em 0 no limite inferior da 1.ª classe e cada ponto fica no limite superior da classe" + (id === "hist-ogive" ? ", no canto superior direito de cada retângulo." : ".");
+        sub = id === "hist" ? "Retângulos justapostos, com base em cada classe." + (state.showPoly ? " O polígono une os pontos médios dos lados superiores e fecha no eixo." : "") : id === "hist-ogive" ? "Cada retângulo tem a altura da frequência acumulada até ao fim da classe." + (state.showOgive ? " A função cumulativa (polígono) vale 0 até ao limite inferior da 1.ª classe, passa no canto superior direito de cada retângulo e fica constante depois da última classe." : "") : "Polígono das frequências acumuladas: vale 0 até ao limite inferior da 1.ª classe, cada ponto fica no limite superior da classe e depois da última é constante" + (id === "hist-ogive" ? ", no canto superior direito de cada retângulo." : ".");
         svg = info.overlap ? '<div class="empty">Corrija as classes sobrepostas para ver este gráfico.</div>' : chartHist(info, id === "hist-ogive", id === "ogive", id === "hist" && state.showPoly ? 1 : 0);
       } else if (id === "step") {
         title = "Função cumulativa"; sub = "Função em escada: em cada valor xᵢ salta para a frequência acumulada (ponto cheio incluído, ponto vazio excluído).";
