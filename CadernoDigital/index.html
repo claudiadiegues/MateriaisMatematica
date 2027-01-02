@@ -540,6 +540,14 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <p class="note" style="margin:8px 0 0">Se ainda não tem o ícone, pode abri-la aqui, mas fica por cima do caderno.</p>
   <div class="acts" style="justify-content:flex-start"><button class="pri" id="cgNo">Fechar</button><button id="cgGo">Abrir aqui</button></div>
 </dialog>
+<dialog id="dImw" aria-labelledby="imwH">
+  <h2 id="imwH">Largura da imagem</h2>
+  <label for="imwV">Largura, em centímetros</label>
+  <input type="text" id="imwV" inputmode="decimal" autocomplete="off" maxlength="6">
+  <p class="note" id="imwN" style="margin:4px 0 0"></p>
+  <label class="chk"><input type="checkbox" id="imwAll"> Usar esta largura em todas as imagens que eu colar ou trouxer do aparelho</label>
+  <div class="acts" style="justify-content:flex-start"><button class="pri" id="imwOk">Guardar</button><button id="imwNo">Cancelar</button></div>
+</dialog>
 <dialog id="dFtr">
   <h2>Rodapé</h2>
   <label for="ftrT">Texto, à esquerda, em todas as páginas</label>
@@ -1313,7 +1321,7 @@ function objEl(o,pi){
     el.classList.add('fig');if(o.pt)el.classList.add('crv');
     el.innerHTML='<div class="hd" style="left:'+Math.max(-o.x,Math.min(-3,PW(pi)-o.x-(ref?o.k==='ref3'?780:590:791)))+'px">'+mv+(ref?B('edit','Editar','Limites e números'):'')+(o.k==='ref2'||o.k==='ref3'?B('pts',o.k==='ref3'?'Pontos e planos':'Pontos','Marcar pontos pelas coordenadas e '+(o.k==='ref3'?'planos como x = 2':'retas como x = 2'),o.ps?.length||o.pl?.length):'')+(o.k==='ref3'?B('az','Rodar','Rodar em torno de Ox, Oy ou Oz',rotM(o)):'')+(o.k==='ref2'?B('fnew','f(x)','Escrever uma expressão e desenhar o gráfico'):'')
       +(o.k==='img'||F.qd?'':B('col','<span class="sw" style="width:20px;height:20px;background:'+o.c+'"></span>','Mudar a cor'))+(F.body?'':B('lw','Traço','Mudar a grossura'))+(F.cv?B('eq','y =','Mostrar a expressão da função (precisa de um referencial)',o.eq):'')+(F.cv?B('pv','Pontos','Mostrar os pontos na folha e no PDF',o.pv):'')+(o.k==='trig'?B('angs','Ângulos','Escolher os ângulos que aparecem')+B('tm',['Graus','Radianos','Sem nada'][o.tm||0],'Graus, radianos ou sem ângulos'):'')
-      +(ref?'':(F.arrow||F.cv||F.qd||F.g===3||F.g<0||o.k==='seg'?'':B('fill',(o.fill?'<span class="sw" style="width:16px;height:16px;border-radius:4px;background:'+(o.fc||o.c)+'"></span>':'')+'Fundo','Cor do fundo'))+(F.sd?B('sides',o.sd+' lados','Mudar o número de lados'):'')+(o.k==='img'?B('imk','Guardar','Guardar nas minhas imagens, para usar noutros cadernos'):'')+(o.k==='fita'?B('ftm','Padrão','Mudar o padrão: liso, riscas, pintas, grelha')+B('ftt',o.up?'Tapar':'Destapar','Também basta um toque na fita quando não está em Selecionar'):'')+(F.fm?B('fme','Editar','Mudar a fórmula'):'')+(F.an?B('amp',angInfo(o).t+'°','Escrever a amplitude do ângulo')+B('am',['Graus','α','β','θ','Sem nada'][o.am||0],'O que se escreve no ângulo: graus, letra grega ou nada'):'')+(F.V||F.S||F.reg||F.an?B('lab','Letras','Letras nos vértices',o.lab):'')+(F.qd?B('qdp',{g:'Quadriculado',p:'Ponteado',l:'Pautado',s:'Liso'}[o.pd||'g'],'Mudar o tipo de papel')+(o.pd==='s'?'':B('qds','Tamanho','Mudar o tamanho dos quadrados ou das linhas')):'')+(F.an||F.qd?'':B('rot-','−1°','Rodar 1 grau no sentido dos ponteiros do relógio')+B('ang',figDeg(o)+'°','Escrever o ângulo')+B('rot','+1°','Rodar 1 grau no sentido contrário ao dos ponteiros do relógio')))
+      +(ref?'':(F.arrow||F.cv||F.qd||F.g===3||F.g<0||o.k==='seg'?'':B('fill',(o.fill?'<span class="sw" style="width:16px;height:16px;border-radius:4px;background:'+(o.fc||o.c)+'"></span>':'')+'Fundo','Cor do fundo'))+(F.sd?B('sides',o.sd+' lados','Mudar o número de lados'):'')+(o.k==='img'?B('imw','Largura','Escolher a largura em centímetros'):'')+(o.k==='img'?B('imk','Guardar','Guardar nas minhas imagens, para usar noutros cadernos'):'')+(o.k==='fita'?B('ftm','Padrão','Mudar o padrão: liso, riscas, pintas, grelha')+B('ftt',o.up?'Tapar':'Destapar','Também basta um toque na fita quando não está em Selecionar'):'')+(F.fm?B('fme','Editar','Mudar a fórmula'):'')+(F.an?B('amp',angInfo(o).t+'°','Escrever a amplitude do ângulo')+B('am',['Graus','α','β','θ','Sem nada'][o.am||0],'O que se escreve no ângulo: graus, letra grega ou nada'):'')+(F.V||F.S||F.reg||F.an?B('lab','Letras','Letras nos vértices',o.lab):'')+(F.qd?B('qdp',{g:'Quadriculado',p:'Ponteado',l:'Pautado',s:'Liso'}[o.pd||'g'],'Mudar o tipo de papel')+(o.pd==='s'?'':B('qds','Tamanho','Mudar o tamanho dos quadrados ou das linhas')):'')+(F.an||F.qd?'':B('rot-','−1°','Rodar 1 grau no sentido dos ponteiros do relógio')+B('ang',figDeg(o)+'°','Escrever o ângulo')+B('rot','+1°','Rodar 1 grau no sentido contrário ao dos ponteiros do relógio')))
       +B('front','<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="11" rx="1" fill="currentColor"/><path d="M18 9h2v11H9v-2"/></svg>','Trazer para a frente')+B('back','<svg class="i" viewBox="0 0 24 24"><path d="M15 6V4H4v11h2"/><rect x="9" y="9" width="11" height="11" rx="1" stroke-dasharray="2.5 2.5"/></svg>','Enviar para trás')+B('dup','Duplicar','Duplicar')+del+'</div>'+figSvg(o)+(o.k==='fita'?'<button class="ftab" style="'+ftPos(o,pi)+'" title="Voltar a tapar" aria-label="Voltar a tapar"><i style="background:'+o.c+'"></i></button>':'')+(freeWH(o)?['w','h'].map(d=>'<div class="sz z'+d+'" data-a="resize" data-d="'+d+'" title="Arrastar para mudar só a '+(d==='w'?'largura':'altura')+'" style="'+szPos(o,d)+'"></div>').join(''):'')+'<div class="rz" data-a="resize" title="Arrastar para mudar o tamanho"></div>'+(ref||F.qd?'':'<div class="tz" data-a="turn" title="Arrastar para rodar">↻</div>')+(F.cv?'<div class="ez" data-a="eqm" title="Arrastar a expressão" style="'+ezStyle(o)+'"></div>':'')+(o.pt?o.pt.map((q,j)=>{const z=turn(o,q[0],q[1]);return '<div class="cz" data-a="pt" data-j="'+j+'" title="Arrastar este ponto" style="left:'+z[0]+'px;top:'+z[1]+'px"></div>'}).join(''):'')+(hasPersp(o)?'<div class="pz" data-a="persp" title="Arrastar para mudar a '+(o.k==='par'?'inclinação':o.k==='ref3'?'posição, a rodar':'perspetiva')+'" style="left:'+perspPt(o)[0]+'px;top:'+perspPt(o)[1]+'px"></div>':'');
   }else{
     const open='<button data-a="edit">Editar</button><a href="'+esc(o.url)+'" target="_blank" rel="noopener">Abrir ↗</a>';
@@ -2072,6 +2080,7 @@ pagesEl.addEventListener('click',e=>{
   if(a==='lab'){labels(o,pi);return}
   if(a==='amp'){amplitude(o,pi);return}
   if(a==='fme'){fmOpen(o);return}
+  if(a==='imw'){imwAsk(o.id);return}
   if(a==='lock'){snap(pi);const g=findObj(o.id).o;g.lk=1;selId=null;clearG();renderPage(pi);save();if(backTool){const b=backTool;backTool=null;setTool(b)}toast((g.k==='img'?'Imagem bloqueada':'Figura bloqueada')+' no papel. Para a desbloquear, escolha Selecionar e toque nela.',4000);return}
   if(a==='ftt'){ftFlip(o.id);return}
   if(a==='ftm'){const pi=findObj(o.id).pi;snap(pi);const g=findObj(o.id).o;g.pd={s:'r',r:'p',p:'g',g:'s'}[g.pd||'r'];renderPage(pi);save();return}
@@ -2158,10 +2167,20 @@ function readImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
     const png=c.toDataURL('image/png');let s=png;if(!al){const j=c.toDataURL('image/jpeg',.88);if(j.length<png.length)s=j}
     res({s,w,h})}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};
   i.onerror=()=>{URL.revokeObjectURL(u);rej(0)};i.src=u})}
+/* largura das imagens: a folha A4 tem 794 pontos para 21 cm; a altura acompanha */
+const cmTxt=v=>String(Math.round(v*10)/10).replace('.',',');let imwId=null;
+const imwGet=()=>{try{const v=+localStorage.getItem('cd.imw');return v>=1&&v<=29?v:0}catch(_){return 0}},imwLast=()=>{try{return +localStorage.getItem('cd.imwl')||0}catch(_){return 0}};
+function imwSize(w,h,cm,pi){const k=Math.min(cm*CM/w,PW(pi)/w,PH(pi)/h);return [w*k,h*k]}
+function imwAsk(id){const g=findObj(id);if(!g)return;imwId=id;$('imwV').value=cmTxt(imwGet()||imwLast()||g.o.w/CM);$('imwN').textContent='Agora tem '+cmTxt(g.o.w/CM)+' cm. A folha tem '+cmTxt(PW(g.pi)/CM)+' cm de largura. A altura acompanha.';$('imwAll').checked=imwGet()>0;$('dImw').showModal();$('imwV').select()}
+function imwSave(){const v=Math.round(parseFloat($('imwV').value.replace(',','.'))*10)/10,g=findObj(imwId);if(!(v>=1&&v<=29)){$('imwN').textContent='Escreva um número entre 1 e 29, por exemplo 6 ou 7,5.';return}
+  keep('imwl',v);keep('imw',$('imwAll').checked?v:0);$('dImw').close();if(!g)return;
+  snap(g.pi);const o=g.o,[w,h]=imwSize(o.w,o.h,v,g.pi);o.w=w;o.h=h;o.x=Math.max(0,Math.min(o.x,PW(g.pi)-w));o.y=Math.max(0,Math.min(o.y,PH(g.pi)-h));renderPage(g.pi);save();
+  if(w<v*CM-1)toast('Com essa largura não cabia na folha. Ficou com '+cmTxt(w/CM)+' cm.',3500)}
+$('imwOk').addEventListener('click',imwSave);$('imwNo').addEventListener('click',()=>$('dImw').close());$('imwV').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();imwSave()}});
 async function addImages(files){
   const L=[...files].filter(f=>/^image\//.test(f.type));if(!L.length)return false;
   for(const f of L){try{
-    const {s,w,h}=await readImg(f),id=uid(),o=makeFig('img'),k=Math.min(1,480/w,600/h);(nb.imgs=nb.imgs||{})[id]=s;o.im=id;o.w=Math.max(20,w*k);o.h=Math.max(20,h*k);placeFig(o);
+    const {s,w,h}=await readImg(f),id=uid(),o=makeFig('img'),k=Math.min(1,480/w,600/h);(nb.imgs=nb.imgs||{})[id]=s;o.im=id;o.w=Math.max(20,w*k);o.h=Math.max(20,h*k);if(imwGet())[o.w,o.h]=imwSize(w,h,imwGet(),cur);placeFig(o);
   }catch(e){toast('Não consegui abrir «'+f.name+'». Experimente em JPG ou PNG.',4000)}}
   return true}
 /* coleção de imagens da pessoa: fica neste aparelho, serve em todos os cadernos e vai no ficheiro com todos os cadernos */
