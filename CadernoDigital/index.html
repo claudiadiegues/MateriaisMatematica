@@ -229,7 +229,7 @@ body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
   <div class="seg"><button data-g="0">Voltar à posição inicial</button></div>
 </div>
 <style>
-#sc.tmao .objs *,#sc.tmao .ins,#sc.tmao .ins *{pointer-events:none!important}#sc.tmao .fita,#sc.tmao .fita *{cursor:pointer!important}#sc.tmao .fita>svg path{pointer-events:all}#sc.tmao.pega,#sc.tmao.pega *{cursor:grabbing!important}
+#sc.tmao .objs *,#sc.tmao .ins,#sc.tmao .ins *{pointer-events:none!important}#sc.tmao .fita,#sc.tmao .fita *{cursor:pointer!important}#sc.tmao.liga,#sc.tmao.liga *{cursor:pointer!important}#sc.tmao .fita>svg path{pointer-events:all}#sc.tmao.pega,#sc.tmao.pega *{cursor:grabbing!important}
 .tapes{position:absolute;inset:0;z-index:2;pointer-events:none}.tapes .obj{pointer-events:auto;touch-action:none}
 #sc .fita{cursor:pointer;pointer-events:none}#sc.tsel .fita{cursor:move}.fita>svg{overflow:visible}
 .fita>svg path{pointer-events:visiblePainted}#sc.tdraw:not(.tfita):not(.tmao) .fita.up>svg path,#sc.ttxt .fita.up>svg path{pointer-events:none}
@@ -325,7 +325,7 @@ body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
 </dialog>
 <button id="barShow" title="Mostrar a barra" aria-label="Mostrar a barra"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="fsBar" role="toolbar" aria-label="Ecrã inteiro">
-  <button data-tool="mao" title="Mão: só destapa fitas e muda de página, sem escrever (tecla H)" aria-label="Mão"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500V4a1.500 1.500 0 0 1 3 0v6.500M14 11V5.500a1.500 1.500 0 0 1 3 0V12M17 9a1.500 1.500 0 0 1 3 0v6a6.500 6.500 0 0 1-6.500 6.500h-1.200a6.500 6.500 0 0 1-5.200-2.600l-3.300-4.600a1.500 1.500 0 0 1 2.400-1.800L8 14.500"/></svg></button>
+  <button data-tool="mao" title="Mão: destapa fitas, abre links e muda de página, sem escrever (tecla H)" aria-label="Mão"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500V4a1.500 1.500 0 0 1 3 0v6.500M14 11V5.500a1.500 1.500 0 0 1 3 0V12M17 9a1.500 1.500 0 0 1 3 0v6a6.500 6.500 0 0 1-6.500 6.500h-1.200a6.500 6.500 0 0 1-5.200-2.600l-3.300-4.600a1.500 1.500 0 0 1 2.400-1.800L8 14.500"/></svg></button>
   <button data-tool="pen" title="Caneta (tecla C)" aria-label="Caneta"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button>
   <button data-tool="hl" title="Marcador (tecla M)" aria-label="Marcador"><svg class="i" viewBox="0 0 24 24"><path d="M9.2 11.2L16 2.8l4.6 3.7-6.8 8.4z"/><path d="M9.2 11.2l-1.6 4.6 1.5 1.2 4.7-2.1z" fill="currentColor"/><path d="M3 21h18" stroke-width="5" stroke-linecap="butt"/><path id="fsHl" d="M3.8 21h16.4" stroke="#ffe600" stroke-width="3.2" stroke-linecap="butt"/></svg></button>
   <button class="more" data-tool="fita" aria-haspopup="true" title="Fita. Outro toque: opções" aria-label="Fita"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5h18l-1.5 2 1.5 2-1.5 2 1.5 2H3l1.5-2L3 12.5l1.5-2z"/><path d="M8.5 15l3-5M13 15l3-5"/></svg></button>
@@ -1688,6 +1688,7 @@ sc.addEventListener('pointerdown',e=>{
 sc.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')lastPen=e.timeStamp;
   if(mao&&e.pointerId===mao.id){maoMove(e);return}
+  if(tool==='mao'&&e.pointerType!=='touch'&&e.timeStamp-maoT>70){maoT=e.timeStamp;sc.classList.toggle('liga',!e.target.closest('.fita:not(.up)')&&!!urlAt(e.target.closest('.page'),e))}
   if(fd&&e.pointerId===fd.id){fd.x=e.clientX;fd.y=e.clientY;fd.far=Math.max(fd.far,Math.hypot(fd.x-fd.sx,fd.y-fd.sy))}
   if(segA&&e.pointerId===segA.id){segMove(e);return}
   if(ftN&&e.pointerId===ftN.id){ftMove(e);return}
@@ -1790,7 +1791,16 @@ $('penNo').addEventListener('click',()=>{penKey='';try{localStorage.removeItem('
 $('penX').addEventListener('click',()=>$('dPen').close());
 $('penTest').addEventListener('click',()=>{$('dNb').close();$('penBox')._ok=0;penLog.clear();$('penRaw').textContent='';penMsg('À espera da caneta…');$('dPen').showModal()});
 /* mão da apresentação: um toque destapa ou tapa uma fita; arrastar para o lado muda de página; nunca escreve nem mexe em nada */
-let mao=null,maoB='pen';
+let mao=null,maoB='pen',maoT=0,fsIda=0,fsVolta=false;
+// endereço que está neste ponto: links, zonas clicáveis e endereços escritos no texto ou nas tabelas
+function urlAt(page,e){
+  if(!page)return '';const pi=+page.dataset.pi,pg=nb.pages[pi],[x,y]=pagePt(page,e),X=e.clientX,Y=e.clientY,bom=u=>/^https?:\/\//i.test(u||'')?u:'';
+  for(let i=pg.objs.length-1;i>=0;i--){const o=pg.objs[i];if(o.type!=='link'&&o.type!=='text'&&o.type!=='table'||!vis(pg,o))continue;const b=objBox(pi,o.id);if(!b||x<b[0]-4||x>b[2]+4||y<b[1]-4||y>b[3]+4)continue;
+    if(o.type==='link')return bom(o.url);
+    const w=document.createTreeWalker(page.querySelector('.obj[data-id="'+o.id+'"]'),4);let n;while(n=w.nextNode())if(n.data.includes('://')&&!n.parentElement.closest('.hd'))for(const u of findUrls(n.data)){const r=document.createRange();r.setStart(n,u.s);r.setEnd(n,u.e);for(const q of r.getClientRects())if(X>=q.left-4&&X<=q.right+4&&Y>=q.top-4&&Y<=q.bottom+4)return u.u}}
+  return ''}
+function maoAbre(u){if(document.fullscreenElement)fsIda=Date.now();window.open(u,'_blank','noopener')}
+document.addEventListener('pointerup',()=>{if(!fsVolta)return;fsVolta=false;if(isFull()&&!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})},true); // ao voltar da página aberta, o primeiro toque repõe o ecrã inteiro
 function maoDown(e){
   if(e.button>0)return;
   if(e.pointerType==='touch'){if(e.width*e.height>2000||penDown||e.timeStamp-lastPen<500)return;
@@ -1799,12 +1809,12 @@ function maoDown(e){
       touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:true});if(touches.size===2)newPinch();return}}
   else if(e.pointerType==='pen'){lastPen=e.timeStamp;touches.clear();pinch=null;penSeenNow()}
   if(mao&&e.pointerType!=='pen')return;e.preventDefault();popClose();sc.setPointerCapture(e.pointerId);
-  mao={id:e.pointerId,tt:e.pointerType==='touch',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,far:0,ft:e.target.closest('.fita')?.dataset.id,
+  mao={id:e.pointerId,tt:e.pointerType==='touch',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,far:0,ft:e.target.closest('.fita')?.dataset.id,url:e.target.closest('.fita:not(.up)')?'':urlAt(e.target.closest('.page'),e),
     lx:sc.scrollWidth>sc.clientWidth+4,top:sc.scrollTop<=1,bot:sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2}}
 function maoMove(e){const m=mao,dx=e.clientX-m.x,dy=e.clientY-m.y;m.x=e.clientX;m.y=e.clientY;m.far=Math.max(m.far,Math.hypot(m.x-m.sx,m.y-m.sy));
   if(m.far>=9){sc.classList.add('pega');sc.scrollTop-=dy;if(m.lx)sc.scrollLeft-=dx}}
 function maoUp(e){const m=mao;mao=null;sc.classList.remove('pega');if(e.type!=='pointerup')return;
-  if(m.far<9){if(m.ft)ftFlip(m.ft);return}
+  if(m.far<9){if(m.url)maoAbre(m.url);else if(m.ft)ftFlip(m.ft);return}
   const dx=e.clientX-m.sx,dy=e.clientY-m.sy,X=Math.abs(dx),Y=Math.abs(dy);
   if(X>60&&X>1.4*Y){if(!m.lx)goPage(cur+(dx<0?1:-1))}
   else if(Y>90&&Y>1.4*X){if(dy<0&&m.bot)goPage(cur+1);else if(dy>0&&m.top)goPage(cur-1)}}
@@ -4019,7 +4029,8 @@ function setFull(on){
   if(!on&&tool==='mao')setTool(maoB);if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);oneUI();on?fitZoom():setZoom(z,false)});syncSoon(0);
   if(on)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); // sem esta função no browser, ficam só as barras escondidas
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false);else setTimeout(()=>{if(document.body.classList.contains('full'))keepPos(fitZoom)},150)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&isFull()&&Date.now()-fsIda<1500){fsIda=0;fsVolta=true;setTimeout(()=>{if(isFull())keepPos(fitZoom)},150);return} // saiu por ter aberto um link: a apresentação continua
+  if(!document.fullscreenElement)setFull(false);else setTimeout(()=>{if(document.body.classList.contains('full'))keepPos(fitZoom)},150)});
 function setFl(on){document.body.classList.toggle('fl',on);$('fsLeft').checked=on}
 try{setFl(localStorage.getItem('cd.fl')==='1')}catch(_){}
 $('fsLeft').addEventListener('change',e=>{setFl(e.target.checked);keep('fl',e.target.checked?'1':'0')});
