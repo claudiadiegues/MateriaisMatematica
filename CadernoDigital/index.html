@@ -203,7 +203,7 @@ body.full.fl #fsBar{left:8px;top:50%;bottom:auto;right:auto;width:auto;transform
 body.full.fl #fsBar #fsPg{min-width:0;font-size:14px}
 body.full.fl main{padding-left:114px;padding-bottom:20px}
 body.full.fl #endAdd.pull,body.full.fl #toast{bottom:20px}
-@media (min-height:800px){body.full.fl #fsBar{grid-template-columns:44px}body.full.fl main{padding-left:70px}}
+@media (min-height:850px){body.full.fl #fsBar{grid-template-columns:44px}body.full.fl main{padding-left:70px}}
 #barShow{display:none;position:fixed;left:6px;top:6px;z-index:6;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bar);color:var(--ink);opacity:.6;cursor:pointer;place-items:center;padding:0}#barShow:hover,#barShow:focus-visible{opacity:1}
 body.nob:not(.full) header{display:none}body.nob:not(.full) #barShow{display:grid}
 body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
@@ -229,9 +229,10 @@ body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
   <div class="seg"><button data-g="0">Voltar à posição inicial</button></div>
 </div>
 <style>
+#sc.tmao .objs *,#sc.tmao .ins,#sc.tmao .ins *{pointer-events:none!important}#sc.tmao .fita,#sc.tmao .fita *{cursor:pointer!important}#sc.tmao .fita>svg path{pointer-events:all}#sc.tmao.pega,#sc.tmao.pega *{cursor:grabbing!important}
 .tapes{position:absolute;inset:0;z-index:2;pointer-events:none}.tapes .obj{pointer-events:auto;touch-action:none}
 #sc .fita{cursor:pointer;pointer-events:none}#sc.tsel .fita{cursor:move}.fita>svg{overflow:visible}
-.fita>svg path{pointer-events:visiblePainted}#sc.tdraw:not(.tfita) .fita.up>svg path,#sc.ttxt .fita.up>svg path{pointer-events:none}
+.fita>svg path{pointer-events:visiblePainted}#sc.tdraw:not(.tfita):not(.tmao) .fita.up>svg path,#sc.ttxt .fita.up>svg path{pointer-events:none}
 .fita .hd,.fita .rz,.fita .sz,.fita .tz,.fita .ftab{pointer-events:auto}
 .ftab{display:none;position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border:0;padding:0;background:none;cursor:pointer;align-items:center;justify-content:center;touch-action:none}.fita.up .ftab{display:flex}
 .ftab i{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.3);display:block;opacity:.75}
@@ -324,6 +325,7 @@ body.full #toast{bottom:76px;z-index:5}body.full #calc{bottom:72px}
 </dialog>
 <button id="barShow" title="Mostrar a barra" aria-label="Mostrar a barra"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="fsBar" role="toolbar" aria-label="Ecrã inteiro">
+  <button data-tool="mao" title="Mão: só destapa fitas e muda de página, sem escrever (tecla H)" aria-label="Mão"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V11M11 10.500V4a1.500 1.500 0 0 1 3 0v6.500M14 11V5.500a1.500 1.500 0 0 1 3 0V12M17 9a1.500 1.500 0 0 1 3 0v6a6.500 6.500 0 0 1-6.500 6.500h-1.200a6.500 6.500 0 0 1-5.200-2.600l-3.300-4.600a1.500 1.500 0 0 1 2.400-1.800L8 14.500"/></svg></button>
   <button data-tool="pen" title="Caneta (tecla C)" aria-label="Caneta"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button>
   <button data-tool="hl" title="Marcador (tecla M)" aria-label="Marcador"><svg class="i" viewBox="0 0 24 24"><path d="M9.2 11.2L16 2.8l4.6 3.7-6.8 8.4z"/><path d="M9.2 11.2l-1.6 4.6 1.5 1.2 4.7-2.1z" fill="currentColor"/><path d="M3 21h18" stroke-width="5" stroke-linecap="butt"/><path id="fsHl" d="M3.8 21h16.4" stroke="#ffe600" stroke-width="3.2" stroke-linecap="butt"/></svg></button>
   <button class="more" data-tool="fita" aria-haspopup="true" title="Fita. Outro toque: opções" aria-label="Fita"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5h18l-1.5 2 1.5 2-1.5 2 1.5 2H3l1.5-2L3 12.5l1.5-2z"/><path d="M8.5 15l3-5M13 15l3-5"/></svg></button>
@@ -557,11 +559,17 @@ header .more{position:relative}header .more::after{content:'';position:absolute;
   <label class="chk"><input type="checkbox" id="fingerDraw"> Escrever também com o dedo (dois dedos deslocam e ampliam)</label>
   <label class="chk"><input type="checkbox" id="twoMv"> Mover a folha só com dois dedos (a mão pousada não a mexe)</label>
   <label class="chk"><input type="checkbox" id="fsLeft"> Na apresentação (ecrã inteiro), pôr a barra à esquerda</label>
+  <label class="chk"><input type="checkbox" id="avisoOn"> Avisar ao fechar, se faltar guardar os cadernos no ficheiro (pen)</label>
   <label class="chk"><input type="checkbox" id="fastInk"> Tinta rápida (desligue se o traço piscar ou a folha ficar preta)</label>
   <label class="chk"><input type="checkbox" id="lightUi"> Aspeto sempre claro, mesmo com o aparelho em modo escuro</label>
   <div class="acts" style="justify-content:flex-start"><button id="penTest">Botão da caneta (borracha)</button></div>
   <p class="note" id="storeNote">Os cadernos ficam guardados neste browser, neste aparelho. Faça cópias (.json) de vez em quando.</p>
   <div class="acts"><button id="nbClose">Fechar</button></div>
+</dialog>
+<dialog id="dAviso" aria-labelledby="avisoH">
+  <h2 id="avisoH">Falta guardar na pen</h2>
+  <p id="avisoP"></p>
+  <div class="acts" style="justify-content:flex-start"><button class="pri" data-av="syncNow">Sincronizar</button><button class="pri" data-av="syncOpen">Já tenho o ficheiro</button><button data-av="syncNew">Criar ficheiro</button><button data-av="">Agora não</button></div>
 </dialog>
 <dialog id="dDir" aria-labelledby="dirT"><h2 id="dirT"></h2><div id="dirL"></div><div class="acts" style="justify-content:flex-start"><button class="pri" id="dirOk">Guardar</button><button id="dirAdd" hidden>Nova pasta</button><button id="dirX">Cancelar</button></div></dialog>
 <dialog id="dPen" aria-labelledby="penH">
@@ -640,7 +648,11 @@ async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{co
 let saveW=700; // espera antes de gravar: curta nos cadernos leves, até 2,5 s nos pesados, para não prender a caneta
 let dbh=null;
 let saveT=null,storeOk=true,dirty=null;
-function save(){if(!nb)return;nb.updated=Date.now();delete nb.at;if(dirty&&dirty!==nb)flushSave();dirty=nb;clearTimeout(saveT);saveT=setTimeout(flushSave,saveW)}
+/* cadernos mudados desde a última vez que foram para um ficheiro */
+const porG=new Map();try{for(const i of JSON.parse(localStorage.getItem('cd.porg')||'[]'))porG.set(String(i),0)}catch(_){}
+const porGk=()=>{try{localStorage.setItem('cd.porg',JSON.stringify([...porG.keys()].slice(-300)))}catch(_){}};
+function porGok(t,id){for(const [i,v] of porG)if(v<=t&&(id==null||i===id))porG.delete(i);porGk()}
+function save(){if(!nb)return;nb.updated=Date.now();{const novo=!porG.has(nb.id);porG.set(nb.id,nb.updated);if(novo)porGk()}delete nb.at;if(dirty&&dirty!==nb)flushSave();dirty=nb;clearTimeout(saveT);saveT=setTimeout(flushSave,saveW)}
 async function flushSave(){
   clearTimeout(saveT);if(!dirty)return;
   if(stroke){saveT=setTimeout(flushSave,600);return} // nunca gravar a meio de um traço
@@ -651,10 +663,12 @@ async function flushSave(){
 function saveNow(){if(!dirty)return;if(!dbh){flushSave();return}
   const n=dirty;try{const tx=dbh.transaction('nbs','readwrite');tx.objectStore('nbs').put(n);tx.onabort=()=>{if(!dirty)dirty=n};dirty=null;clearTimeout(saveT);tx.commit?.()}catch(_){flushSave()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
-window.addEventListener('beforeunload',saveNow);window.addEventListener('pagehide',saveNow);
+window.addEventListener('beforeunload',e=>{saveNow();
+  if(!avisoOn||!porG.size||syncBusy)return;e.preventDefault();e.returnValue='1'; // a pergunta é a do próprio browser; se a pessoa ficar, aparece a janela com os botões
+  setTimeout(avisoAbre,50)});window.addEventListener('pagehide',saveNow);
 async function listNbs(){try{const all=await idb('readonly',st=>st.getAll());return (all||[]).sort((a,b)=>b.updated-a.updated)}catch(e){return nb?[nb]:[]}}
 async function getNb(id){try{return await idb('readonly',st=>st.get(id))}catch(e){return null}}
-async function delNb(id){try{await idb('readwrite',st=>st.delete(id))}catch(e){}}
+async function delNb(id){porGok(Infinity,id);try{await idb('readwrite',st=>st.delete(id))}catch(e){}}
 function newPage(bg,land,pc){const p={bg:bg||'grid',land:land?1:0,strokes:[],objs:[]};if(pc)p.pc=pc;return p}
 function newNb(name){return {id:uid(),name:name||'Caderno',updated:Date.now(),pages:[newPage('grid')]}}
 
@@ -1524,7 +1538,7 @@ $('colPop').addEventListener('click',e=>{const b=e.target.closest('[data-color]'
 $('colIn').addEventListener('change',e=>{const c=e.target.value.toLowerCase(),f=colCb;usedColor(c);popClose();f&&f(c)});
 const keep=(k,v)=>{try{localStorage.setItem('cd.'+k,v)}catch(_){}};
 function setColor(c){if(tool==='hl')hlColor=c;else{color=c;keep('color',c);if(INS.comp)insDraw('comp');if(tool!=='pen'&&tool!=='txt')setTool('pen')}buildColors()}
-function setTool(t){backTool=null;lkHide();segOff();tool=t;size=sizes[t]??sizes.pen;$('size').value=size;if(t!=='sel')clearG();sc.classList.toggle('tsel',t==='sel');sc.classList.toggle('ter',t==='er');if(t!=='er')$('erRing').hidden=true;sc.classList.toggle('tdraw',t!=='sel'&&t!=='txt');sc.classList.toggle('ttxt',t==='txt');sc.classList.toggle('tfita',t==='fita');document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));buildColors();if(t!=='sel'&&t!=='txt'&&document.activeElement?.closest?.('.obj'))document.activeElement.blur()}
+function setTool(t){if(t==='mao'){if(tool!=='mao')maoB=tool;select(null)}sc.classList.toggle('tmao',t==='mao');backTool=null;lkHide();segOff();tool=t;size=sizes[t]??sizes.pen;$('size').value=size;if(t!=='sel')clearG();sc.classList.toggle('tsel',t==='sel');sc.classList.toggle('ter',t==='er');if(t!=='er')$('erRing').hidden=true;sc.classList.toggle('tdraw',t!=='sel'&&t!=='txt');sc.classList.toggle('ttxt',t==='txt');sc.classList.toggle('tfita',t==='fita');document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));buildColors();if(t!=='sel'&&t!=='txt'&&document.activeElement?.closest?.('.obj'))document.activeElement.blur()}
 /* painéis: opções da ferramenta e cores. Fecham sozinhos ao começar a escrever. */
 let popAt=null;
 function popOpen(p,b){popClose();const s=document.body.classList.contains('side');p.hidden=false;popAt=b;b.setAttribute('aria-expanded','true');const r=b.getBoundingClientRect();
@@ -1535,6 +1549,7 @@ function popClose(){$('penPop').hidden=$('colPop').hidden=$('fontPop').hidden=$(
 // o cursor é uma bolinha com a cor e a espessura do traço
 function dotCursor(){
   if(tool==='fita'){sc.style.setProperty('--dot','crosshair');return}
+  if(tool==='mao'){sc.style.setProperty('--dot','grab');return}
   if(tool==='las'){sc.style.setProperty('--dot','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#ff1e28" fill-opacity=".28"/><circle cx="13" cy="13" r="5.5" fill="#e5141e"/></svg>')+'") 13 13, crosshair');return}
   const hl=tool==='hl',d=Math.max(5,Math.min(96,(hl?size*6+6:size)*zoom)),s=Math.ceil(d)+6,c=s/2;
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'"><circle cx="'+c+'" cy="'+c+'" r="'+(d/2+1)+'" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="'+c+'" cy="'+c+'" r="'+d/2+'" fill="'+(hl?hlColor:color)+'"'+(hl?' fill-opacity=".6" stroke="#666" stroke-width=".8"':'')+'/></svg>';
@@ -1624,6 +1639,7 @@ function pressure(e){return (e.pointerType==='pen'&&e.pressure>0)?e.pressure:0.5
 
 sc.addEventListener('pointerdown',e=>{
   noMouse=false;if(e.target.closest('.lkb'))return;lkHide();
+  if(tool==='mao'){maoDown(e);return}
   if(insDown(e))return;
   const gh=e.target.closest('[data-g="move"],[data-g="scale"],[data-g="turn"]');
   if(gh&&G){e.preventDefault();startG(e,gh.dataset.g);return}
@@ -1668,6 +1684,7 @@ sc.addEventListener('pointerdown',e=>{
 
 sc.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')lastPen=e.timeStamp;
+  if(mao&&e.pointerId===mao.id){maoMove(e);return}
   if(fd&&e.pointerId===fd.id){fd.x=e.clientX;fd.y=e.clientY;fd.far=Math.max(fd.far,Math.hypot(fd.x-fd.sx,fd.y-fd.sy))}
   if(segA&&e.pointerId===segA.id){segMove(e);return}
   if(ftN&&e.pointerId===ftN.id){ftMove(e);return}
@@ -1738,7 +1755,7 @@ sc.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;
   if(tap2.size===2&&tap2Ok)ftT=null},{passive:true,capture:true});
 sc.addEventListener('pointermove',e=>{const q=tap2.get(e.pointerId);if(q&&Math.hypot(e.clientX-q[0],e.clientY-q[1])>14)tap2Ok=false},{passive:true,capture:true});
 for(const t of ['pointerup','pointercancel'])sc.addEventListener(t,e=>{if(!tap2.has(e.pointerId))return;const n=tap2.size;if(t==='pointercancel')tap2Ok=false;if(n===2)tap2.two=1;tap2.delete(e.pointerId);
-  if(!tap2.size){const ok=tap2.two&&tap2Ok&&e.timeStamp-tap2T<450;tap2.two=0;if(ok)setTimeout(()=>{select(null);clearG();penTog();toast(tool==='er'?'Borracha. Dois dedos para voltar.':({pen:'Caneta',hl:'Marcador',las:'Laser',fita:'Fita',txt:'Texto',sel:'Selecionar'}[tool]||'')+'.',1500)})}},{passive:true});
+  if(!tap2.size){const ok=tool!=='mao'&&tap2.two&&tap2Ok&&e.timeStamp-tap2T<450;tap2.two=0;if(ok)setTimeout(()=>{select(null);clearG();penTog();toast(tool==='er'?'Borracha. Dois dedos para voltar.':({pen:'Caneta',hl:'Marcador',las:'Laser',fita:'Fita',txt:'Texto',sel:'Selecionar'}[tool]||'')+'.',1500)})}},{passive:true});
 function toolShow(t){document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))}
 function penToEr(e){
   const s=stroke,{page}=s,pi=strokePi,[x,y]=pagePt(page,e);
@@ -1769,7 +1786,27 @@ $('penUse').addEventListener('click',()=>{penKey=penSeen;keep('penKey',penKey);$
 $('penNo').addEventListener('click',()=>{penKey='';try{localStorage.removeItem('cd.penKey')}catch(_){}penMsg('O botão deixou de estar ligado a esta tecla.')});
 $('penX').addEventListener('click',()=>$('dPen').close());
 $('penTest').addEventListener('click',()=>{$('dNb').close();$('penBox')._ok=0;penLog.clear();$('penRaw').textContent='';penMsg('À espera da caneta…');$('dPen').showModal()});
+/* mão da apresentação: um toque destapa ou tapa uma fita; arrastar para o lado muda de página; nunca escreve nem mexe em nada */
+let mao=null,maoB='pen';
+function maoDown(e){
+  if(e.button>0)return;
+  if(e.pointerType==='touch'){if(e.width*e.height>2000||penDown||e.timeStamp-lastPen<500)return;
+    if(mao&&mao.tt||touches.size){ // dois dedos: ampliar
+      if(mao){touches.set(mao.id,{x:mao.x,y:mao.y,sx:mao.x,sy:mao.y,moved:true});mao=null;sc.classList.remove('pega')}
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:true});if(touches.size===2)newPinch();return}}
+  else if(e.pointerType==='pen'){lastPen=e.timeStamp;touches.clear();pinch=null;penSeenNow()}
+  if(mao&&e.pointerType!=='pen')return;e.preventDefault();popClose();sc.setPointerCapture(e.pointerId);
+  mao={id:e.pointerId,tt:e.pointerType==='touch',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,far:0,ft:e.target.closest('.fita')?.dataset.id,
+    lx:sc.scrollWidth>sc.clientWidth+4,top:sc.scrollTop<=1,bot:sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2}}
+function maoMove(e){const m=mao,dx=e.clientX-m.x,dy=e.clientY-m.y;m.x=e.clientX;m.y=e.clientY;m.far=Math.max(m.far,Math.hypot(m.x-m.sx,m.y-m.sy));
+  if(m.far>=9){sc.classList.add('pega');sc.scrollTop-=dy;if(m.lx)sc.scrollLeft-=dx}}
+function maoUp(e){const m=mao;mao=null;sc.classList.remove('pega');if(e.type!=='pointerup')return;
+  if(m.far<9){if(m.ft)ftFlip(m.ft);return}
+  const dx=e.clientX-m.sx,dy=e.clientY-m.sy,X=Math.abs(dx),Y=Math.abs(dy);
+  if(X>60&&X>1.4*Y){if(!m.lx)goPage(cur+(dx<0?1:-1))}
+  else if(Y>90&&Y>1.4*X){if(dy<0&&m.bot)goPage(cur+1);else if(dy>0&&m.top)goPage(cur-1)}}
 function endPtr(e){
+  if(mao&&e.pointerId===mao.id){maoUp(e);return}
   if(segA&&e.pointerId===segA.id){segUp(e);return}
   ftUp(e);
   if(IA&&e.pointerId===IA.id){insUp(e);if(e.pointerType==='pen')penDown=false;return}
@@ -2153,7 +2190,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){if(!G&&!selId&&!document.fullscreenElement)setFull(false);clearG();select(null)}
   else if(m&&k==='d'&&(G||selId)){e.preventDefault();G?doG('dup'):document.querySelector('.obj.sel [data-a=dup]')?.click()}
   else if(m&&k==='a'){e.preventDefault();setTool('sel');flushInk();const p=nb.pages[cur];setG(cur,p.strokes.filter(s=>vis(p,s)),p.objs.filter(o=>!o.lk&&vis(p,o)).map(o=>o.id))}
-  else if(!m&&!e.altKey&&'scmbtl'.includes(k)&&k.length===1){if(k==='t')e.preventDefault();setTool({t:'txt',s:'sel',c:'pen',m:'hl',b:'er',l:'las'}[k])}
+  else if(!m&&!e.altKey&&(k==='h'?isFull():'scmbtl'.includes(k))&&k.length===1){if(k==='t')e.preventDefault();setTool({t:'txt',s:'sel',c:'pen',m:'hl',b:'er',l:'las',h:'mao'}[k])}
   else if(!m&&!e.altKey&&k==='r'){e.preventDefault();eyeTap()}
   else if(!m&&!e.altKey&&k==='f'){e.preventDefault();setFull(!document.body.classList.contains('full'))}
 });
@@ -2951,7 +2988,7 @@ async function dirAct(x,d){
   if(x==='dren'){const v=dirName(await ask('Mudar o nome da pasta','Novo nome:',d)||'');if(v&&v!==d){await setDir(ids,v);dirPut([...dirGet().filter(q=>q!==d),v]);if(dirOpen.delete(d))dirOpen.add(v)}}
   if(x==='ddel'&&await ask('Apagar pasta','Apagar a pasta «'+d+'»? '+(ids.length?'Os cadernos não se apagam: ficam fora das pastas.':'Está vazia.'))){await setDir(ids,'');dirPut(dirGet().filter(q=>q!==d));dirOpen.delete(d)}
   openNbDialog()}
-async function openNbDialog(){if(nb.dir)dirOpen.add(nb.dir);await fillNbList();$('fingerDraw').checked=fingerDraw;$('twoMv').checked=twoMv;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
+async function openNbDialog(){if(nb.dir)dirOpen.add(nb.dir);await fillNbList();$('fingerDraw').checked=fingerDraw;$('twoMv').checked=twoMv;$('avisoOn').checked=avisoOn;$('fastInk').checked=fastInk;syncShow();$('dNb').showModal()}
 async function fillNbList(){
   await flushSave();
   const all=(await listNbs()).sort((a,b)=>(b.at||b.updated)-(a.at||a.updated)),D=dirsOf(all);
@@ -2977,7 +3014,7 @@ $('nbList').addEventListener('click',async e=>{
   else if(b.dataset.x==='del'){const n=await getNb(id);$('dNb').close();if(await ask('Apagar caderno','Apagar «'+(n?n.name:'')+'» definitivamente? Não dá para desfazer.')){if(dirty&&dirty.id===id)dirty=null;await delNb(id);if(id===nb.id){const all=await listNbs();loadNb(all[0]||newNb('Caderno 1'));save()}}openNbDialog()}
 });
 $('nbNew').addEventListener('click',async()=>{$('dNb').close();const all=await listNbs();const v=await ask('Novo caderno','Nome do caderno:','Caderno '+(all.length+1));if(!v)return;loadNb(newNb(v));save()});
-$('nbBackup').addEventListener('click',()=>saveFile(fname(nb.name)+'.json',new Blob([JSON.stringify(nb)],{type:'application/json'})));
+$('nbBackup').addEventListener('click',async()=>{const t=Date.now(),id=nb.id;if(await saveFile(fname(nb.name)+'.json',new Blob([JSON.stringify(nb)],{type:'application/json'}))){porGok(t,id);syncShow()}});
 $('nbImport').addEventListener('click',()=>$('nbFile').click());
 function cleanNb(n){ // valida e limpa um caderno vindo de um ficheiro
   if(!n||!Array.isArray(n.pages)||!n.pages.length)throw 0;n.name=String(n.name||'Caderno importado').slice(0,200);n.num=n.num===2?2:n.num?1:0;{const f=ftrOk(n.ft);if(f)n.ft=f;else delete n.ft}if(typeof n.dir==='string'&&n.dir.trim())n.dir=n.dir.trim().slice(0,80);else delete n.dir;if(!(+n.at>0))delete n.at;
@@ -3033,7 +3070,7 @@ function syncShow(){
   let l='';try{l=localStorage.getItem('cd.all')||''}catch(_){}const h=syncH;
   $('syncNow').hidden=$('syncOff').hidden=!h;$('syncNew').hidden=$('syncOpen').hidden=!!h;
   if(!FSA){$('syncNew').textContent='Guardar todos';$('syncOpen').textContent='Abrir ficheiro'}
-  $('syncInfo').textContent=(h?'Ligado a «'+h.name+'». ':FSA?'Guarda tudo num só ficheiro e junta as alterações dos dois lados. ':'Guarda tudo num só ficheiro, para copiar para a pen. ')+(l?'Última vez: '+l+'.':'')}
+  $('syncInfo').textContent=(h?'Ligado a «'+h.name+'». ':FSA?'Guarda tudo num só ficheiro e junta as alterações dos dois lados. ':'Guarda tudo num só ficheiro, para copiar para a pen. ')+(l?'Última vez: '+l+'.':'')+(porG.size?' Há alterações por guardar.':'')}
 async function syncRun(h,fresh){ // ler, juntar e voltar a gravar
   if(syncBusy)return;syncBusy=true;for(const b of $('syncBox').querySelectorAll('button'))b.disabled=true;
   try{
@@ -3042,16 +3079,23 @@ async function syncRun(h,fresh){ // ler, juntar e voltar a gravar
     if(!fresh){const s=await (await h.getFile()).text();if(s.trim()){let D;try{D=JSON.parse(s)}catch(_){D=null}
       if(D?.tipo!==ALLT){toast('Este ficheiro não tem os cadernos todos, por isso não lhe mexi. Para uma cópia de um só caderno, use «Abrir cópia».',6000);if(syncH===h)await setH(null);return}
       R=await mergeAll(D);showMerged(R)}}
-    const P=await packAll(),w=await h.createWritable();try{await w.write(P.s);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}
-    await setH(h);stamp();await fillNbList();
-    toast((mergeTxt(R)?'Do ficheiro: '+mergeTxt(R)+'. ':'')+'Gravado em «'+h.name+'»: '+(P.n===1?'1 caderno':P.n+' cadernos')+'.',5500);
+    const t=Date.now(),P=await packAll(),w=await h.createWritable();try{await w.write(P.s);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}
+    porGok(t);await setH(h);stamp();await fillNbList();
+    toast((mergeTxt(R)?'Do ficheiro: '+mergeTxt(R)+'. ':'')+'Gravado em «'+h.name+'»: '+(P.n===1?'1 caderno':P.n+' cadernos')+'.'+(avisoF?' Já pode fechar.':''),5500);
   }catch(e){toast(e?.name==='NotFoundError'?'Não encontro o ficheiro. A pen está ligada?':e?.name==='QuotaExceededError'?'Não há espaço suficiente na pen.':'Não consegui gravar no ficheiro. Os cadernos continuam guardados neste browser.',5500)}
-  finally{syncBusy=false;for(const b of $('syncBox').querySelectorAll('button'))b.disabled=false;syncShow()}}
+  finally{syncBusy=avisoF=false;for(const b of $('syncBox').querySelectorAll('button'))b.disabled=false;syncShow()}}
+let avisoOn=!tabletLike,avisoF=false;try{const v=localStorage.getItem('cd.aviso');if(v)avisoOn=v==='1'}catch(_){}
+function avisoAbre(){if($('dAviso').open||!porG.size)return;const h=syncH;
+  $('avisoP').textContent=(porG.size===1?'Há 1 caderno com alterações que ainda não estão':'Há '+porG.size+' cadernos com alterações que ainda não estão')+(h?' no ficheiro «'+h.name+'».':' num ficheiro.')+' Ligue a pen e guarde antes de fechar.';
+  for(const b of $('dAviso').querySelectorAll('[data-av]')){const a=b.dataset.av;if(a)b.hidden=a==='syncNow'?!h:!!h||(a==='syncOpen'&&!FSA);if(a==='syncNew'){b.textContent=FSA?'Criar ficheiro':'Guardar todos';b.classList.toggle('pri',!FSA)}}
+  $('dAviso').showModal()}
+$('dAviso').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b)return;$('dAviso').close();if(b.dataset.av){avisoF=true;$(b.dataset.av).click()}});
+$('avisoOn').addEventListener('change',e=>{avisoOn=e.target.checked;keep('aviso',avisoOn?'1':'0')});
 const PTYPE=[{description:'Cadernos',accept:{'application/json':['.json']}}],noPick=e=>{if(e?.name!=='AbortError')toast('Este browser não deixou escolher o ficheiro.')};
 $('syncNow').addEventListener('click',()=>syncH&&syncRun(syncH));
 $('syncNew').addEventListener('click',async()=>{
   if(FSA){let h;try{h=await window.showSaveFilePicker({suggestedName:'cadernos.json',types:PTYPE})}catch(e){noPick(e);return}syncRun(h,true);return}
-  const P=await packAll();if(await saveFile('cadernos.json',new Blob([P.s],{type:'application/json'}))){stamp();syncShow()}});
+  const t=Date.now(),P=await packAll();if(await saveFile('cadernos.json',new Blob([P.s],{type:'application/json'}))){porGok(t);if(avisoF)toast('Cadernos guardados. Copie o ficheiro para a pen; depois já pode fechar.',5500);avisoF=false;stamp();syncShow()}});
 $('syncOpen').addEventListener('click',async()=>{
   if(FSA){let h;try{[h]=await window.showOpenFilePicker({types:PTYPE})}catch(e){noPick(e);return}syncRun(h);return}$('syncFile').click()});
 $('syncOff').addEventListener('click',async()=>{await setH(null);syncShow()});
@@ -3967,7 +4011,7 @@ let fsZ=0;
 function keepPos(f){const i=cur,e=pagesEl.children[i],u=(sc.scrollTop-e.offsetTop)/e.offsetHeight;f();const g=pagesEl.children[i];sc.scrollTop=g.offsetTop+u*g.offsetHeight;updCur()}
 function setFull(on){
   const B=document.body.classList;if(!nb||B.contains('full')===on)return;popClose();insMenuClose();
-  if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);oneUI();on?fitZoom():setZoom(z,false)});syncSoon(0);
+  if(!on&&tool==='mao')setTool(maoB);if(on)fsZ=zoom;const z=fsZ;keepPos(()=>{B.toggle('full',on);oneUI();on?fitZoom():setZoom(z,false)});syncSoon(0);
   if(on)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); // sem esta função no browser, ficam só as barras escondidas
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false);else setTimeout(()=>{if(document.body.classList.contains('full'))keepPos(fitZoom)},150)});
@@ -3999,7 +4043,7 @@ setTool('pen');
   let n=last?await getNb(last):null;
   if(!n){const all=await listNbs();n=all[0]||null}
   const novo=!n;if(!n)n=newNb('Caderno 1');
-  nb=n;fitZoom();loadNb(n);fitZoom();if(novo)save();
+  nb=n;fitZoom();loadNb(n);fitZoom();if(novo){save();porGok(Infinity,nb.id)}
   try{await db()}catch(_){storeOk=false;$('storeNote').textContent='Este browser não deixa gravar: faça uma cópia (.json) antes de fechar a página.'}
 })();
 }
