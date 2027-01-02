@@ -98,17 +98,17 @@ details.gen summary { cursor: pointer; font-weight: 500; color: var(--ink-2); fo
 .chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 10px; min-width: 0; }
 .chart-card h3 { font-family: var(--font-display); font-weight: 600; font-size: 1rem; margin: 0 0 4px; }
 .chart-card .sub { color: var(--muted); font-size: 0.82rem; margin: 0 0 8px; }
-.chart-card svg { width: 100%; height: auto; display: block; max-width: 100%; }
+.chart-card svg { width: 100%; height: auto; display: block; max-width: 760px; }
 svg .gridline { stroke: var(--grid); stroke-width: 1; }
 svg .axis { stroke: var(--ink-2); stroke-width: 1.2; }
-svg .tick { fill: var(--ink-2); font: 12px var(--font-mono); }
-svg .axis-title { fill: var(--ink-2); font: 500 12.5px var(--font-body); }
+svg .tick { fill: var(--ink-2); font: 14px var(--font-body); }
+svg .axis-title { fill: var(--ink-2); font: 500 14px var(--font-body); }
 svg .bar { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
-svg .val { fill: var(--accent); font: 500 11.5px var(--font-mono); }
+svg .val { fill: var(--accent); font: 500 13.5px var(--font-body); }
 svg .ogive { fill: none; stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; }
 svg .ogive-pt { fill: var(--pen); }
 svg .ogive-open { fill: var(--surface); stroke: var(--pen); stroke-width: 2; }
-svg .ogive-val { fill: var(--pen); font: 500 11px var(--font-mono); }
+svg .ogive-val { fill: var(--pen); font: 500 13px var(--font-body); }
 svg .axis-r { stroke: var(--pen); stroke-width: 1.2; }
 svg .tick-r { fill: var(--pen); font: 12px var(--font-mono); }
 svg .leg-txt { fill: var(--ink-2); font: 12px var(--font-body); }
@@ -134,7 +134,7 @@ svg .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
 svg .whisk { stroke: var(--ink); stroke-width: 2; }
 svg .med { stroke: var(--pen); stroke-width: 3.5; }
 svg .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
-svg .bx-lab { fill: var(--ink); font: 500 12.5px var(--font-mono); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+svg .bx-lab { fill: var(--ink); font: 500 14px var(--font-body); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 svg .bx-lab.me { fill: var(--pen); }
 @media (prefers-reduced-motion: no-preference) { .chart-card { animation: rise .25s ease-out; } @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } } }
 [hidden] { display: none !important; }
@@ -555,7 +555,7 @@ var CD = (function () {
     var im = new Image();
     im.onload = function () {
       var cv = document.createElement("canvas"); cv.width = Math.round(v.width * k); cv.height = Math.round(v.height * k);
-      var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); done(cv.toDataURL("image/png"));
+      var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); x.strokeStyle = "#7b8698"; x.lineWidth = 4; x.strokeRect(2, 2, cv.width - 4, cv.height - 4); done(cv.toDataURL("image/png"));
     };
     im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c));
   }
@@ -603,7 +603,7 @@ var CD = (function () {
     renderCharts();
   });
 
-  var W = 760, H = 420, M = { l: 66, r: 70, t: 28, b: 70 };
+  var W = 560, H = 344, M = { l: 76, r: 24, t: 28, b: 74 };
   var PW = W - M.l - M.r, PH = H - M.t - M.b;
 
   function ticks(max, integer) {
@@ -620,10 +620,10 @@ var CD = (function () {
     tk.list.forEach(function (v) {
       var y = M.t + PH - v / tk.top * PH;
       s += '<line class="gridline" x1="' + M.l + '" x2="' + (M.l + PW) + '" y1="' + y + '" y2="' + y + '"/>';
-      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtAx(v) + "</text>";
+      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 5) + '" text-anchor="end">' + fmtAx(v) + "</text>";
     });
     s += '<line class="axis" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + PH) + '"/>';
-    s += '<text class="axis-title" transform="translate(16,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
+    s += '<text class="axis-title" transform="translate(17,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
     return s;
   }
   function yAxisRight(tk, title, pct) {
@@ -648,7 +648,7 @@ var CD = (function () {
     var vals = rows.map(function (r) { return abs ? r.n : r.f; });
     var tk = ticks(Math.max.apply(null, vals), abs);
     if (!abs && state.pct) tk.list = tk.list;
-    var band = PW / rows.length, bw = Math.min(band * 0.6, 70), rot = rows.length > 8 || (state.mode === "cls" && band < 78);
+    var band = PW / rows.length, bw = Math.min(band * 0.6, 70), rot = band < 8 + 7.6 * Math.max.apply(null, rows.map(function (r) { return r.label.length; }));
     var s = yAxisLeftPct(tk, freqTitle(), !abs);
     rows.forEach(function (r, i) {
       var v = vals[i], cx = M.l + band * (i + 0.5), hgt = v / tk.top * PH, y = M.t + PH - hgt;
@@ -667,10 +667,10 @@ var CD = (function () {
     tk.list.forEach(function (v) {
       var y = M.t + PH - v / tk.top * PH;
       s += '<line class="gridline" x1="' + M.l + '" x2="' + (M.l + PW) + '" y1="' + y + '" y2="' + y + '"/>';
-      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtAx(v * 100) + "%</text>";
+      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 5) + '" text-anchor="end">' + fmtAx(v * 100) + "%</text>";
     });
     s += '<line class="axis" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + PH) + '"/>';
-    s += '<text class="axis-title" transform="translate(16,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
+    s += '<text class="axis-title" transform="translate(17,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
     return s;
   }
 
@@ -719,7 +719,8 @@ var CD = (function () {
     rows.forEach(function (r) { if (lims.indexOf(r.a) < 0) lims.push(r.a); if (lims.indexOf(r.b) < 0) lims.push(r.b); });
     if (poly === 2) lims = pp.map(function (q) { return q[0]; }); // só o polígono: o eixo mostra as marcas das classes
     lims.sort(function (p, q) { return p - q; });
-    var rot = lims.length > 12;
+    var gapMin = 1e9, lenMax = 0; lims.forEach(function (v, i) { lenMax = Math.max(lenMax, fmtAx(v).length); if (i) gapMin = Math.min(gapMin, sx(v) - sx(lims[i - 1])); });
+    var rot = gapMin < lenMax * 7.6 + 6;
     lims.forEach(function (v) {
       var x = sx(v);
       s += '<line class="axis" x1="' + x + '" x2="' + x + '" y1="' + (M.t + PH) + '" y2="' + (M.t + PH + 5) + '"/>';
@@ -813,7 +814,7 @@ var CD = (function () {
     return { a: a, b: b, list: out };
   }
   function chartBox(q) {
-    var BW = 760, BH = 232, L = 40, R = 40, PWb = BW - L - R;
+    var BW = 580, BH = 232, L = 40, R = 40, PWb = BW - L - R;
     var lo = q.min, hi = q.max;
     if (hi === lo) { lo -= 1; hi += 1; }
     var tk = niceTicks(lo, hi);
@@ -837,7 +838,7 @@ var CD = (function () {
     // rótulos em patamares para não se sobreporem
     var tiers = [[], [], []], tierY = [70, 47, 24], labs = "";
     pts.forEach(function (p) {
-      var txt = p[0] + " = " + fmtN(p[1]), w = txt.length * 7.6 + 12, x = Math.min(Math.max(sx(p[1]), L + w / 2 - 20), BW - w / 2 - 4);
+      var txt = p[0] + " = " + fmtN(p[1]), w = txt.length * 7.8 + 12, x = Math.min(Math.max(sx(p[1]), L + w / 2 - 20), BW - w / 2 - 4);
       var t = 0;
       while (t < 2 && tiers[t].some(function (o) { return Math.abs(o - x) < (w + 8); })) t++;
       tiers[t].push(x);
