@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabela de Frequências</title>
+<meta name="claude:search" content="Ferramenta de Estatística para construir tabelas de frequências absolutas, relativas e acumuladas a partir de dados simples ou agrupados em classes. Os dados simples podem ser escritos em linha ou numa tabela de valores e frequências. Desenha gráficos de barras, histogramas, funções cumulativas e o diagrama de extremos e quartis (boxplot) com mínimo, quartis, mediana e máximo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: caderno de exercícios — dados à esquerda, tabela à direita, gráficos em baixo sobre papel quadriculado */
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --ink: #17202e;
+  --ink-2: #4a5568;
+  --muted: #7b8698;
+  --line: #d9e0ea;
+  --grid: #e8edf4;
+  --accent: #2456b3;
+  --accent-soft: rgba(36, 86, 179, 0.18);
+  --accent-weak: #e7eefb;
+  --pen: #c2412d;
+  --warn-bg: #fff4e0;
+  --warn-ink: #8a5300;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #191f29; --ink: #e8edf5; --ink-2: #b4bfcf; --muted: #8592a6;
+    --line: #2c3544; --grid: #232b37; --accent: #79a4ff; --accent-soft: rgba(121, 164, 255, 0.22);
+    --accent-weak: #1f2a40; --pen: #ff8a6e; --warn-bg: #3a2c12; --warn-ink: #ffcf85;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #191f29; --ink: #e8edf5; --ink-2: #b4bfcf; --muted: #8592a6;
+  --line: #2c3544; --grid: #232b37; --accent: #79a4ff; --accent-soft: rgba(121, 164, 255, 0.22);
+  --accent-weak: #1f2a40; --pen: #ff8a6e; --warn-bg: #3a2c12; --warn-ink: #ffcf85;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header h1 { font-family: var(--font-display); font-weight: 700; font-size: 2rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 6px 0 0; color: var(--ink-2); max-width: 68ch; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; margin: 0; }
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); font: 500 0.85rem var(--font-body); padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.tbl-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 0.8rem var(--font-body); color: var(--ink-2); letter-spacing: 0.02em; }
+th:first-child, td:first-child { text-align: left; }
+.in-tbl td { padding: 4px 4px; }
+.in-tbl input { width: 100%; min-width: 64px; font: 0.95rem var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; }
+.in-tbl input:focus, .gen input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.in-tbl td.sep { color: var(--muted); text-align: center; padding: 0 2px; font-family: var(--font-mono); }
+.btn { font: 500 0.88rem var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .seg button:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.icon-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; border-radius: 6px; }
+.icon-btn:hover { color: var(--pen); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+details.gen { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; }
+details.gen summary { cursor: pointer; font-weight: 500; color: var(--ink-2); font-size: 0.9rem; }
+.gen-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; align-items: end; }
+.gen-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--ink-2); }
+.gen input { font: 0.95rem var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
+.gen .btn { margin-top: 10px; }
+@media (max-width: 480px) { .gen-grid { grid-template-columns: minmax(0, 1fr); } }
+.out-tbl td { font-family: var(--font-mono); font-size: 0.92rem; }
+.out-tbl th, .out-tbl td, .out-tbl th:first-child, .out-tbl td:first-child { text-align: center; }
+.out-tbl tfoot td { font-weight: 600; border-top: 2px solid var(--ink-2); border-bottom: 0; }
+.out-tbl th .sym { font-family: var(--font-mono); font-size: 0.95rem; color: var(--ink); display: block; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 0.85rem; color: var(--ink-2); }
+.controls select { font: 0.85rem var(--font-body); padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; font-size: 0.83rem; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.legend b { font-family: var(--font-mono); color: var(--ink); font-weight: 500; }
+@media (max-width: 520px) { .legend { grid-template-columns: minmax(0, 1fr); } }
+.warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; font-size: 0.86rem; margin: 0; }
+.chart-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.charts { display: flex; flex-direction: column; gap: 20px; }
+.chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 10px; min-width: 0; }
+.chart-card h3 { font-family: var(--font-display); font-weight: 600; font-size: 1rem; margin: 0 0 4px; }
+.chart-card .sub { color: var(--muted); font-size: 0.82rem; margin: 0 0 8px; }
+.chart-card svg { width: 100%; height: auto; display: block; max-width: 100%; }
+svg .gridline { stroke: var(--grid); stroke-width: 1; }
+svg .axis { stroke: var(--ink-2); stroke-width: 1.2; }
+svg .tick { fill: var(--ink-2); font: 12px var(--font-mono); }
+svg .axis-title { fill: var(--ink-2); font: 500 12.5px var(--font-body); }
+svg .bar { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .val { fill: var(--accent); font: 500 11.5px var(--font-mono); }
+svg .ogive { fill: none; stroke: var(--pen); stroke-width: 2.4; stroke-linejoin: round; }
+svg .ogive-pt { fill: var(--pen); }
+svg .ogive-open { fill: var(--surface); stroke: var(--pen); stroke-width: 2; }
+svg .ogive-val { fill: var(--pen); font: 500 11px var(--font-mono); }
+svg .axis-r { stroke: var(--pen); stroke-width: 1.2; }
+svg .tick-r { fill: var(--pen); font: 12px var(--font-mono); }
+svg .leg-txt { fill: var(--ink-2); font: 12px var(--font-body); }
+.chart-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.82rem; color: var(--ink-2); margin: 0 0 4px; }
+.chart-leg .k-bar { width: 14px; height: 10px; background: var(--accent-soft); border: 1.5px solid var(--accent); }
+.chart-leg .k-line { width: 20px; height: 0; border-top: 2.4px solid var(--pen); margin-left: 10px; }
+.opt { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--ink); margin: 0 0 8px; cursor: pointer; }
+.opt input { width: 17px; height: 17px; accent-color: var(--pen); cursor: pointer; }
+.empty { color: var(--muted); font-size: 0.9rem; padding: 18px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+.toast { font-size: 0.82rem; color: var(--accent); }
+.raw-in { width: 100%; min-height: 150px; resize: vertical; font: 0.95rem/1.6 var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.raw-in:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.raw-count { font-size: 0.82rem; color: var(--ink-2); margin: 0; }
+.sub-seg { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 0.85rem; color: var(--ink-2); }
+.stats-tbl { margin-top: 10px; }
+.stats-tbl th, .stats-tbl td { text-align: center; }
+.stats-tbl th:first-child, .stats-tbl td:first-child { text-align: center; }
+.stats-tbl td { font-family: var(--font-mono); font-size: 0.95rem; }
+.method { color: var(--ink-2); font-size: 0.84rem; margin: 10px 0 0; }
+.sorted { font: 0.86rem/1.7 var(--font-mono); color: var(--ink-2); margin: 8px 0 0; overflow-wrap: anywhere; }
+.sorted b { color: var(--pen); font-weight: 600; }
+svg .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .whisk { stroke: var(--ink); stroke-width: 2; }
+svg .med { stroke: var(--pen); stroke-width: 3.5; }
+svg .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+svg .bx-lab { fill: var(--ink); font: 500 12.5px var(--font-mono); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+svg .bx-lab.me { fill: var(--pen); }
+@media (prefers-reduced-motion: no-preference) { .chart-card { animation: rise .25s ease-out; } @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } } }
+.cd-btn { display: none; }
+.no-caderno .cd-btn { display: inline-block; }
+.no-caderno body { margin: 0; padding-block: 12px 24px; padding-inline: 12px; }
+.no-caderno .cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.no-caderno .wrap > *, .no-caderno .cols > * { min-width: 0; }
+.no-caderno .seg { flex-wrap: wrap; }
+.no-caderno .opt { margin-right: 14px; }
+.no-caderno .wrap { gap: 14px; }
+.no-caderno .wrap > header { display: none; }
+.no-caderno .panel { padding: 14px; }
+.chart-card .cd-btn { margin: 8px 0 6px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Tabela de Frequências</h1>
+    <p>Introduza dados simples (em linha ou numa tabela de valores e frequências) ou dados agrupados em classes. A tabela com as frequências relativas e acumuladas é calculada automaticamente, e os gráficos aparecem quando os pede.</p>
+  </header>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="t-dados">
+      <div class="panel-head">
+        <h2 id="t-dados">Dados</h2>
+        <div class="seg" role="group" aria-label="Tipo de dados">
+          <button type="button" id="m-disc" aria-pressed="false">Dados simples</button>
+          <button type="button" id="m-cls" aria-pressed="true">Dados agrupados (classes)</button>
+        </div>
+      </div>
+      <div class="sub-seg" id="disc-sub">
+        <span>Introduzir</span>
+        <div class="seg" role="group" aria-label="Forma de introduzir os dados simples">
+          <button type="button" id="d-line" aria-pressed="true">Em linha</button>
+          <button type="button" id="d-tbl" aria-pressed="false">Em tabela (xᵢ e nᵢ)</button>
+        </div>
+      </div>
+      <p class="hint" id="mode-hint"></p>
+      <div id="raw-wrap">
+        <label for="raw" class="hint" style="display:block;margin-bottom:6px">Dados observados</label>
+        <textarea id="raw" class="raw-in" spellcheck="false" placeholder="Ex.: 12 15 9 14 17 11 13"></textarea>
+        <p class="raw-count" id="raw-count" aria-live="polite"></p>
+      </div>
+      <div class="tbl-scroll" id="tbl-wrap">
+        <table class="in-tbl" id="in-tbl"></table>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn" id="to-tbl">Passar para tabela</button>
+        <button type="button" class="btn" id="add-row">+ Adicionar linha</button>
+        <button type="button" class="btn" id="clear">Limpar</button>
+        <button type="button" class="btn" id="example">Repor exemplo</button>
+      </div>
+      <details class="gen" id="gen" open>
+        <summary>Gerar classes automaticamente</summary>
+        <div class="gen-grid">
+          <label for="g-start">Limite inferior da 1.ª classe<input id="g-start" inputmode="decimal" value="150"></label>
+          <label for="g-amp">Amplitude<input id="g-amp" inputmode="decimal" value="5"></label>
+          <label for="g-k">N.º de classes<input id="g-k" inputmode="numeric" value="6"></label>
+        </div>
+        <button type="button" class="btn" id="g-go">Gerar classes</button>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="t-tab">
+      <div class="panel-head">
+        <h2 id="t-tab">Tabela de frequências</h2>
+        <div class="controls">
+          <label for="dec">Casas decimais
+            <select id="dec"><option selected>1</option><option>2</option><option>3</option><option>4</option></select>
+          </label>
+          <div class="seg" role="group" aria-label="Formato das frequências relativas">
+            <button type="button" id="f-dec" aria-pressed="false">Decimal</button>
+            <button type="button" id="f-pct" aria-pressed="true">Percentagem</button>
+          </div>
+        </div>
+      </div>
+      <div id="warns"></div>
+      <div class="tbl-scroll"><table class="out-tbl" id="out-tbl"></table></div>
+      <ul class="legend">
+        <li><b>n<sub>i</sub></b> frequência absoluta</li>
+        <li><b>f<sub>i</sub> = n<sub>i</sub> / N</b> frequência relativa simples</li>
+        <li><b>N<sub>i</sub></b> frequência absoluta acumulada</li>
+        <li><b>F<sub>i</sub></b> frequência relativa acumulada</li>
+      </ul>
+      <div class="row-actions">
+        <button type="button" class="btn primary cd-btn" id="cd-tab">Pôr a tabela no caderno</button>
+        <button type="button" class="btn" id="copy">Copiar tabela (para Excel)</button>
+        <span class="toast" id="copy-msg" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="t-graf">
+    <div class="panel-head">
+      <h2 id="t-graf">Gráficos</h2>
+      <div class="controls">
+        <span>Eixo das frequências</span>
+        <div class="seg" role="group" aria-label="Frequência usada nos gráficos">
+          <button type="button" id="s-abs" aria-pressed="false">Absoluta</button>
+          <button type="button" id="s-rel" aria-pressed="true">Relativa</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-bar" id="chart-btns"></div>
+    <p class="hint" id="chart-hint"></p>
+    <div class="charts" id="charts"></div>
+  </section>
+</div>
+
+<script>
+/* ligação ao Caderno digital: só quando a página está aberta dentro dele */
+var CD = (function () {
+  var on = false; try { on = window.parent !== window && !!window.parent.document; } catch (e) {}
+  var to = location.origin === "null" ? "*" : location.origin;
+  function send(m) { m.cd = 1; window.parent.postMessage(m, to); }
+  if (on) { document.documentElement.setAttribute("data-theme", "light"); document.documentElement.classList.add("no-caderno"); send({ k: "ola" }); }
+  return { on: on, send: send };
+})();
+
+(function () {
+  "use strict";
+  var uid = 0;
+  function nid() { return "r" + (++uid); }
+
+  var EX_CLS = [[150,155,4],[155,160,7],[160,165,11],[165,170,9],[170,175,6],[175,180,3]];
+  var EX_DISC = [[0,5],[1,9],[2,7],[3,3],[4,1]];
+  var EX_RAW = "12 15 9 14 17 11 13 15 10 18 14 12 16 8 13";
+
+  var state = {
+    mode: "cls",
+    cls: [], disc: [], discIn: "line", raw: EX_RAW,
+    dec: 1, pct: true, scale: "rel", showOgive: false, showPoly: false,
+    charts: { cls: ["hist-ogive"], disc: ["bar", "box"] }
+  };
+  function loadExample(which) {
+    if (which === "cls" || !which) state.cls = EX_CLS.map(function (r) { return { id: nid(), a: String(r[0]), b: String(r[1]), n: String(r[2]) }; });
+    if (which === "raw") { state.raw = EX_RAW; return; }
+    if (which === "disc" || !which) state.disc = EX_DISC.map(function (r) { return { id: nid(), x: String(r[0]), n: String(r[1]) }; });
+  }
+  loadExample();
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function num(s) {
+    if (s === null || s === undefined) return NaN;
+    s = String(s).trim().replace(/\s/g, "").replace(",", ".");
+    if (s === "") return NaN;
+    return Number(s);
+  }
+  function fmt(v, d) { return v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function fmtN(v) { return Number.isInteger(v) ? v.toLocaleString("pt-PT") : v.toLocaleString("pt-PT", { maximumFractionDigits: 3 }); }
+  function fmtAx(v) { return (+v.toFixed(6)).toLocaleString("pt-PT", { maximumFractionDigits: 4 }); }
+  function fmtRel(v) { return state.pct ? fmt(v * 100, state.dec) + "%" : fmt(v, state.dec); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ---------- Dados em linha ---------- */
+  // Separadores: espaços, mudanças de linha, ponto e vírgula, ou vírgula seguida de espaço.
+  // A vírgula entre algarismos (2,5) é a vírgula decimal, exceto se não houver outro separador (ex.: 3,4,5).
+  function parseRaw(t) {
+    var toks = String(t).split(/[;\s]+/).filter(Boolean), out = [];
+    toks.forEach(function (k) {
+      k = k.replace(/^,+|,+$/g, "");
+      if (!k) return;
+      if ((k.match(/,/g) || []).length > 1 || (toks.length === 1 && k.indexOf(",") >= 0)) k.split(",").forEach(function (p) { if (p) out.push(p); });
+      else out.push(k);
+    });
+    return out;
+  }
+  function rawToRows(t) {
+    var vals = parseRaw(t), map = {}, list = [];
+    vals.forEach(function (v) {
+      var xv = num(v), key = isNaN(xv) ? "s:" + v : "n:" + xv;
+      if (!map[key]) { map[key] = { x: isNaN(xv) ? v : fmtAx(xv).replace(/\s/g, ""), n: 0 }; list.push(map[key]); }
+      map[key].n++;
+    });
+    return { rows: list, count: vals.length };
+  }
+
+  /* ---------- Cálculo ---------- */
+  function compute() {
+    var warns = [];
+    var rows = [];
+    if (state.mode === "cls") {
+      state.cls.forEach(function (r) {
+        var a = num(r.a), b = num(r.b), n = num(r.n);
+        if (r.a === "" && r.b === "" && r.n === "") return;
+        if (isNaN(a) || isNaN(b) || isNaN(n)) { warns.push("Há uma linha incompleta ou com valores inválidos. Foi ignorada."); return; }
+        if (b <= a) { warns.push("Na classe [" + fmtAx(a) + ", " + fmtAx(b) + "[ o limite superior tem de ser maior que o inferior. Foi ignorada."); return; }
+        if (n < 0) { warns.push("As frequências absolutas não podem ser negativas."); return; }
+        rows.push({ a: a, b: b, n: n, label: "[" + fmtAx(a) + ", " + fmtAx(b) + "[", mid: (a + b) / 2 });
+      });
+      rows.sort(function (p, q) { return p.a - q.a; });
+    } else {
+      var allNum = true, tmp = [];
+      var src = state.discIn === "line" ? rawToRows(state.raw).rows.map(function (r) { return { x: r.x, n: String(r.n) }; }) : state.disc;
+      src.forEach(function (r) {
+        var n = num(r.n), x = String(r.x).trim();
+        if (x === "" && r.n === "") return;
+        if (x === "" || isNaN(n)) { warns.push("Há uma linha incompleta ou com valores inválidos. Foi ignorada."); return; }
+        if (n < 0) { warns.push("As frequências absolutas não podem ser negativas."); return; }
+        var xv = num(x);
+        if (isNaN(xv)) allNum = false;
+        tmp.push({ x: xv, raw: x, n: n });
+      });
+      if (allNum) tmp.sort(function (p, q) { return p.x - q.x; });
+      rows = tmp.map(function (r) { return { x: r.x, n: r.n, label: allNum ? fmtAx(r.x) : r.raw }; });
+      rows.numeric = allNum;
+      if (allNum) {
+        for (var i = 1; i < rows.length; i++) if (rows[i].x === rows[i - 1].x) { warns.push("O valor " + rows[i].label + " aparece repetido. Junte as frequências numa só linha."); break; }
+      } else if (rows.length) {
+        warns.push("Há valores não numéricos (dados qualitativos). A ordem usada nas frequências acumuladas é a ordem em que os introduziu.");
+      }
+    }
+    if (rows.some(function (r) { return !Number.isInteger(r.n); })) warns.push("Algumas frequências absolutas não são números inteiros.");
+
+    var N = rows.reduce(function (s, r) { return s + r.n; }, 0);
+    var cumN = 0;
+    rows.forEach(function (r) { cumN += r.n; r.f = N ? r.n / N : 0; r.Ncum = cumN; r.Fcum = N ? cumN / N : 0; });
+
+    var info = { rows: rows, N: N, warns: [], contiguous: true, overlap: false, equalAmp: true };
+    if (state.mode === "cls" && rows.length) {
+      var amp0 = rows[0].b - rows[0].a;
+      for (var j = 0; j < rows.length; j++) {
+        if (Math.abs((rows[j].b - rows[j].a) - amp0) > 1e-9) info.equalAmp = false;
+        if (j > 0) {
+          if (rows[j].a < rows[j - 1].b - 1e-9) info.overlap = true;
+          else if (rows[j].a > rows[j - 1].b + 1e-9) info.contiguous = false;
+        }
+      }
+      if (info.overlap) warns.push("Há classes sobrepostas. Corrija os limites para poder desenhar o histograma.");
+      else if (!info.contiguous) warns.push("As classes não são contíguas (há intervalos entre elas). O histograma mostra esses intervalos vazios.");
+      if (!info.equalAmp && !info.overlap) warns.push("As classes têm amplitudes diferentes. No histograma, a altura de cada retângulo é a densidade (frequência ÷ amplitude), para que a área seja proporcional à frequência.");
+    }
+    info.warns = warns.filter(function (w, k) { return warns.indexOf(w) === k; });
+    return info;
+  }
+
+  /* ---------- Entrada ---------- */
+  function renderInput() {
+    var t = $("in-tbl"), h = "";
+    if (state.mode === "cls") {
+      h += '<thead><tr><th colspan="3" style="text-align:left">Classe [a, b[</th><th>n<sub>i</sub></th><th></th></tr></thead><tbody>';
+      state.cls.forEach(function (r) {
+        h += '<tr data-id="' + r.id + '">' +
+          '<td><input id="' + r.id + '-a" data-k="a" inputmode="decimal" aria-label="Limite inferior" value="' + esc(r.a) + '"></td>' +
+          '<td class="sep">a</td>' +
+          '<td><input id="' + r.id + '-b" data-k="b" inputmode="decimal" aria-label="Limite superior" value="' + esc(r.b) + '"></td>' +
+          '<td><input id="' + r.id + '-n" data-k="n" inputmode="decimal" aria-label="Frequência absoluta" value="' + esc(r.n) + '"></td>' +
+          '<td><button type="button" class="icon-btn" data-del="' + r.id + '" aria-label="Apagar linha" title="Apagar linha">×</button></td></tr>';
+      });
+    } else {
+      h += '<thead><tr><th style="text-align:left">Valor x<sub>i</sub></th><th>n<sub>i</sub></th><th></th></tr></thead><tbody>';
+      state.disc.forEach(function (r) {
+        h += '<tr data-id="' + r.id + '">' +
+          '<td><input id="' + r.id + '-x" data-k="x" aria-label="Valor" value="' + esc(r.x) + '" style="text-align:left"></td>' +
+          '<td><input id="' + r.id + '-n" data-k="n" inputmode="decimal" aria-label="Frequência absoluta" value="' + esc(r.n) + '"></td>' +
+          '<td><button type="button" class="icon-btn" data-del="' + r.id + '" aria-label="Apagar linha" title="Apagar linha">×</button></td></tr>';
+      });
+    }
+    t.innerHTML = h + "</tbody>";
+    $("m-cls").setAttribute("aria-pressed", state.mode === "cls");
+    $("m-disc").setAttribute("aria-pressed", state.mode === "disc");
+    $("gen").hidden = state.mode !== "cls";
+    var line = state.mode === "disc" && state.discIn === "line";
+    $("disc-sub").hidden = state.mode !== "disc";
+    $("d-line").setAttribute("aria-pressed", state.discIn === "line");
+    $("d-tbl").setAttribute("aria-pressed", state.discIn === "tbl");
+    $("raw-wrap").hidden = !line;
+    $("tbl-wrap").hidden = line;
+    $("add-row").hidden = line;
+    $("to-tbl").hidden = !line;
+    if ($("raw").value !== state.raw) $("raw").value = state.raw;
+    updateRawCount();
+    $("mode-hint").textContent = state.mode === "cls"
+      ? "Cada classe é um intervalo fechado à esquerda e aberto à direita, [a, b[. Pode escrever decimais com vírgula."
+      : line
+        ? "Escreva todos os dados, separados por espaços, mudanças de linha ou ponto e vírgula. Use a vírgula decimal (ex.: 2,5)."
+        : "Escreva cada valor observado e quantas vezes ocorreu. Os valores numéricos são ordenados automaticamente.";
+  }
+
+  $("in-tbl").addEventListener("input", function (e) {
+    var inp = e.target; if (!inp.dataset.k) return;
+    var id = inp.closest("tr").dataset.id;
+    var list = state[state.mode];
+    var row = list.find(function (r) { return r.id === id; });
+    if (row) { row[inp.dataset.k] = inp.value; renderOutput(); }
+  });
+  $("in-tbl").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || !e.target.dataset.k) return;
+    e.preventDefault();
+    var list = state[state.mode], tr = e.target.closest("tr"), id = tr.dataset.id;
+    var idx = list.findIndex(function (r) { return r.id === id; });
+    if (idx === list.length - 1) { addRow(); }
+    else { var nx = document.getElementById(list[idx + 1].id + "-" + e.target.dataset.k); if (nx) nx.focus(); }
+  });
+  $("in-tbl").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-del]"); if (!b) return;
+    state[state.mode] = state[state.mode].filter(function (r) { return r.id !== b.dataset.del; });
+    if (!state[state.mode].length) addRow(true);
+    renderInput(); renderOutput();
+  });
+  function addRow(silent) {
+    var list = state[state.mode], r;
+    if (state.mode === "cls") {
+      var last = list[list.length - 1], a = "", b = "";
+      if (last) { var la = num(last.a), lb = num(last.b); if (!isNaN(la) && !isNaN(lb)) { a = fmtAx(lb).replace(/\s/g, ""); b = fmtAx(lb + (lb - la)).replace(/\s/g, ""); } }
+      r = { id: nid(), a: a, b: b, n: "" };
+    } else r = { id: nid(), x: "", n: "" };
+    list.push(r);
+    if (silent === true) return;
+    renderInput(); renderOutput();
+    var f = document.getElementById(r.id + (state.mode === "cls" ? "-n" : "-x")); if (f) f.focus();
+  }
+  function isLine() { return state.mode === "disc" && state.discIn === "line"; }
+  function updateRawCount() {
+    var c = rawToRows(state.raw).count;
+    $("raw-count").textContent = c ? c + (c === 1 ? " dado introduzido." : " dados introduzidos.") : "";
+  }
+  $("raw").addEventListener("input", function () { state.raw = this.value; updateRawCount(); renderOutput(); });
+  $("d-line").addEventListener("click", function () { state.discIn = "line"; renderInput(); renderOutput(); });
+  $("d-tbl").addEventListener("click", function () { state.discIn = "tbl"; renderInput(); renderOutput(); });
+  $("to-tbl").addEventListener("click", function () {
+    var info = compute();
+    if (!info.rows.length) return;
+    state.disc = info.rows.map(function (r) { return { id: nid(), x: r.label.replace(/\s/g, ""), n: String(r.n) }; });
+    state.discIn = "tbl"; renderInput(); renderOutput();
+  });
+  $("add-row").addEventListener("click", function () { addRow(); });
+  $("clear").addEventListener("click", function () {
+    if (isLine()) { state.raw = ""; renderInput(); renderOutput(); $("raw").focus(); return; }
+    state[state.mode] = []; addRow(true); renderInput(); renderOutput();
+  });
+  $("example").addEventListener("click", function () { loadExample(isLine() ? "raw" : state.mode); renderInput(); renderOutput(); });
+  $("g-go").addEventListener("click", function () {
+    var s = num($("g-start").value), h = num($("g-amp").value), k = Math.round(num($("g-k").value));
+    if (isNaN(s) || isNaN(h) || h <= 0 || isNaN(k) || k < 1 || k > 50) return;
+    var old = state.cls;
+    state.cls = [];
+    for (var i = 0; i < k; i++) {
+      var a = s + i * h, b = a + h;
+      state.cls.push({ id: nid(), a: fmtAx(a).replace(/\s/g, ""), b: fmtAx(b).replace(/\s/g, ""), n: old[i] ? old[i].n : "" });
+    }
+    renderInput(); renderOutput();
+  });
+  function setMode(m) { state.mode = m; renderInput(); renderOutput(); }
+  $("m-cls").addEventListener("click", function () { setMode("cls"); });
+  $("m-disc").addEventListener("click", function () { setMode("disc"); });
+  $("dec").addEventListener("change", function () { state.dec = +this.value; renderOutput(); });
+  $("f-dec").addEventListener("click", function () { state.pct = false; renderOutput(); });
+  $("f-pct").addEventListener("click", function () { state.pct = true; renderOutput(); });
+  $("s-abs").addEventListener("click", function () { state.scale = "abs"; renderOutput(); });
+  $("s-rel").addEventListener("click", function () { state.scale = "rel"; renderOutput(); });
+
+  /* ---------- Tabela de saída ---------- */
+  var current = null;
+  function renderOutput() {
+    var info = compute(); current = info;
+    $("f-dec").setAttribute("aria-pressed", !state.pct);
+    $("f-pct").setAttribute("aria-pressed", state.pct);
+    $("s-abs").setAttribute("aria-pressed", state.scale === "abs");
+    $("s-rel").setAttribute("aria-pressed", state.scale === "rel");
+    $("warns").innerHTML = info.warns.map(function (w) { return '<p class="warn">' + esc(w) + "</p>"; }).join("");
+
+    var cls = state.mode === "cls", h = "<thead><tr>";
+    h += cls ? '<th>Classe</th><th><span class="sym">x′<sub>i</sub></span>marca</th>' : '<th><span class="sym">x<sub>i</sub></span>valor</th>';
+    h += '<th><span class="sym">n<sub>i</sub></span>abs.</th><th><span class="sym">f<sub>i</sub></span>rel.</th><th><span class="sym">N<sub>i</sub></span>abs. acum.</th><th><span class="sym">F<sub>i</sub></span>rel. acum.</th></tr></thead><tbody>';
+    if (!info.rows.length) {
+      h += '<tr><td colspan="' + (cls ? 6 : 5) + '" style="text-align:center;color:var(--muted);font-family:var(--font-body)">Introduza dados à esquerda para ver a tabela.</td></tr>';
+    }
+    info.rows.forEach(function (r) {
+      h += "<tr><td>" + esc(r.label) + "</td>" + (cls ? "<td>" + fmtAx(r.mid) + "</td>" : "") +
+        "<td>" + fmtN(r.n) + "</td><td>" + fmtRel(r.f) + "</td><td>" + fmtN(r.Ncum) + "</td><td>" + fmtRel(r.Fcum) + "</td></tr>";
+    });
+    h += "</tbody>";
+    if (info.rows.length) h += "<tfoot><tr><td>Total</td>" + (cls ? "<td></td>" : "") + "<td>N = " + fmtN(info.N) + "</td><td>" + fmtRel(info.N ? 1 : 0) + "</td><td></td><td></td></tr></tfoot>";
+    $("out-tbl").innerHTML = h;
+    renderCharts();
+  }
+
+  $("copy").addEventListener("click", function () {
+    if (!current || !current.rows.length) return;
+    var cls = state.mode === "cls";
+    var lines = [(cls ? ["Classe", "Marca"] : ["xi"]).concat(["ni", "fi", "Ni", "Fi"]).join("\t")];
+    current.rows.forEach(function (r) {
+      lines.push((cls ? [r.label, fmtAx(r.mid)] : [r.label]).concat([fmtN(r.n), fmtRel(r.f), fmtN(r.Ncum), fmtRel(r.Fcum)]).join("\t"));
+    });
+    lines.push((cls ? ["Total", ""] : ["Total"]).concat([fmtN(current.N), fmtRel(1), "", ""]).join("\t"));
+    var txt = lines.join("\n"), msg = $("copy-msg");
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      msg.textContent = ok ? "Tabela copiada." : "Não foi possível copiar. Selecione a tabela e use Ctrl+C.";
+    }
+    try { navigator.clipboard.writeText(txt).then(function () { msg.textContent = "Tabela copiada. Cole no Excel ou no Word."; }, fallback); }
+    catch (e) { fallback(); }
+    setTimeout(function () { msg.textContent = ""; }, 3500);
+  });
+
+  $("cd-tab").addEventListener("click", function () {
+    if (!current || !current.rows.length) return;
+    var cls = state.mode === "cls";
+    var rows = [(cls ? ["Classe", "x′ᵢ"] : ["xᵢ"]).concat(["nᵢ", "fᵢ", "Nᵢ", "Fᵢ"])];
+    current.rows.forEach(function (r) { rows.push((cls ? [r.label, fmtAx(r.mid)] : [r.label]).concat([fmtN(r.n), fmtRel(r.f), fmtN(r.Ncum), fmtRel(r.Fcum)])); });
+    rows.push((cls ? ["Total", ""] : ["Total"]).concat([fmtN(current.N), fmtRel(current.N ? 1 : 0), "", ""]));
+    CD.send({ k: "tab", rows: rows });
+  });
+  // o gráfico segue como imagem: os estilos da página passam para dentro do desenho
+  function svgPng(svg, done) {
+    var P = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linejoin", "opacity", "text-anchor", "font-size", "font-weight", "paint-order"];
+    var c = svg.cloneNode(true), a = svg.querySelectorAll("*"), b = c.querySelectorAll("*"), v = svg.viewBox.baseVal, k = 1800 / v.width;
+    for (var i = 0; i < a.length; i++) {
+      var g = getComputedStyle(a[i]), t = P.map(function (p) { return p + ":" + g.getPropertyValue(p); }).join(";");
+      b[i].setAttribute("style", t + ";font-family:Arial,Helvetica,sans-serif");
+    }
+    c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", v.width * k); c.setAttribute("height", v.height * k);
+    var im = new Image();
+    im.onload = function () {
+      var cv = document.createElement("canvas"); cv.width = Math.round(v.width * k); cv.height = Math.round(v.height * k);
+      var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); done(cv.toDataURL("image/png"));
+    };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  }
+  $("charts").addEventListener("click", function (e) {
+    var b = e.target.closest(".cd-btn"); if (!b) return;
+    var f = b.closest("figure");
+    if (b.dataset.cd === "val") {
+      var t = f.querySelector(".stats-tbl"), q = quartiles(current);
+      if (t) CD.send({ k: "tab", rows: [["Mínimo", "Q₁", "Mediana", "Q₃", "Máximo"], [q.min, q.q1.v, q.me.v, q.q3.v, q.max].map(fmtN)] });
+      return;
+    }
+    svgPng(f.querySelector("svg"), function (u) { CD.send({ k: "img", src: u, n: f.querySelector("h3").textContent }); });
+  });
+
+  /* ---------- Gráficos ---------- */
+  var CHARTS = {
+    cls: [
+      { id: "bar", label: "Gráfico de barras" },
+      { id: "hist", label: "Histograma" },
+      { id: "poly", label: "Polígono de frequências (só)" },
+      { id: "hist-ogive", label: "Histograma de freq. acumuladas" },
+      { id: "ogive", label: "Função cumulativa (só)" }
+    ],
+    disc: [
+      { id: "bar", label: "Gráfico de barras" },
+      { id: "hist", label: "Histograma" },
+      { id: "step", label: "Função cumulativa" },
+      { id: "box", label: "Diagrama de extremos e quartis" }
+    ]
+  };
+  function renderChartButtons() {
+    var sel = state.charts[state.mode];
+    $("chart-btns").innerHTML = CHARTS[state.mode].map(function (c) {
+      var dis = state.mode === "disc" && c.id === "hist";
+      return '<button type="button" class="btn" data-chart="' + c.id + '" aria-pressed="' + (sel.indexOf(c.id) >= 0) + '"' + (dis ? " disabled" : "") + ">" + c.label + "</button>";
+    }).join("");
+    $("chart-hint").textContent = state.mode === "disc"
+      ? "O histograma é usado para dados agrupados em classes. Mude para “Dados agrupados” para o desenhar."
+      : "Clique num botão para mostrar ou esconder o gráfico. Pode ter vários abertos ao mesmo tempo. O diagrama de extremos e quartis está disponível em “Dados simples”.";
+  }
+  $("chart-btns").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-chart]"); if (!b || b.disabled) return;
+    var sel = state.charts[state.mode], id = b.dataset.chart, i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else sel.push(id);
+    renderCharts();
+  });
+
+  var W = 760, H = 420, M = { l: 66, r: 70, t: 28, b: 70 };
+  var PW = W - M.l - M.r, PH = H - M.t - M.b;
+
+  function ticks(max, integer) {
+    if (!(max > 0)) max = 1;
+    var raw = max / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), nrm = raw / mag;
+    var step = (nrm <= 1 ? 1 : nrm <= 2 ? 2 : nrm <= 2.5 ? 2.5 : nrm <= 5 ? 5 : 10) * mag;
+    if (integer && step < 1) step = 1;
+    var top = Math.ceil(max / step - 1e-9) * step, out = [];
+    for (var v = 0; v <= top + step / 1e6; v += step) out.push(+v.toFixed(10));
+    return { top: top, list: out };
+  }
+  function yAxisLeft(tk, title) {
+    var s = "";
+    tk.list.forEach(function (v) {
+      var y = M.t + PH - v / tk.top * PH;
+      s += '<line class="gridline" x1="' + M.l + '" x2="' + (M.l + PW) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtAx(v) + "</text>";
+    });
+    s += '<line class="axis" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + PH) + '"/>';
+    s += '<text class="axis-title" transform="translate(16,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
+    return s;
+  }
+  function yAxisRight(tk, title, pct) {
+    var s = "", x = M.l + PW;
+    tk.list.forEach(function (v) {
+      var y = M.t + PH - v / tk.top * PH;
+      s += '<line class="axis-r" x1="' + x + '" x2="' + (x + 5) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text class="tick-r" x="' + (x + 9) + '" y="' + (y + 4) + '">' + (pct ? fmtAx(v * 100) + "%" : fmtAx(v)) + "</text>";
+    });
+    s += '<line class="axis-r" x1="' + x + '" x2="' + x + '" y1="' + M.t + '" y2="' + (M.t + PH) + '"/>';
+    s += '<text class="axis-title" style="fill:var(--pen)" transform="translate(' + (W - 12) + ',' + (M.t + PH / 2) + ') rotate(90)" text-anchor="middle">' + esc(title) + "</text>";
+    return s;
+  }
+  function xBase() { return '<line class="axis" x1="' + M.l + '" x2="' + (M.l + PW) + '" y1="' + (M.t + PH) + '" y2="' + (M.t + PH) + '"/>'; }
+  function xTitle(t) { return '<text class="axis-title" x="' + (M.l + PW / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(t) + "</text>"; }
+  function svgWrap(inner, label) { return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(label) + '">' + inner + "</svg>"; }
+  function relVal(v) { return fmtRel(v); }
+  function freqTitle() { return state.scale === "abs" ? "Frequência absoluta (nᵢ)" : (state.pct ? "Frequência relativa (fᵢ, %)" : "Frequência relativa (fᵢ)"); }
+
+  function chartBar(info) {
+    var rows = info.rows, abs = state.scale === "abs";
+    var vals = rows.map(function (r) { return abs ? r.n : r.f; });
+    var tk = ticks(Math.max.apply(null, vals), abs);
+    if (!abs && state.pct) tk.list = tk.list;
+    var band = PW / rows.length, bw = Math.min(band * 0.6, 70), rot = rows.length > 8 || (state.mode === "cls" && band < 78);
+    var s = yAxisLeftPct(tk, freqTitle(), !abs);
+    rows.forEach(function (r, i) {
+      var v = vals[i], cx = M.l + band * (i + 0.5), hgt = v / tk.top * PH, y = M.t + PH - hgt;
+      s += '<rect class="bar" x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + hgt + '"/>';
+      s += '<text class="val" x="' + cx + '" y="' + (y - 6) + '" text-anchor="middle">' + (abs ? fmtN(v) : relVal(v)) + "</text>";
+      s += rot
+        ? '<text class="tick" transform="translate(' + (cx + 4) + "," + (M.t + PH + 14) + ') rotate(-35)" text-anchor="end">' + esc(r.label) + "</text>"
+        : '<text class="tick" x="' + cx + '" y="' + (M.t + PH + 18) + '" text-anchor="middle">' + esc(r.label) + "</text>";
+    });
+    s += xBase() + xTitle(state.mode === "cls" ? "Classes" : "Valores (xᵢ)");
+    return svgWrap(s, "Gráfico de barras");
+  }
+  function yAxisLeftPct(tk, title, rel) {
+    if (!(rel && state.pct)) return yAxisLeft(tk, title);
+    var s = "";
+    tk.list.forEach(function (v) {
+      var y = M.t + PH - v / tk.top * PH;
+      s += '<line class="gridline" x1="' + M.l + '" x2="' + (M.l + PW) + '" y1="' + y + '" y2="' + y + '"/>';
+      s += '<text class="tick" x="' + (M.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtAx(v * 100) + "%</text>";
+    });
+    s += '<line class="axis" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + PH) + '"/>';
+    s += '<text class="axis-title" transform="translate(16,' + (M.t + PH / 2) + ') rotate(-90)" text-anchor="middle">' + esc(title) + "</text>";
+    return s;
+  }
+
+  // poly: 0 sem polígono, 1 por cima do histograma, 2 só o polígono
+  function chartHist(info, withOgive, onlyOgive, poly) {
+    var rows = info.rows, abs = state.scale === "abs";
+    var x0 = rows[0].a, x1 = rows[rows.length - 1].b, last = rows[rows.length - 1];
+    var ampA = rows[0].b - rows[0].a, ampB = last.b - last.a;
+    if (poly) { x0 -= ampA * 0.7; x1 += ampB * 0.7; } // espaço para fechar o polígono no eixo
+    var sx = function (v) { return M.l + (v - x0) / (x1 - x0) * PW; };
+    var dens = !info.equalAmp;
+    var s = "";
+    if (!onlyOgive && !withOgive) {
+      var hv = rows.map(function (r) { var v = abs ? r.n : r.f; return dens ? v / (r.b - r.a) : v; });
+      var tk = ticks(Math.max.apply(null, hv), abs && !dens);
+      var t = dens ? (abs ? "Densidade (nᵢ ÷ amplitude)" : "Densidade (fᵢ ÷ amplitude)") : freqTitle();
+      s += yAxisLeftPct(tk, t, !abs && !dens);
+      rows.forEach(function (r, i) {
+        var xa = sx(r.a), xb = sx(r.b), hgt = hv[i] / tk.top * PH, y = M.t + PH - hgt;
+        if (poly !== 2) s += '<rect class="bar" x="' + xa + '" y="' + y + '" width="' + (xb - xa) + '" height="' + hgt + '"/>';
+        var lab = abs ? fmtN(r.n) : relVal(r.f);
+        // com polígono, o valor vai para o lado onde a linha não passa
+        var up = poly ? hv[i] - (i ? hv[i - 1] : 0) : 0, dn = poly ? hv[i] - (i < hv.length - 1 ? hv[i + 1] : 0) : 0, side = up >= 0 && dn < 0 ? -1 : up < 0 && dn >= 0 ? 1 : 0;
+        s += '<text class="val" x="' + ((xa + xb) / 2 + side * 5) + '" y="' + (poly && up < 0 && dn < 0 ? y + 20 : y - (poly && !side ? 11 : 7)) + '" text-anchor="' + (side < 0 ? "end" : side > 0 ? "start" : "middle") + '">' + lab + "</text>";
+      });
+      if (poly) {
+        var mid = function (r) { return (r.a + r.b) / 2; }, pp = [[rows[0].a - ampA / 2, 0]];
+        rows.forEach(function (r, i) {
+          if (i > 0 && r.a > rows[i - 1].b + 1e-9) pp.push([(r.a + rows[i - 1].b) / 2, 0]); // falha entre classes: frequência 0
+          pp.push([mid(r), hv[i]]);
+        });
+        pp.push([last.b + ampB / 2, 0]);
+        var py = function (v) { return M.t + PH - v / tk.top * PH; };
+        s += '<polyline class="ogive" points="' + pp.map(function (q) { return sx(q[0]).toFixed(1) + "," + py(q[1]).toFixed(1); }).join(" ") + '"/>';
+        pp.forEach(function (q) { s += '<circle class="ogive-pt" cx="' + sx(q[0]) + '" cy="' + py(q[1]) + '" r="4"/>'; });
+      }
+    }
+    // marcas do eixo x nos limites das classes
+    var lims = [];
+    rows.forEach(function (r) { if (lims.indexOf(r.a) < 0) lims.push(r.a); if (lims.indexOf(r.b) < 0) lims.push(r.b); });
+    if (poly === 2) lims = pp.map(function (q) { return q[0]; }); // só o polígono: o eixo mostra as marcas das classes
+    lims.sort(function (p, q) { return p - q; });
+    var rot = lims.length > 12;
+    lims.forEach(function (v) {
+      var x = sx(v);
+      s += '<line class="axis" x1="' + x + '" x2="' + x + '" y1="' + (M.t + PH) + '" y2="' + (M.t + PH + 5) + '"/>';
+      s += rot
+        ? '<text class="tick" transform="translate(' + (x + 4) + "," + (M.t + PH + 16) + ') rotate(-35)" text-anchor="end">' + fmtAx(v) + "</text>"
+        : '<text class="tick" x="' + x + '" y="' + (M.t + PH + 20) + '" text-anchor="middle">' + fmtAx(v) + "</text>";
+    });
+    s += xBase() + xTitle(poly === 2 ? "Marcas das classes (x′ᵢ)" : "Classes");
+
+    if (withOgive || onlyOgive) {
+      var topR, tkR;
+      if (abs) { tkR = ticks(info.N, true); topR = tkR.top; }
+      else { tkR = { top: 1, list: [0, 0.25, 0.5, 0.75, 1] }; topR = 1; }
+      var title = abs ? "Freq. absoluta acumulada (Nᵢ)" : (state.pct ? "Freq. relativa acumulada (Fᵢ, %)" : "Freq. relativa acumulada (Fᵢ)");
+      s = yAxisLeftPct(tkR, title, !abs) + s;
+      var sy = function (v) { return M.t + PH - v / topR * PH; };
+      if (withOgive) rows.forEach(function (r) {
+        var c = abs ? r.Ncum : r.Fcum, xa = sx(r.a), xb = sx(r.b), y = sy(c);
+        s += '<rect class="bar" x="' + xa + '" y="' + y + '" width="' + (xb - xa) + '" height="' + (M.t + PH - y) + '"/>';
+        if (!state.showOgive) s += '<text class="val" x="' + ((xa + xb) / 2) + '" y="' + (y - 6) + '" text-anchor="middle">' + (abs ? fmtN(c) : relVal(c)) + "</text>";
+      });
+    }
+    if (onlyOgive || (withOgive && state.showOgive)) {
+      var pts = [[x0, 0]];
+      rows.forEach(function (r, i) {
+        if (i > 0 && r.a > rows[i - 1].b + 1e-9) pts.push([r.a, abs ? rows[i - 1].Ncum : rows[i - 1].Fcum]);
+        pts.push([r.b, abs ? r.Ncum : r.Fcum]);
+      });
+      s += '<polyline class="ogive" points="' + pts.map(function (p) { return sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(" ") + '"/>';
+      pts.forEach(function (p, i) {
+        s += '<circle class="ogive-pt" cx="' + sx(p[0]) + '" cy="' + sy(p[1]) + '" r="4"/>';
+        if (i > 0) s += '<text class="ogive-val" x="' + (sx(p[0]) - 6) + '" y="' + (sy(p[1]) - 8) + '" text-anchor="end">' + (abs ? fmtN(p[1]) : relVal(p[1])) + "</text>";
+      });
+    }
+    return svgWrap(s, withOgive ? (state.showOgive ? "Histograma de frequências acumuladas com função cumulativa" : "Histograma de frequências acumuladas") : onlyOgive ? "Função cumulativa" : poly === 2 ? "Polígono de frequências" : poly ? "Histograma com polígono de frequências" : "Histograma");
+  }
+
+  function chartStep(info) {
+    var rows = info.rows, abs = state.scale === "abs";
+    var xs = rows.map(function (r) { return r.x; });
+    var mn = xs[0], mx = xs[xs.length - 1], rng = mx - mn || 1, pad = rng * 0.18;
+    var x0 = mn - pad, x1 = mx + pad;
+    var sx = function (v) { return M.l + (v - x0) / (x1 - x0) * PW; };
+    var tk = abs ? ticks(info.N, true) : { top: 1, list: [0, 0.25, 0.5, 0.75, 1] };
+    var sy = function (v) { return M.t + PH - v / tk.top * PH; };
+    var title = abs ? "Freq. absoluta acumulada (Nᵢ)" : (state.pct ? "Freq. relativa acumulada (Fᵢ, %)" : "Freq. relativa acumulada F(x)");
+    var s = yAxisLeftPct(tk, title, !abs);
+    rows.forEach(function (r) {
+      var x = sx(r.x);
+      s += '<line class="axis" x1="' + x + '" x2="' + x + '" y1="' + (M.t + PH) + '" y2="' + (M.t + PH + 5) + '"/>';
+      s += '<text class="tick" x="' + x + '" y="' + (M.t + PH + 20) + '" text-anchor="middle">' + esc(r.label) + "</text>";
+    });
+    s += xBase() + xTitle("x");
+    var seg = function (xa, xb, y) { return '<line class="ogive" x1="' + sx(xa) + '" x2="' + sx(xb) + '" y1="' + sy(y) + '" y2="' + sy(y) + '"/>'; };
+    s += seg(x0, mn, 0);
+    rows.forEach(function (r, i) {
+      var y = abs ? r.Ncum : r.Fcum, prev = i ? (abs ? rows[i - 1].Ncum : rows[i - 1].Fcum) : 0;
+      var xe = i < rows.length - 1 ? rows[i + 1].x : x1;
+      s += '<line class="gridline" style="stroke-dasharray:3 3;stroke:var(--muted)" x1="' + sx(r.x) + '" x2="' + sx(r.x) + '" y1="' + sy(prev) + '" y2="' + sy(y) + '"/>';
+      s += seg(r.x, xe, y);
+      s += '<circle class="ogive-open" cx="' + sx(r.x) + '" cy="' + sy(prev) + '" r="4"/>';
+      s += '<circle class="ogive-pt" cx="' + sx(r.x) + '" cy="' + sy(y) + '" r="4.5"/>';
+      s += '<text class="ogive-val" x="' + (sx(r.x) + 8) + '" y="' + (sy(y) - 8) + '">' + (abs ? fmtN(y) : relVal(y)) + "</text>";
+    });
+    return svgWrap(s, "Função cumulativa");
+  }
+
+  /* ---------- Diagrama de extremos e quartis ---------- */
+  // Método habitual no ensino secundário: Q1 é a mediana dos dados à esquerda da mediana e Q3 a dos dados à direita
+  // (com N ímpar, a mediana não entra em nenhuma das metades).
+  function quartiles(info) {
+    var rows = info.rows, N = info.N;
+    function at(k) { for (var i = 0; i < rows.length; i++) if (k <= rows[i].Ncum) return rows[i].x; return rows[rows.length - 1].x; }
+    function med(lo, hi) {
+      var len = hi - lo + 1;
+      if (len % 2) return { v: at(lo + (len - 1) / 2), pos: [lo + (len - 1) / 2] };
+      var a = lo + len / 2 - 1;
+      return { v: (at(a) + at(a + 1)) / 2, pos: [a, a + 1] };
+    }
+    var h = Math.floor(N / 2), me = med(1, N);
+    var q1 = h ? med(1, h) : me, q3 = h ? med(N - h + 1, N) : me;
+    return { N: N, min: rows[0].x, max: rows[rows.length - 1].x, q1: q1, me: me, q3: q3, half: h };
+  }
+  function niceTicks(lo, hi) {
+    var rng = hi - lo, raw = rng / 8, mag = Math.pow(10, Math.floor(Math.log10(raw))), nrm = raw / mag;
+    var step = (nrm <= 1 ? 1 : nrm <= 2 ? 2 : nrm <= 2.5 ? 2.5 : nrm <= 5 ? 5 : 10) * mag;
+    var a = Math.floor(lo / step + 1e-9) * step, b = Math.ceil(hi / step - 1e-9) * step, out = [];
+    for (var v = a; v <= b + step / 1e6; v += step) out.push(+v.toFixed(10));
+    return { a: a, b: b, list: out };
+  }
+  function chartBox(q) {
+    var BW = 760, BH = 232, L = 40, R = 40, PWb = BW - L - R;
+    var lo = q.min, hi = q.max;
+    if (hi === lo) { lo -= 1; hi += 1; }
+    var tk = niceTicks(lo, hi);
+    var sx = function (v) { return L + (v - tk.a) / (tk.b - tk.a) * PWb; };
+    var yc = 112, bh = 56, yAx = 184, s = "";
+    tk.list.forEach(function (v) {
+      var x = sx(v);
+      s += '<line class="gridline" x1="' + x + '" x2="' + x + '" y1="54" y2="' + yAx + '"/>';
+      s += '<line class="axis" x1="' + x + '" x2="' + x + '" y1="' + yAx + '" y2="' + (yAx + 5) + '"/>';
+      s += '<text class="tick" x="' + x + '" y="' + (yAx + 20) + '" text-anchor="middle">' + fmtAx(v) + "</text>";
+    });
+    s += '<line class="axis" x1="' + L + '" x2="' + (L + PWb) + '" y1="' + yAx + '" y2="' + yAx + '"/>';
+    var pts = [["Mín", q.min], ["Q1", q.q1.v], ["Me", q.me.v], ["Q3", q.q3.v], ["Máx", q.max]];
+    pts.forEach(function (p) { s += '<line class="guide" x1="' + sx(p[1]) + '" x2="' + sx(p[1]) + '" y1="' + (yc + bh / 2) + '" y2="' + yAx + '"/>'; });
+    var x1 = sx(q.q1.v), x3 = sx(q.q3.v);
+    s += '<line class="whisk" x1="' + sx(q.min) + '" x2="' + x1 + '" y1="' + yc + '" y2="' + yc + '"/>';
+    s += '<line class="whisk" x1="' + x3 + '" x2="' + sx(q.max) + '" y1="' + yc + '" y2="' + yc + '"/>';
+    [q.min, q.max].forEach(function (v) { s += '<line class="whisk" x1="' + sx(v) + '" x2="' + sx(v) + '" y1="' + (yc - bh / 4) + '" y2="' + (yc + bh / 4) + '"/>'; });
+    s += '<rect class="box" x="' + x1 + '" y="' + (yc - bh / 2) + '" width="' + Math.max(x3 - x1, 0.5) + '" height="' + bh + '"/>';
+    s += '<line class="med" x1="' + sx(q.me.v) + '" x2="' + sx(q.me.v) + '" y1="' + (yc - bh / 2) + '" y2="' + (yc + bh / 2) + '"/>';
+    // rótulos em patamares para não se sobreporem
+    var tiers = [[], [], []], tierY = [70, 47, 24], labs = "";
+    pts.forEach(function (p) {
+      var txt = p[0] + " = " + fmtN(p[1]), w = txt.length * 7.6 + 12, x = Math.min(Math.max(sx(p[1]), L + w / 2 - 20), BW - w / 2 - 4);
+      var t = 0;
+      while (t < 2 && tiers[t].some(function (o) { return Math.abs(o - x) < (w + 8); })) t++;
+      tiers[t].push(x);
+      var y = tierY[t];
+      s += '<line class="guide" x1="' + sx(p[1]) + '" x2="' + sx(p[1]) + '" y1="' + (y + 4) + '" y2="' + (yc - bh / 2 - 2) + '"/>';
+      labs += '<rect x="' + (x - w / 2 + 4) + '" y="' + (y - 13) + '" width="' + (w - 8) + '" height="18" style="fill:var(--surface)"/>';
+      labs += '<text class="bx-lab' + (p[0] === "Me" ? " me" : "") + '" x="' + x + '" y="' + y + '" text-anchor="middle">' + esc(txt) + "</text>";
+    });
+    s += labs;
+    return '<svg viewBox="0 0 ' + BW + " " + BH + '" role="img" aria-label="Diagrama de extremos e quartis: mínimo ' + fmtN(q.min) + ", Q1 " + fmtN(q.q1.v) + ", mediana " + fmtN(q.me.v) + ", Q3 " + fmtN(q.q3.v) + ", máximo " + fmtN(q.max) + '">' + s + "</svg>";
+  }
+  function boxCard(info) {
+    if (!info.rows.numeric) return '<div class="empty">O diagrama de extremos e quartis precisa de dados numéricos.</div>';
+    if (info.rows.some(function (r) { return !Number.isInteger(r.n); })) return '<div class="empty">As frequências absolutas têm de ser números inteiros para calcular os quartis.</div>';
+    var q = quartiles(info);
+    var h = chartBox(q);
+    h += '<div class="tbl-scroll"><table class="out-tbl stats-tbl"><thead><tr><th>Mínimo</th><th>1.º quartil<span class="sym">Q<sub>1</sub></span></th><th>Mediana<span class="sym">Me</span></th><th>3.º quartil<span class="sym">Q<sub>3</sub></span></th><th>Máximo</th><th>Amplitude</th><th>Amplitude interquartil</th></tr></thead><tbody><tr>' +
+      "<td>" + fmtN(q.min) + "</td><td>" + fmtN(q.q1.v) + "</td><td>" + fmtN(q.me.v) + "</td><td>" + fmtN(q.q3.v) + "</td><td>" + fmtN(q.max) + "</td><td>" + fmtN(+(q.max - q.min).toFixed(10)) + "</td><td>" + fmtN(+(q.q3.v - q.q1.v).toFixed(10)) + "</td></tr></tbody></table></div>";
+    var pos = function (m) { return m.pos.length === 1 ? "o " + m.pos[0] + ".º dado" : "a média do " + m.pos[0] + ".º e do " + m.pos[1] + ".º dados"; };
+    h += '<p class="method"><strong>Como foram calculados.</strong> Com os N = ' + q.N + " dados ordenados, a mediana é " + pos(q.me) + ". " +
+      (q.half ? "O 1.º quartil é a mediana dos " + q.half + " dados à esquerda da mediana (" + pos(q.q1) + ") e o 3.º quartil é a mediana dos " + q.half + " dados à direita (" + pos(q.q3) + ")" + (q.N % 2 ? ". Como N é ímpar, a mediana não entra em nenhuma das metades." : ".") : "Com um só dado, os quartis coincidem com a mediana.") + "</p>";
+    if (q.N <= 300) {
+      var mark = {}; q.q1.pos.concat(q.me.pos, q.q3.pos).forEach(function (k) { mark[k] = true; });
+      var list = [], k = 0;
+      info.rows.forEach(function (r) { for (var j = 0; j < r.n; j++) { k++; list.push(mark[k] ? "<b>" + fmtAx(r.x) + "</b>" : fmtAx(r.x)); } });
+      h += '<p class="sorted">Dados ordenados: ' + list.join(" ; ") + "</p>";
+    }
+    return h;
+  }
+
+  function renderCharts() {
+    renderChartButtons();
+    var info = current, box = $("charts"), sel = state.charts[state.mode];
+    var order = CHARTS[state.mode].map(function (c) { return c.id; }).filter(function (id) { return sel.indexOf(id) >= 0; });
+    if (!order.length) { box.innerHTML = '<div class="empty">Escolha um gráfico nos botões acima.</div>'; return; }
+    if (!info.rows.length || !(info.N > 0)) { box.innerHTML = '<div class="empty">Os gráficos aparecem quando houver frequências introduzidas.</div>'; return; }
+    var html = "";
+    order.forEach(function (id) {
+      var title = "", sub = "", svg = "";
+      if (id === "bar") { title = "Gráfico de barras"; sub = state.mode === "cls" ? "Uma barra por classe, separadas entre si." : "Uma barra por valor."; svg = chartBar(info); }
+      else if (id === "poly") {
+        title = "Polígono de frequências"; sub = "Une os pontos que têm a marca da classe e a frequência. Fecha no eixo, nas marcas das classes vizinhas, com frequência 0.";
+        svg = info.overlap ? '<div class="empty">Corrija as classes sobrepostas para ver este gráfico.</div>' : chartHist(info, false, false, 2);
+      }
+      else if (id === "hist" || id === "hist-ogive" || id === "ogive") {
+        title = id === "hist" ? "Histograma" : id === "ogive" ? "Função cumulativa" : "Histograma de frequências " + (state.scale === "rel" ? "relativas " : "absolutas ") + "acumuladas";
+        sub = id === "hist" ? "Retângulos justapostos, com base em cada classe." + (state.showPoly ? " O polígono une os pontos médios dos lados superiores e fecha no eixo." : "") : id === "hist-ogive" ? "Cada retângulo tem a altura da frequência acumulada até ao fim da classe." + (state.showOgive ? " A função cumulativa (polígono) começa em 0 no limite inferior da 1.ª classe e passa no canto superior direito de cada retângulo." : "") : "Polígono das frequências acumuladas: começa em 0 no limite inferior da 1.ª classe e cada ponto fica no limite superior da classe" + (id === "hist-ogive" ? ", no canto superior direito de cada retângulo." : ".");
+        svg = info.overlap ? '<div class="empty">Corrija as classes sobrepostas para ver este gráfico.</div>' : chartHist(info, id === "hist-ogive", id === "ogive", id === "hist" && state.showPoly ? 1 : 0);
+      } else if (id === "step") {
+        title = "Função cumulativa"; sub = "Função em escada: em cada valor xᵢ salta para a frequência acumulada (ponto cheio incluído, ponto vazio excluído).";
+        svg = current.rows.numeric ? chartStep(info) : '<div class="empty">A função cumulativa precisa de valores numéricos.</div>';
+      } else if (id === "box") {
+        title = "Diagrama de extremos e quartis"; sub = "Mostra o mínimo, o 1.º quartil, a mediana, o 3.º quartil e o máximo. A caixa contém os 50% centrais dos dados.";
+        svg = boxCard(info);
+      }
+      var opt = id === "hist-ogive" ? '<label class="opt" for="show-ogive"><input type="checkbox" id="show-ogive"' + (state.showOgive ? " checked" : "") + '> Mostrar a função cumulativa</label>' : id === "hist" ? '<label class="opt" for="show-poly"><input type="checkbox" id="show-poly"' + (state.showPoly ? " checked" : "") + '> Mostrar o polígono de frequências</label>' : "";
+      var leg = id === "hist-ogive" && state.showOgive && !info.overlap ? '<p class="chart-leg"><span class="k-bar"></span>Histograma de frequências acumuladas <span class="k-line"></span>Função cumulativa (polígono das frequências acumuladas)</p>' : "";
+      html += '<figure class="chart-card" style="margin:0"><h3>' + title + '</h3><p class="sub">' + sub + "</p>" + opt + leg + (svg.indexOf("<svg") === 0 ? '<button type="button" class="btn primary cd-btn" data-cd="img">Pôr o gráfico no caderno</button>' + (id === "box" ? ' <button type="button" class="btn cd-btn" data-cd="val">Pôr os valores no caderno</button>' : "") : "") + svg + "</figure>";
+    });
+    box.innerHTML = html;
+  }
+  $("charts").addEventListener("change", function (e) {
+    var id = e.target.id; if (id !== "show-ogive" && id !== "show-poly") return;
+    state[id === "show-poly" ? "showPoly" : "showOgive"] = e.target.checked; renderCharts();
+    var cb = $(id); if (cb) cb.focus();
+  });
+
+  renderInput();
+  renderOutput();
+})();
+</script>
+
+</html>

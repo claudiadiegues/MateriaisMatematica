@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cálculo de percentis</title>
+<meta name="description" content="Calculadora de percentis para dados simples, tabelas de frequências e dados agrupados — Matemática A, 10.º ano">
+<style>
+  :root {
+    --bg: #faf7f5;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5ded9;
+    --accent: #c2410c;
+    --accent-soft: #fde8dc;
+    --ok-soft: #dff3f0;
+    --err: #b91c1c;
+    --mark: #fff1c2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151719;
+      --card: #1e2124;
+      --ink: #e8e6e3;
+      --muted: #9ca3af;
+      --line: #33373b;
+      --accent: #fb923c;
+      --accent-soft: #3a2518;
+      --ok-soft: #12302c;
+      --err: #f87171;
+      --mark: #4a3d12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: .95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label, .lbl-block { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  textarea, input[type=text] {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* separadores */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+  .tab {
+    font: inherit; font-size: .9rem; line-height: 1.25;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 10px 6px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .tab small { display: block; font-size: .72rem; opacity: .8; }
+
+  /* linhas de tabela editável */
+  .grid-head, .grid-row { display: grid; gap: 6px; align-items: center; }
+  .cols-2 { grid-template-columns: 1fr 1fr 36px; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr 36px; }
+  .grid-head { font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .grid-row { margin-bottom: 6px; }
+  .rm {
+    font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    border-radius: 8px; height: 40px; cursor: pointer;
+  }
+  .rm:hover { color: var(--err); border-color: var(--err); }
+
+  .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 16px; }
+  .row .k { flex: 0 0 110px; }
+  .quick, .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools { margin-top: 8px; }
+  button.btn {
+    font: inherit; font-size: .92rem;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; padding: 8px 12px; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.primary {
+    font: inherit; font-weight: 600;
+    background: var(--accent); border: 1px solid var(--accent); color: #fff;
+    border-radius: 8px; width: 100%; margin-top: 16px; padding: 12px; cursor: pointer;
+  }
+  .error { color: var(--err); font-weight: 600; margin: 10px 0 0; }
+
+  .result-value {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    background: var(--accent-soft); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .result-value .lbl { font-weight: 600; }
+  .result-value .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+  h2 { font-size: 1.05rem; margin: 18px 0 10px; }
+  h2:first-of-type { margin-top: 0; }
+  .interp { background: var(--ok-soft); border-radius: 10px; padding: 12px 16px; margin: 0; list-style: none; }
+  .interp li { padding: 4px 0; }
+  .interp li + li { border-top: 1px solid var(--line); }
+
+  .data { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .data li {
+    min-width: 38px; text-align: center; padding: 4px 8px;
+    border: 1px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums;
+  }
+  .data li small { display: block; font-size: .65rem; color: var(--muted); }
+  .data li.hit, tr.hit td { background: var(--mark); }
+  .data li.hit { border-color: var(--accent); font-weight: 700; }
+  tr.hit td { font-weight: 700; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  th { background: var(--bg); font-size: .85rem; }
+
+  ol.steps { margin: 0; padding-left: 22px; }
+  ol.steps li { margin: 5px 0; }
+  .muted { color: var(--muted); }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 24px; }
+  .cd-bar { display: none; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .no-caderno .cd-bar { display: flex; }
+  .cd-bar button.primary { width: auto; margin: 0; padding: 8px 14px; font-size: .92rem; }
+  .no-caderno main { padding: 12px 12px 24px; max-width: none; }
+  .no-caderno main > h1, .no-caderno main > .sub { display: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cálculo de percentis</h1>
+  <p class="sub">Matemática A · 10.º ano</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-mode="simples" aria-selected="true">Dados simples<small>lista de valores</small></button>
+    <button class="tab" role="tab" data-mode="tabela" aria-selected="false">Tabela de frequências<small>valores e fᵢ</small></button>
+    <button class="tab" role="tab" data-mode="agrupados" aria-selected="false">Dados agrupados<small>classes e fᵢ</small></button>
+  </div>
+
+  <section class="card">
+    <!-- 1. Dados simples -->
+    <div data-panel="simples">
+      <label for="dados">1. Insere os dados</label>
+      <textarea id="dados" inputmode="decimal" placeholder="Exemplo: 5 7 12 10 7 6 0 8 11 6 3"></textarea>
+      <p class="hint">Separa os valores com espaços, «;» ou um por linha. Para decimais usa vírgula (ex.: 2,5).</p>
+      <div class="tools"><button type="button" class="btn" data-exemplo="simples">Carregar exemplo</button><button type="button" class="btn" data-limpar="simples">Limpar</button></div>
+    </div>
+
+    <!-- 2. Tabela de frequências -->
+    <div data-panel="tabela" hidden>
+      <span class="lbl-block">1. Preenche a tabela de frequências</span>
+      <div class="grid-head cols-2"><span>Valor (xᵢ)</span><span>Freq. absoluta (nᵢ)</span><span></span></div>
+      <div id="linhasTabela"></div>
+      <div class="tools">
+        <button type="button" class="btn" id="addTabela">+ Linha</button>
+        <button type="button" class="btn" data-exemplo="tabela">Carregar exemplo</button>
+        <button type="button" class="btn" data-limpar="tabela">Limpar</button>
+      </div>
+      <p class="hint">As frequências absolutas têm de ser números inteiros.</p>
+    </div>
+
+    <!-- 3. Dados agrupados -->
+    <div data-panel="agrupados" hidden>
+      <span class="lbl-block">1. Preenche a tabela das classes [a, b[</span>
+      <div class="grid-head cols-3"><span>Limite inferior (a)</span><span>Limite superior (b)</span><span>Frequência</span><span></span></div>
+      <div id="linhasAgrup"></div>
+      <div class="tools">
+        <button type="button" class="btn" id="addAgrup">+ Classe</button>
+        <button type="button" class="btn" data-exemplo="agrupados">Carregar exemplo</button>
+        <button type="button" class="btn" data-limpar="agrupados">Limpar</button>
+      </div>
+      <p class="hint">Podes usar frequências absolutas ou relativas (em %). Ao acrescentar uma classe, o limite inferior é preenchido com o limite superior da anterior.</p>
+    </div>
+
+    <div class="row">
+      <div class="k">
+        <label for="k">2. Percentil</label>
+        <input id="k" type="text" inputmode="numeric" value="25">
+      </div>
+      <div class="quick">
+        <button type="button" class="btn" data-k="25">P25</button>
+        <button type="button" class="btn" data-k="50">P50 · Mediana</button>
+        <button type="button" class="btn" data-k="75">P75</button>
+      </div>
+    </div>
+
+    <button type="button" class="primary" id="calc">Calcular</button>
+    <p class="error" id="erro" hidden></p>
+  </section>
+
+  <section class="card" id="resultado" hidden>
+    <div class="result-value">
+      <span class="lbl" id="lblValor"></span>
+      <span class="num" id="valor"></span>
+    </div>
+
+    <h2>Interpretação</h2>
+    <ul class="interp" id="interp"></ul>
+
+    <h2 id="tituloDetalhe"></h2>
+    <div id="detalhe"></div>
+
+    <h2>Como se calcula</h2>
+    <ol class="steps" id="passos"></ol>
+    <div class="cd-bar"><button type="button" class="primary" id="cdTxt">Pôr a resolução no caderno</button><button type="button" class="btn" id="cdTab">Pôr a tabela no caderno</button></div>
+  </section>
+
+  <footer id="rodape"></footer>
+</main>
+
+<script>
+/* ligação ao Caderno digital: só quando a página está aberta dentro dele */
+var CD = (function () {
+  var on = false; try { on = window.parent !== window && !!window.parent.document; } catch (e) {}
+  var to = location.origin === "null" ? "*" : location.origin;
+  function send(m) { m.cd = 1; window.parent.postMessage(m, to); }
+  if (on) { document.documentElement.setAttribute("data-theme", "light"); document.documentElement.classList.add("no-caderno"); send({ k: "ola" }); }
+  return { on: on, send: send };
+})();
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const EPS = 1e-9;
+  const fmt = (x, d = 4) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("pt-PT", { maximumFractionDigits: d, useGrouping: false });
+  const num = (s) => {
+    s = String(s).trim();
+    if (s === "") return null;
+    if ((s.match(/,/g) || []).length > 1) return NaN;
+    return Number(s.replace(",", "."));
+  };
+  const intervalo = (a, b) => `[${fmt(a)}, ${fmt(b)}[`;
+
+  const RODAPE = {
+    simples: "Método: calcula-se n × k / 100. Se não for inteiro, arredonda-se para cima e escolhe-se esse valor da amostra ordenada; se for inteiro, faz-se a média desse valor com o seguinte.",
+    tabela: "Método: calcula-se n × k / 100 e usa-se a frequência acumulada para encontrar a posição na amostra ordenada (mesma regra dos dados simples).",
+    agrupados: "Método: calcula-se k% de n, encontra-se a classe onde a frequência acumulada atinge esse valor e, admitindo distribuição uniforme na classe, faz-se uma proporção. O resultado é um valor aproximado."
+  };
+
+  let modo = "simples";
+
+  /* ---------- separadores ---------- */
+  function mudarModo(m) {
+    modo = m;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.mode === m)));
+    document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== m));
+    $("resultado").hidden = true;
+    $("erro").hidden = true;
+    $("rodape").textContent = RODAPE[m];
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => mudarModo(t.dataset.mode)));
+
+  /* ---------- linhas editáveis ---------- */
+  function addLinha(containerId, ncols, valores = []) {
+    const c = $(containerId);
+    const row = document.createElement("div");
+    row.className = "grid-row " + (ncols === 2 ? "cols-2" : "cols-3");
+    if (ncols === 3 && valores.length === 0) {
+      const ult = c.lastElementChild;
+      if (ult) {
+        const b = ult.querySelectorAll("input")[1].value;
+        if (b.trim() !== "") valores = [b];
+      }
+    }
+    for (let i = 0; i < ncols; i++) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.inputMode = "decimal";
+      inp.value = valores[i] ?? "";
+      row.appendChild(inp);
+    }
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "rm";
+    rm.textContent = "×";
+    rm.title = "Remover linha";
+    rm.addEventListener("click", () => { row.remove(); if (!c.children.length) addLinha(containerId, ncols); });
+    row.appendChild(rm);
+    c.appendChild(row);
+    return row;
+  }
+  function preencher(containerId, ncols, linhas) {
+    $(containerId).innerHTML = "";
+    linhas.forEach((l) => addLinha(containerId, ncols, l));
+  }
+  function lerLinhas(containerId) {
+    return [...$(containerId).children].map((r) => [...r.querySelectorAll("input")].map((i) => i.value));
+  }
+
+  $("addTabela").addEventListener("click", () => addLinha("linhasTabela", 2).querySelector("input").focus());
+  $("addAgrup").addEventListener("click", () => {
+    const r = addLinha("linhasAgrup", 3);
+    const ins = r.querySelectorAll("input");
+    (ins[0].value ? ins[1] : ins[0]).focus();
+  });
+
+  const EXEMPLOS = {
+    simples: () => { $("dados").value = "0 32 35 46 70 90 100 120"; },
+    tabela: () => preencher("linhasTabela", 2, [["0", "5"], ["1", "9"], ["2", "6"], ["3", "3"], ["4", "1"]]),
+    agrupados: () => preencher("linhasAgrup", 3, [["6", "8", "22"], ["8", "10", "10"], ["10", "12", "6"], ["12", "14", "2"]])
+  };
+  const LIMPAR = {
+    simples: () => { $("dados").value = ""; },
+    tabela: () => preencher("linhasTabela", 2, [[], [], []]),
+    agrupados: () => preencher("linhasAgrup", 3, [[], [], []])
+  };
+  document.querySelectorAll("[data-exemplo]").forEach((b) => b.addEventListener("click", () => { EXEMPLOS[b.dataset.exemplo](); $("resultado").hidden = true; }));
+  document.querySelectorAll("[data-limpar]").forEach((b) => b.addEventListener("click", () => { LIMPAR[b.dataset.limpar](); $("resultado").hidden = true; $("erro").hidden = true; }));
+  LIMPAR.tabela();
+  LIMPAR.agrupados();
+
+  /* ---------- erros ---------- */
+  class Erro extends Error {}
+  function mostrarErro(msg) {
+    $("erro").textContent = msg;
+    $("erro").hidden = false;
+    $("resultado").hidden = true;
+  }
+
+  function lerK() {
+    const k = num($("k").value);
+    if (k === null || !Number.isInteger(k) || k < 1 || k > 100) throw new Erro("O percentil tem de ser um número inteiro entre 1 e 100.");
+    return k;
+  }
+
+  /* ---------- leitura dos dados ---------- */
+  function lerSimples() {
+    const tokens = $("dados").value.replace(/,\s+/g, " ").split(/[\s;]+/).filter(Boolean);
+    const invalidos = [], valores = [];
+    for (const t of tokens) {
+      const v = num(t);
+      if (v === null || Number.isNaN(v)) invalidos.push(t); else valores.push(v);
+    }
+    if (invalidos.length) throw new Erro("Não percebi estes valores: " + invalidos.join("  ") + ". Usa vírgula só para decimais e separa os valores com espaços.");
+    if (!valores.length) throw new Erro("Insere pelo menos um valor.");
+    valores.sort((a, b) => a - b);
+    // agrupa em linhas valor/frequência para o cálculo
+    const linhas = [];
+    for (const v of valores) {
+      const ult = linhas[linhas.length - 1];
+      if (ult && Math.abs(ult.v - v) < EPS) ult.f++; else linhas.push({ v, f: 1 });
+    }
+    return { valores, linhas };
+  }
+
+  function lerTabela() {
+    const linhas = [];
+    lerLinhas("linhasTabela").forEach(([sv, sf], i) => {
+      if (sv.trim() === "" && sf.trim() === "") return;
+      const v = num(sv), f = num(sf);
+      if (v === null || Number.isNaN(v)) throw new Erro(`Linha ${i + 1}: o valor não é um número.`);
+      if (f === null || Number.isNaN(f) || !Number.isInteger(f) || f < 0) throw new Erro(`Linha ${i + 1}: a frequência absoluta tem de ser um número inteiro não negativo.`);
+      linhas.push({ v, f });
+    });
+    if (!linhas.length) throw new Erro("Preenche pelo menos uma linha da tabela.");
+    linhas.sort((a, b) => a.v - b.v);
+    for (let i = 1; i < linhas.length; i++) if (Math.abs(linhas[i].v - linhas[i - 1].v) < EPS) throw new Erro(`O valor ${fmt(linhas[i].v)} aparece em duas linhas. Junta as frequências numa só linha.`);
+    if (linhas.reduce((s, l) => s + l.f, 0) === 0) throw new Erro("A soma das frequências não pode ser 0.");
+    return linhas;
+  }
+
+  function lerAgrupados() {
+    const linhas = [];
+    lerLinhas("linhasAgrup").forEach(([sa, sb, sf], i) => {
+      if (sa.trim() === "" && sb.trim() === "" && sf.trim() === "") return;
+      const a = num(sa), b = num(sb), f = num(sf);
+      if (a === null || Number.isNaN(a) || b === null || Number.isNaN(b)) throw new Erro(`Classe ${i + 1}: os limites têm de ser números.`);
+      if (b <= a) throw new Erro(`Classe ${i + 1}: o limite superior tem de ser maior do que o inferior.`);
+      if (f === null || Number.isNaN(f) || f < 0) throw new Erro(`Classe ${i + 1}: a frequência tem de ser um número não negativo.`);
+      linhas.push({ a, b, f });
+    });
+    if (!linhas.length) throw new Erro("Preenche pelo menos uma classe.");
+    linhas.sort((x, y) => x.a - y.a);
+    for (let i = 1; i < linhas.length; i++) {
+      if (linhas[i].a < linhas[i - 1].b - EPS) throw new Erro(`As classes ${intervalo(linhas[i - 1].a, linhas[i - 1].b)} e ${intervalo(linhas[i].a, linhas[i].b)} sobrepõem-se.`);
+      if (linhas[i].a > linhas[i - 1].b + EPS) throw new Erro(`Há uma falha entre ${fmt(linhas[i - 1].b)} e ${fmt(linhas[i].a)}: as classes devem ser seguidas.`);
+    }
+    if (linhas.reduce((s, l) => s + l.f, 0) <= 0) throw new Erro("A soma das frequências tem de ser positiva.");
+    return linhas;
+  }
+
+  /* ---------- cálculo para dados não agrupados ---------- */
+  function percentilDiscreto(linhas, k) {
+    let F = 0;
+    linhas.forEach((l) => { F += l.f; l.F = F; });
+    const n = F;
+    const produto = n * k / 100;
+    const inteiro = Math.abs(produto - Math.round(produto)) < EPS;
+    const valorNaPosicao = (p) => linhas.find((l) => l.F >= p - EPS).v;
+    const passos = [];
+    let pk, posicoes;
+
+    passos.push(`Calcula-se ${k}% da dimensão da amostra: ${n} × ${k}/100 = <b>${fmt(produto)}</b>.`);
+    if (!inteiro) {
+      const pos = Math.ceil(produto);
+      pk = valorNaPosicao(pos);
+      posicoes = [pos];
+      passos.push(`Como ${fmt(produto)} não é inteiro, considera-se o inteiro superior mais próximo: <b>${pos}</b>.`);
+      passos.push(`Então, P<sub>${k}</sub> é o ${pos}.º valor da amostra ordenada: <b>P<sub>${k}</sub> = ${fmt(pk)}</b>.`);
+    } else {
+      const pos = Math.round(produto);
+      if (pos >= n) {
+        pk = valorNaPosicao(n);
+        posicoes = [n];
+        passos.push(`Como ${fmt(produto)} é inteiro mas não existe o ${n + 1}.º valor, P<sub>${k}</sub> é o último valor: <b>P<sub>${k}</sub> = ${fmt(pk)}</b>.`);
+      } else {
+        const v1 = valorNaPosicao(pos), v2 = valorNaPosicao(pos + 1);
+        pk = (v1 + v2) / 2;
+        posicoes = [pos, pos + 1];
+        passos.push(`Como ${fmt(produto)} é inteiro, P<sub>${k}</sub> é a média do ${pos}.º e do ${pos + 1}.º valores da amostra ordenada.`);
+        passos.push(`<b>P<sub>${k}</sub> = (${fmt(v1)} + ${fmt(v2)}) / 2 = ${fmt(pk)}</b>.`);
+      }
+    }
+    return { n, pk, posicoes, passos };
+  }
+
+  function interpretacaoExata(k, pk, linhas, n) {
+    const ate = linhas.filter((l) => l.v <= pk + EPS).reduce((s, l) => s + l.f, 0);
+    const sup = n - ate;
+    const pct = (c) => fmt(c / n * 100, 1);
+    return `<li>Pelo menos <b>${k}%</b> dos dados são menores ou iguais a <b>${fmt(pk)}</b>.</li>` +
+      `<li>No máximo <b>${100 - k}%</b> dos dados são superiores a <b>${fmt(pk)}</b>.</li>` +
+      `<li class="muted">Nesta amostra: ${ate} de ${n} dados (${pct(ate)}%) são ≤ ${fmt(pk)} e ${sup} (${pct(sup)}%) são superiores.</li>`;
+  }
+
+  /* ---------- cálculo principal ---------- */
+  function calcular() {
+    $("erro").hidden = true;
+    try {
+      const k = lerK();
+      let html = {};
+
+      if (modo === "simples") {
+        const { valores, linhas } = lerSimples();
+        const r = percentilDiscreto(linhas, k);
+        r.passos.unshift(`Ordenam-se os ${r.n} dados por ordem crescente.`);
+        html = {
+          lbl: `O valor do percentil ${k} é:`,
+          valor: fmt(r.pk),
+          interp: interpretacaoExata(k, r.pk, linhas, r.n),
+          titulo: `Dados ordenados (n = ${r.n})`,
+          detalhe: `<ul class="data">${valores.map((v, i) => `<li class="${r.posicoes.includes(i + 1) ? "hit" : ""}">${fmt(v)}<small>${i + 1}.º</small></li>`).join("")}</ul>`,
+          passos: r.passos
+        };
+      }
+
+      else if (modo === "tabela") {
+        const linhas = lerTabela();
+        const r = percentilDiscreto(linhas, k);
+        const linhasHit = new Set(r.posicoes.map((p) => linhas.findIndex((l) => l.F >= p - EPS)));
+        r.passos.unshift(`Calculam-se as frequências absolutas acumuladas (N<sub>i</sub>). A dimensão da amostra é n = ${r.n}.`);
+        const ondePos = r.posicoes.map((p) => {
+          const l = linhas.find((x) => x.F >= p - EPS);
+          return `o ${p}.º valor é ${fmt(l.v)} (é a primeira linha com N<sub>i</sub> ≥ ${p})`;
+        }).join("; ");
+        r.passos.splice(r.passos.length - 1, 0, `Pela frequência acumulada: ${ondePos}.`);
+        html = {
+          lbl: `O valor do percentil ${k} é:`,
+          valor: fmt(r.pk),
+          interp: interpretacaoExata(k, r.pk, linhas, r.n),
+          titulo: `Tabela de frequências (n = ${r.n})`,
+          detalhe: `<div class="tbl-wrap"><table><thead><tr><th>x<sub>i</sub></th><th>n<sub>i</sub></th><th>N<sub>i</sub></th><th>f<sub>i</sub> (%)</th><th>F<sub>i</sub> (%)</th></tr></thead><tbody>` +
+            linhas.map((l, i) => `<tr class="${linhasHit.has(i) ? "hit" : ""}"><td>${fmt(l.v)}</td><td>${l.f}</td><td>${l.F}</td><td>${fmt(l.f / r.n * 100, 2)}</td><td>${fmt(l.F / r.n * 100, 2)}</td></tr>`).join("") +
+            `</tbody></table></div>`,
+          passos: r.passos
+        };
+      }
+
+      else {
+        const linhas = lerAgrupados();
+        let F = 0;
+        linhas.forEach((l) => { F += l.f; l.F = F; });
+        const n = F;
+        const alvo = k / 100 * n;
+        const idx = linhas.findIndex((l) => l.F >= alvo - EPS);
+        const c = linhas[idx];
+        const antes = idx > 0 ? linhas[idx - 1].F : 0;
+        const falta = alvo - antes;
+        const amp = c.b - c.a;
+        const x = falta / c.f * amp;
+        const pk = c.a + x;
+        const exato = Math.abs(pk * 100 - Math.round(pk * 100)) < 1e-7;
+        const relativa = Math.abs(n - 100) < EPS;
+        const u = relativa ? "%" : "";
+
+        const passos = [
+          relativa
+            ? `As frequências somam 100, por isso são frequências relativas (em %).`
+            : `Dimensão da amostra: n = ${linhas.map((l) => fmt(l.f)).join(" + ")} = <b>${fmt(n)}</b>.`,
+          `Calcula-se ${k}% de ${fmt(n)}: ${k}/100 × ${fmt(n)} = <b>${fmt(alvo)}${u}</b>.`,
+          `Pela frequência acumulada, ${fmt(alvo)}${u} é atingido na classe <b>${intervalo(c.a, c.b)}</b>: antes dela a frequência acumulada é ${fmt(antes)}${u} e no fim é ${fmt(c.F)}${u}.`,
+          `Na classe ${intervalo(c.a, c.b)} estão ${fmt(c.f)}${u} dos dados. Até ${fmt(c.a)} já temos ${fmt(antes)}${u}, faltam ${fmt(alvo)} − ${fmt(antes)} = <b>${fmt(falta)}${u}</b>.`,
+          `P<sub>${k}</sub> = ${fmt(c.a)} + x. Admitindo distribuição uniforme na classe (amplitude ${fmt(amp)}): x / ${fmt(amp)} = ${fmt(falta)} / ${fmt(c.f)} ⇔ x = ${fmt(falta)} × ${fmt(amp)} / ${fmt(c.f)} ${exato ? "=" : "≈"} <b>${fmt(x)}</b>.`,
+          `Então, <b>P<sub>${k}</sub> = ${fmt(c.a)} + ${fmt(x)} ${exato ? "=" : "≈"} ${fmt(pk, 2)}</b>.`
+        ];
+        html = {
+          lbl: `Valor aproximado do percentil ${k}:`,
+          valor: (exato ? "" : "≈ ") + fmt(pk, 2),
+          interp: `<li>Pelo menos <b>${k}%</b> dos dados são menores ou iguais a <b>${fmt(pk, 2)}</b>.</li>` +
+            `<li>No máximo <b>${100 - k}%</b> dos dados são superiores a <b>${fmt(pk, 2)}</b>.</li>` +
+            `<li class="muted">É um valor aproximado: admite-se que os dados estão distribuídos de forma uniforme dentro de cada classe.</li>`,
+          titulo: relativa ? "Tabela de frequências (relativas, em %)" : `Tabela de frequências (n = ${fmt(n)})`,
+          detalhe: `<div class="tbl-wrap"><table><thead><tr><th>Classe</th><th>${relativa ? "f<sub>i</sub> (%)" : "n<sub>i</sub>"}</th><th>${relativa ? "F<sub>i</sub> (%)" : "N<sub>i</sub>"}</th>${relativa ? "" : "<th>F<sub>i</sub> (%)</th>"}</tr></thead><tbody>` +
+            linhas.map((l, i) => `<tr class="${i === idx ? "hit" : ""}"><td>${intervalo(l.a, l.b)}</td><td>${fmt(l.f)}</td><td>${fmt(l.F)}</td>${relativa ? "" : `<td>${fmt(l.F / n * 100, 2)}</td>`}</tr>`).join("") +
+            `</tbody></table></div>`,
+          passos
+        };
+      }
+
+      $("lblValor").textContent = html.lbl;
+      $("valor").textContent = html.valor;
+      $("interp").innerHTML = html.interp;
+      $("tituloDetalhe").textContent = html.titulo;
+      $("detalhe").innerHTML = html.detalhe;
+      $("passos").innerHTML = html.passos.map((p) => `<li>${p}</li>`).join("");
+      $("cdTab").hidden = modo === "simples";
+      $("resultado").hidden = false;
+      $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      if (e instanceof Erro) mostrarErro(e.message); else { mostrarErro("Ocorreu um erro inesperado. Verifica os dados."); console.error(e); }
+    }
+  }
+
+  /* ---------- passar para o caderno ---------- */
+  const SUB = { i: "ᵢ" };
+  "0123456789".split("").forEach((d, i) => (SUB[d] = "₀₁₂₃₄₅₆₇₈₉"[i]));
+  const texto = (el) => { const c = el.cloneNode(true); c.querySelectorAll("sub").forEach((x) => (x.textContent = [...x.textContent].map((q) => SUB[q] || q).join(""))); return c.textContent.replace(/\s+/g, " ").trim(); };
+  $("cdTxt").addEventListener("click", () => {
+    const L = [...$("passos").children].map(texto);
+    if (modo === "simples") L[0] = L[0].replace(/\.$/, "") + ": " + [...$("detalhe").querySelectorAll("li")].map((l) => l.firstChild.textContent).join(" ; ");
+    CD.send({ k: "txt", text: L.join("\n") });
+  });
+  $("cdTab").addEventListener("click", () => CD.send({ k: "tab", rows: [...$("detalhe").querySelectorAll("tr")].map((r) => [...r.children].map(texto)) }));
+
+  $("calc").addEventListener("click", calcular);
+  $("k").addEventListener("keydown", (e) => { if (e.key === "Enter") calcular(); });
+  document.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { $("k").value = b.dataset.k; if (!$("resultado").hidden) calcular(); }));
+
+  mudarModo("simples");
+})();
+</script>
+</body>
+</html>
