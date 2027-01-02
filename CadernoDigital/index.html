@@ -130,7 +130,7 @@ main{flex:1;overflow:auto;touch-action:none;padding:20px 12px 45vh;position:rela
 .ink{position:absolute;left:0;top:0;width:794px;height:1123px;pointer-events:none;z-index:2}
 .fig svg{display:block;overflow:visible}
 #live{position:fixed;pointer-events:none;z-index:3}
-.objs{position:absolute;inset:0;z-index:1}
+.objs{position:absolute;inset:0} /* sem z-index: a barra e as pegas do objeto escolhido passam por cima da tinta e da fita, o objeto não */
 .obj{position:absolute}
 .obj.sel .hd,.obj.sel .rz,.obj.sel .tz,.obj.sel .pz{z-index:6}
 .obj.lkd,.obj.lkd *{pointer-events:none!important}.lkb{position:absolute;z-index:8;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#111;font:inherit;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap;transform-origin:0 0}
